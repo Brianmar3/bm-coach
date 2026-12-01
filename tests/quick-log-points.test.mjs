@@ -61,7 +61,7 @@ function fixture(sportsStart = '') {
     '@/lib/quick-log-point-rules': {isPointEligibleQuickLog},
     '@/lib/trainer-notifications': {}, '@/lib/push-notifications': {sendStudentPush: async (...args) => pushes.push(args)},
     '@/lib/trainer-notification-destination': {}, '@/lib/weekly-mission-data': {resolveCurrentWeeklyMission: async () => {}, reconcileWeeklyMissionForDate: async () => {}},
-    '@/lib/payment-notification-rules': paymentRules, '@/lib/point-period': {pointPeriodStart: period => sportsStart && period === 'month' ? new Date('2026-12-01T03:00:00Z') : null},
+    '@/lib/payment-notification-rules': paymentRules, '@/lib/point-period': {pointPeriodStart: period => sportsStart && period === 'month' ? new Date('2026-12-01T03:00:00Z') : null, pointMonthBounds: () => ({ from: new Date('2026-11-01T03:00:00Z'), end: new Date('2026-12-01T03:00:00Z') })},
     '@/lib/student-service': services,
     '@/lib/student-media': {studentProfilePhoto: () => ''}, '@/lib/coached-students': {coachedStudentsWhere: {}},
   };
@@ -146,6 +146,31 @@ test('ranking general incluye Personalizado y limita el mes y el workspace', asy
    row('a','2026-12-03','weekly-mission:legacy',15),
    row('b','2026-12-03','sports:training:2026-12-03',99));
  assert.deepEqual((await f.loadPointRanking('month','w1')).map(({studentId,total})=>[studentId,total]),[['p',2],['a',0]]);
+});
+
+test('ranking de noviembre usa solo movimientos de ese mes, workspace y participantes', async () => {
+ const f=fixture('2026-12-01');
+ f.students.push({id:'private',workspaceId:'w1',serviceType:'MIXED',data:{name:'Privada',status:'activo',rankingParticipation:false}});
+ const row=(id,studentId,at,points)=>({id,studentId,occurredAt:new Date(at),eventKey:'historic:'+id,eventType:'RECORD',points,description:'Movimiento',active:true});
+ f.rows.push(row('early','a','2026-11-01T02:59:59Z',20),
+   row('first','a','2026-11-01T03:00:00Z',5),
+   row('last','a','2026-12-01T02:59:59Z',7),
+   row('december','a','2026-12-01T03:00:00Z',11),
+   row('other-workspace','b','2026-11-15T12:00:00Z',99),
+   row('private','private','2026-11-15T12:00:00Z',88));
+ const board=await f.loadPointRanking('month','w1','2026-11');
+ assert.deepEqual(board.map(({studentId,total,movements})=>[studentId,total,movements.length]),[['a',12,2]]);
+ assert.deepEqual(board[0].movements.map(item=>item.id),['first','last']);
+ assert.equal(f.rows.length,6);
+});
+
+test('la posición de noviembre no cambia por puntos ganados en diciembre', async () => {
+ const f=fixture('2026-12-01');
+ f.students.push({id:'z',workspaceId:'w1',serviceType:'MIXED',data:{name:'Z',status:'activo'}});
+ const row=(studentId,eventKey,at,points)=>({id:eventKey,studentId,eventKey,eventType:'RECORD',points,description:'Movimiento',occurredAt:new Date(at),active:true});
+ f.rows.push(row('a','nov:a','2026-11-15T12:00:00Z',5),row('z','nov:z','2026-11-15T12:00:00Z',5),row('z','sports:dec:z','2026-12-05T12:00:00Z',100));
+ assert.deepEqual((await f.loadPointRanking('month','w1','2026-11')).map(({studentId,total})=>[studentId,total]),[['a',5],['z',5]]);
+ assert.equal((await f.loadPointRanking('total','w1'))[0].studentId,'z');
 });
 
 test('el pago puntual mantiene +5 al cruzar el corte, entra en el ranking y las correcciones de diciembre revierten el mismo movimiento', async () => {

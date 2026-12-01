@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { buildValidPointEvents, effectivePointDate, pointEventKeysToInvalidate } from "../lib/point-event-rules.ts";
-import { pointPeriodStart } from "../lib/point-period.ts";
+import { isPointMonthKey, pointMonthBounds, pointPeriodStart, shiftPointMonth } from "../lib/point-period.ts";
 
 test("un alumno sin actividad, creado o con perfil completo obtiene cero puntos", () => {
   assert.deepEqual(buildValidPointEvents({}), []);
@@ -68,8 +68,8 @@ test("el recálculo previene doble toque y conserva el desempate existente", () 
   assert.match(component, /if \(rebuilding\) return/);
   assert.match(component, /disabled=\{rebuilding\}/);
   const helper = readFileSync(new URL("../lib/point-ranking.ts", import.meta.url), "utf8");
-  assert.match(route, /loadPointRanking\(period, \(await requireTrainerWorkspace\(\)\)\.workspaceId\)/);
-  assert.match(helper, /right\.total - left\.total[\s\S]*right\.historicalTotal[\s\S]*localeCompare/);
+  assert.match(route, /loadPointRanking\(period, \(await requireTrainerWorkspace\(\)\)\.workspaceId, month \?\? undefined\)/);
+  assert.match(helper, /right\.total - left\.total[\s\S]*period === "month" \? 0 : right\.historicalTotal[\s\S]*localeCompare/);
 });
 
 test("tarjeta mensual y ranking reutilizan el mismo período del ledger", () => {
@@ -85,6 +85,24 @@ test("el cambio de mes reinicia el período mensual sin alterar el concepto de t
   assert.equal(pointPeriodStart("month", new Date("2026-08-31T23:59:00-03:00"))?.toISOString(), "2026-08-01T03:00:00.000Z");
   assert.equal(pointPeriodStart("month", new Date("2026-09-01T00:01:00-03:00"))?.toISOString(), "2026-09-01T03:00:00.000Z");
   assert.equal(pointPeriodStart("total", new Date("2026-09-01T00:01:00-03:00")), null);
+});
+
+test("navegación mensual y límites argentinos de noviembre y diciembre", () => {
+  assert.equal(shiftPointMonth("2026-12", -1), "2026-11");
+  assert.equal(shiftPointMonth("2026-12", 1), "2027-01");
+  assert.equal(isPointMonthKey("2026-12", new Date("2026-12-01T02:59:59Z")), false);
+  assert.equal(isPointMonthKey("2026-12", new Date("2026-12-01T03:00:00Z")), true);
+  assert.equal(isPointMonthKey("2026-13", new Date("2027-01-01T03:00:00Z")), false);
+  assert.deepEqual(Object.values(pointMonthBounds("2026-11")).map((date) => date.toISOString()), ["2026-11-01T03:00:00.000Z", "2026-12-01T03:00:00.000Z"]);
+  const { from, end } = pointMonthBounds("2026-11");
+  const movements = [
+    { at: new Date("2026-11-01T02:59:59Z"), points: 9 },
+    { at: new Date("2026-11-01T03:00:00Z"), points: 5 },
+    { at: new Date("2026-12-01T02:59:59Z"), points: 7 },
+    { at: new Date("2026-12-01T03:00:00Z"), points: 11 },
+  ].filter((item) => item.at >= from && item.at < end);
+  assert.equal(movements.length, 2);
+  assert.equal(movements.reduce((total, item) => total + item.points, 0), 12);
 });
 
 test("el ranking del portal deriva el alumno de la sesión y no acepta studentId", () => {

@@ -1,27 +1,28 @@
 import { activeSportsPointStart } from "@/lib/sports-point-policy";
-import { argentinaMonthBounds, argentinaDateTimeBoundary } from "@/lib/payment-dates";
+import { argentinaDateKey, argentinaMonthBounds, argentinaDateTimeBoundary } from "@/lib/payment-dates";
 import { studentProfilePhoto } from "@/lib/student-media";
 import "server-only";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 
 import { prisma } from "@/lib/prisma";
 import { studentName } from "@/lib/attendance";
-import { pointPeriodStart, type PointRankingPeriod } from "@/lib/point-period";
+import { pointMonthBounds, pointPeriodStart, type PointRankingPeriod } from "@/lib/point-period";
 import type { Student } from "@/types/gestion";
 import type { StudentRankingEntry } from "@/types/points";
 import { isCompetitiveGamificationEligible, wasCompetitiveDuringMembership } from "@/lib/student-service";
 import { reconcileInformativeQuickLogPoints } from "@/lib/quick-log-point-reconciliation";
 
-export async function loadPointRanking(period: PointRankingPeriod, workspaceId: string) {
+export async function loadPointRanking(period: PointRankingPeriod, workspaceId: string, selectedMonth?: string) {
   if (!workspaceId) throw new Error("Workspace requerido para ranking.");
-  const from = pointPeriodStart(period);
-  const end = period === "month" ? argentinaDateTimeBoundary(argentinaMonthBounds().nextMonthStart) : null;
+  const monthBounds = period === "month" && selectedMonth ? pointMonthBounds(selectedMonth) : null;
+  const from = monthBounds?.from ?? pointPeriodStart(period);
+  const end = monthBounds?.end ?? (period === "month" ? argentinaDateTimeBoundary(argentinaMonthBounds().nextMonthStart) : null);
   const sportsStart = activeSportsPointStart();
   const allStudents = await prisma.studentRecord.findMany({ where: { AND: [coachedStudentsWhere], workspaceId }, select: { id: true, data: true, serviceType: true }, orderBy: { createdAt: "asc" } });
   const students = allStudents.filter((record) => (record.data as unknown as Student).status !== "inactivo" &&
     (record.data as unknown as Student).rankingParticipation !== false && (sportsStart || isCompetitiveGamificationEligible(record.serviceType)));
   const studentIds = students.map((student) => student.id);
-  if (!sportsStart) await reconcileInformativeQuickLogPoints(studentIds);
+  if (!sportsStart && (!selectedMonth || selectedMonth === argentinaDateKey().slice(0, 7))) await reconcileInformativeQuickLogPoints(studentIds);
   const [allMovements, membershipPeriods] = await Promise.all([
     prisma.studentPointTransaction.findMany({ where: { active: true, studentId: { in: studentIds } }, select: { id: true, studentId: true, eventKey: true, eventType: true, points: true, description: true, occurredAt: true }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
     prisma.studentMembershipHistory.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, startDate: true, endDate: true, serviceType: true } }),
@@ -67,5 +68,5 @@ export async function loadPointRanking(period: PointRankingPeriod, workspaceId: 
       recordCount: counts.get("RECORD") ?? 0,
       movements: movementsByStudent.get(record.id) ?? [],
     };
-  }).sort((left, right) => right.total - left.total || right.historicalTotal - left.historicalTotal || left.studentName.localeCompare(right.studentName, "es"));
+  }).sort((left, right) => right.total - left.total || (period === "month" ? 0 : right.historicalTotal - left.historicalTotal) || left.studentName.localeCompare(right.studentName, "es"));
 }

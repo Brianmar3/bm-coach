@@ -12,7 +12,7 @@ import { validRequestOrigin } from "@/lib/portal-auth";
 import { syncStudentPoints } from "@/lib/student-points";
 import type { Student } from "@/types/gestion";
 import { loadPointRanking } from "@/lib/point-ranking";
-import type { PointRankingPeriod } from "@/lib/point-period";
+import { isPointMonthKey, type PointRankingPeriod } from "@/lib/point-period";
 
 async function authorize() {
   const auth = verifyAdminSessionValue(
@@ -28,8 +28,10 @@ export async function GET(request: Request) {
   }
   const requestedPeriod = new URL(request.url).searchParams.get("period") ?? "month";
   const period: PointRankingPeriod = requestedPeriod === "30d" || requestedPeriod === "total" ? requestedPeriod : "month";
-  const ranking = await loadPointRanking(period, (await requireTrainerWorkspace()).workspaceId);
-  return Response.json({ period, ranking, activeStudentCount: ranking.length });
+  const month = new URL(request.url).searchParams.get("month");
+  if (month !== null && (period !== "month" || !isPointMonthKey(month))) return Response.json({ error: "Mes inválido." }, { status: 400 });
+  const ranking = await loadPointRanking(period, (await requireTrainerWorkspace()).workspaceId, month ?? undefined);
+  return Response.json({ period, month: period === "month" ? month : null, ranking, activeStudentCount: ranking.length });
 }
 
 export async function POST(request: Request) {

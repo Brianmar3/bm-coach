@@ -6,15 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import type { StudentRankingEntry } from "@/types/points";
 import { DEFAULT_PROFILE_AVATAR } from "@/lib/profile-avatars";
 import { RANKING_SECTION_ID, RANKING_TOP5_HREF, topFiveEntries } from "@/lib/ranking-navigation";
+import { argentinaDateKey } from "@/lib/payment-dates";
+import { shiftPointMonth } from "@/lib/point-period";
 
 const periods = [
-  ["month", "Este mes"],
+  ["month", "Mes"],
   ["30d", "Últimos 30 días"],
   ["total", "Histórico"],
 ] as const;
 
 export function PointsRanking() {
   const [period, setPeriod] = useState<(typeof periods)[number][0]>("month");
+  const [month, setMonth] = useState(() => argentinaDateKey().slice(0, 7));
   const [ranking, setRanking] = useState<StudentRankingEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [rebuilding, setRebuilding] = useState(false);
@@ -28,12 +31,13 @@ export function PointsRanking() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/admin/ranking?period=${period}`, { cache: "no-store", signal: controller.signal })
+    fetch(`/api/admin/ranking?period=${period}${period === "month" ? `&month=${month}` : ""}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const body = (await response.json()) as { ranking?: StudentRankingEntry[] };
         if (!response.ok) throw new Error();
         setRanking(body.ranking ?? []);
         setExpanded(false);
+        setSelectedStudentId(null);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -45,7 +49,7 @@ export function PointsRanking() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [period, revision]);
+  }, [period, month, revision]);
 
   useEffect(() => {
     const syncAnchor = () => setOpenedFromAnchor(window.location.hash === `#${RANKING_SECTION_ID}`);
@@ -104,6 +108,8 @@ export function PointsRanking() {
   }
 
   const visibleRanking = expanded ? ranking : topFiveEntries(ranking);
+  const currentMonth = argentinaDateKey().slice(0, 7);
+  const monthLabel = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
 
   function openTopFive(event: React.MouseEvent<HTMLAnchorElement>) {
     if (topFiveNavigationLock.current) {
@@ -124,6 +130,11 @@ export function PointsRanking() {
           {openedFromAnchor && <button type="button" onClick={() => window.history.back()} className="mt-2 min-h-9 text-xs font-bold text-yellow-300">← Volver</button>}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1 rounded-xl bg-zinc-950 p-1">
+          {period === "month" && <div className="flex items-center rounded-lg border border-[var(--bm-accent)] text-[var(--brand-text)]" aria-label="Seleccionar mes del ranking">
+            <button type="button" aria-label="Mes anterior" onClick={() => { setLoading(true); setLoadError(""); setMonth(shiftPointMonth(month, -1)); }} className="min-h-9 min-w-9 rounded-l-lg px-2 hover:bg-[var(--bm-accent)]/10">‹</button>
+            <span className="min-w-36 px-2 text-center text-xs font-bold capitalize sm:min-w-40">▦ {monthLabel}</span>
+            <button type="button" aria-label="Mes siguiente" disabled={month >= currentMonth} onClick={() => { setLoading(true); setLoadError(""); setMonth(shiftPointMonth(month, 1)); }} className="min-h-9 min-w-9 rounded-r-lg px-2 hover:bg-[var(--bm-accent)]/10 disabled:opacity-30">›</button>
+          </div>}
           {periods.map(([value, label]) => (
             <button
               key={value}
@@ -139,6 +150,7 @@ export function PointsRanking() {
           </button>
         </div>
       </div>
+      {period === "month" && <p className={`mt-2 w-fit rounded-full border px-2.5 py-1 text-[11px] ${month === currentMonth ? "border-[var(--bm-accent)] bg-[var(--surface-elevated)] text-[var(--brand-text)]" : "border-[var(--border-soft)] bg-[var(--surface)] text-[var(--foreground-muted)]"}`}>{month === currentMonth ? "Mes en curso" : "Mes finalizado"} · {monthLabel}</p>}
       {notice && <p role="status" className="mt-3 rounded-xl border border-yellow-400/15 bg-yellow-400/[.05] px-3 py-2 text-xs text-yellow-100">{notice}</p>}
       {loading ? (
         <p className="mt-4 rounded-xl bg-zinc-950 p-5 text-center text-sm text-zinc-500">Calculando ranking…</p>

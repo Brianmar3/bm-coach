@@ -11,7 +11,7 @@ globalThis.rankingTestRecords = records;
 const fixture = {
   "server-only": "",
   "@/lib/sports-point-policy": 'export const activeSportsPointStart = () => "2026-12-01";',
-  "@/lib/payment-dates": 'export const argentinaMonthBounds = () => ({ nextMonthStart: "2027-01-01" }); export const argentinaDateTimeBoundary = value => new Date(value);',
+  "@/lib/payment-dates": 'export const argentinaDateKey = () => "2026-12-06"; export const argentinaMonthBounds = () => ({ nextMonthStart: "2027-01-01" }); export const argentinaDateTimeBoundary = value => new Date(value);',
   "@/lib/student-media": 'export const studentProfilePhoto = id => "/photo/" + id;',
   "@/lib/coached-students": 'export const coachedStudentsWhere = {};',
   "@/lib/prisma": `const movement = (studentId, points) => ({ studentId, points, eventKey: "sports:" + studentId, occurredAt: new Date("2026-12-02") });
@@ -19,7 +19,7 @@ const fixture = {
       studentPointTransaction: { findMany: async ({ where }) => [movement("private", 99), movement("legacy", 2), movement("public", 7)].filter(row => where.studentId.in.includes(row.studentId)) },
       studentMembershipHistory: { findMany: async () => [] } };`,
   "@/lib/attendance": 'export const studentName = data => data.name;',
-  "@/lib/point-period": 'export const pointPeriodStart = () => new Date("2026-12-01");',
+  "@/lib/point-period": 'export const pointPeriodStart = () => new Date("2026-12-01"); export const pointMonthBounds = () => ({ from: new Date("2026-12-01"), end: new Date("2027-01-01") });',
   "@/lib/student-service": 'export const isCompetitiveGamificationEligible = () => true; export const wasCompetitiveDuringMembership = () => true;',
   "@/lib/quick-log-point-reconciliation": 'export const reconcileInformativeQuickLogPoints = async () => {};',
   "@/lib/portal-auth": 'export const getPortalSession = async () => ({ studentId: "private", credential: { student: { workspaceId: "gym", data: globalThis.rankingTestRecords[0].data } } });',
