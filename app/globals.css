@@ -1998,6 +1998,11 @@ html[data-theme] .portal-evaluation .bm-evaluation-chart text[fill="#a1a1aa"] { 
 .search-with-filters-badge { position:absolute; top:0; right:0; min-width:16px; height:16px; padding:0 3px; border-radius:999px; background:var(--bm-accent); color:var(--bm-accent-contrast); font-size:10px; font-weight:700; line-height:16px; }
 .search-with-filters-panel[hidden] { display:none!important; }
 .search-with-filters-panel { min-width:0; max-height:50dvh; overflow-y:auto; overscroll-behavior:contain; }
+.class-schedule-student-search { position:relative; padding:0; margin-top:12px; }
+.class-schedule-student-search .search-with-filters-panel { position:absolute; z-index:150; right:0; top:calc(100% + 4px); width:min(240px,100%); padding:5px; border:1px solid var(--border-soft); border-radius:12px; background:var(--surface-elevated); box-shadow:0 18px 40px #0008; }
+.class-schedule-student-filter-menu { display:grid; gap:2px; }
+.class-schedule-student-filter-option { display:flex; min-height:44px; width:100%; align-items:center; justify-content:space-between; gap:8px; border-radius:8px; padding:8px 12px; color:var(--foreground); text-align:left; font-size:14px; }
+.class-schedule-student-filter-option:hover,.class-schedule-student-filter-option[aria-pressed=true] { background:var(--bm-accent-soft); color:var(--brand-text); }
 .trainer-filter-panel,.search-with-filters-panel > .filter-fields,.search-with-filters-panel .exercise-picker-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; min-width:0; }
 .trainer-filter-panel > label { min-width:0; }
 .search-with-filters-panel select { width:100%; min-width:0; min-height:44px; border-radius:12px; }

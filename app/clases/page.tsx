@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from "@/componentes/async-states";
 import type { Student, WeeklyClassDay, WeeklyClassInput, WeeklyClassSchedule } from "@/types/gestion";
 import { useTouchClassCopy } from "@/componentes/use-touch-class-copy";
 import { BmCalendarIcon } from "@/componentes/icons";
+import { filterScheduleStudents, type ScheduleStudentFilter } from "@/lib/class-schedule-students";
 
 const days: Array<{ value: WeeklyClassDay; label: string; short: string }> = [
   { value: "MONDAY", label: "Lunes", short: "Lun" },
@@ -456,10 +457,10 @@ function DetailValue({ label, value, highlight = false }: { label: string; value
 }
 
 function ScheduleEditor({ form, setForm, selectedDays, setSelectedDays, students, studentQuery, setStudentQuery, error, saving, editing, close, save }: { form: WeeklyClassInput; setForm: (form: WeeklyClassInput) => void; selectedDays: WeeklyClassDay[]; setSelectedDays: (days: WeeklyClassDay[]) => void; students: Student[]; studentQuery: string; setStudentQuery: (value: string) => void; error: string; saving: boolean; editing: boolean; close: () => void; save: (event: FormEvent) => void }) {
+  const [studentFilter, setStudentFilter] = useState<ScheduleStudentFilter>("activos");
   function set<K extends keyof WeeklyClassInput>(key: K, value: WeeklyClassInput[K]) { setForm({ ...form, [key]: value }); }
   function toggle(studentId: string) { set("studentIds", form.studentIds.includes(studentId) ? form.studentIds.filter((id) => id !== studentId) : [...form.studentIds, studentId]); }
-  const normalizedQuery = studentQuery.trim().toLocaleLowerCase("es");
-  const visibleStudents = students.filter((student) => !normalizedQuery || `${student.firstName} ${student.lastName} ${student.phone}`.toLocaleLowerCase("es").includes(normalizedQuery));
+  const visibleStudents = filterScheduleStudents(students, form.studentIds, studentQuery, studentFilter);
   const atCapacity = form.capacity !== null && form.studentIds.length >= form.capacity;
 
   return (
@@ -477,7 +478,8 @@ function ScheduleEditor({ form, setForm, selectedDays, setSelectedDays, students
         </div>
 
         <details className="mt-5 rounded-xl border border-[var(--border-soft)] p-3"><summary className="cursor-pointer font-semibold">Alumnos asignados <span className="text-sm font-normal text-[var(--foreground-muted)]">({form.studentIds.length}{form.capacity === null ? "" : `/${form.capacity}`})</span></summary><p className="mt-2 truncate text-sm text-[var(--foreground-muted)]">{form.studentIds.length ? students.filter((student) => form.studentIds.includes(student.id)).map((student) => `${student.firstName} ${student.lastName}`).join(", ") : "Sin alumnos asignados"}</p>
-          <StudentAssignmentOptions detailed students={visibleStudents} query={studentQuery} onQueryChange={setStudentQuery} selectedIds={form.studentIds} toggle={toggle} isDisabled={student => !form.studentIds.includes(student.id) && atCapacity} />
+          <StudentAssignmentOptions detailed students={visibleStudents} query={studentQuery} onQueryChange={setStudentQuery} selectedIds={form.studentIds} toggle={toggle} isDisabled={student => !form.studentIds.includes(student.id) && atCapacity}
+            filters={<div className="class-schedule-student-filter-menu" role="group" aria-label="Filtrar alumnos">{([ ["todos", "Todos"], ["activos", "Activos"], ["inactivos", "Inactivos"], ["asignados", `Asignados (${form.studentIds.length})`] ] as const).map(([value, label]) => <button key={value} type="button" data-close-filters onClick={() => setStudentFilter(value)} aria-pressed={studentFilter === value} className="class-schedule-student-filter-option"><span>{label}</span><span aria-hidden="true">{studentFilter === value ? "✓" : ""}</span></button>)}</div>} />
         </details>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={close} disabled={saving} className="rounded-xl border border-zinc-700 px-5 py-3 font-semibold text-zinc-300">Cancelar</button><button disabled={saving || (!editing && selectedDays.length === 0)} className="rounded-xl bg-[var(--bm-accent)] px-5 py-3 font-bold text-[var(--bm-accent-contrast)] disabled:opacity-50">{saving ? "Guardando…" : editing ? "Guardar horario" : selectedDays.length === 1 ? "Crear horario" : `Crear ${selectedDays.length} horarios`}</button></div>
       </form>
