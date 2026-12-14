@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { attendanceEntryKey, classesView } from "@/lib/classes-navigation";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
+import { SearchWithFilters } from "@/componentes/search-with-filters";
 import { WeeklyAttendanceHistory } from "@/componentes/weekly-attendance-history";
 import { AttendancePeriodReport } from "@/componentes/attendance-period-report";
 import { studentAttendanceHref } from "@/lib/student-attendance-history";
 import { normalizeStudentSearch } from "@/lib/student-search";
+import { attendanceBulkCandidates, attendanceRosterCounts, filterAttendanceRoster, requiresAttendanceOverwrite, type RosterFilter } from "@/lib/attendance-roster-view";
 import { toggledAttendanceStatus } from "@/lib/attendance-state";
 import { automaticAttendanceSchedule, attendanceScheduleSelection } from "@/lib/attendance-schedule-selection";
 import { nextRosterIndex, rosterStatusForKey } from "@/lib/trainer-keyboard-interactions";
@@ -61,6 +63,8 @@ function AttendancePageContent() {
   const [summary, setSummary] = useState<AttendanceGeneralSummary | null>(null);
   const [lowActivityStudents, setLowActivityStudents] = useState<DashboardLowActivityStudent[]>([]);
   const [studentQuery, setStudentQuery] = useState(searchParams.get("q") ?? "");
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>("todos");
+  const [confirmMarkAll, setConfirmMarkAll] = useState(false);
   const [addingStudent, setAddingStudent] = useState(false);
   const [addStudentQuery, setAddStudentQuery] = useState("");
   const [ready, setReady] = useState(false);
@@ -72,6 +76,7 @@ function AttendancePageContent() {
   const savingLock = useRef(false);
   const rosterRefs = useRef(new Map<string, HTMLElement>());
   const [activeRosterIndex, setActiveRosterIndex] = useState(-1);
+  useEffect(() => { if (!saved) return; const timer = window.setTimeout(() => setSaved(false), 3000); return () => window.clearTimeout(timer); }, [saved]);
 
   useEffect(() => {
     if (lowActivityMode) return;
@@ -145,8 +150,9 @@ function AttendancePageContent() {
     return () => controller.abort();
   }, [date, effectiveScheduleId, historyMode, loadRoster, lowActivityMode]);
 
+  const counts = attendanceRosterCounts(roster);
+  const studentPhotos = useMemo(() => new Map(students.map(student => [student.id, student.profileImageUrl])), [students]);
   const rosterStudents = (() => {
-    const normalized = normalizeStudentSearch(studentQuery);
     const available = targetStudentId
       ? [...roster].sort(
           (left, right) =>
@@ -154,8 +160,7 @@ function AttendancePageContent() {
             Number(left.id === targetStudentId),
         )
       : roster;
-    if (!normalized) return available;
-    return available.filter((student) => normalizeStudentSearch(student.name).includes(normalized));
+    return filterAttendanceRoster(available, studentQuery, rosterFilter, normalizeStudentSearch);
   })();
 
   const addableStudents = useMemo(() => {
@@ -202,11 +207,17 @@ function AttendancePageContent() {
   }
   function markAllPresent() {
     if (savingLock.current) return;
+    const assignedStudents = attendanceBulkCandidates(roster);
+    if (requiresAttendanceOverwrite(roster) && !confirmMarkAll) {
+      setConfirmMarkAll(true);
+      return;
+    }
+    setConfirmMarkAll(false);
+    if (!assignedStudents.length) return;
     const previousRoster = roster;
-    const assignedStudents = roster.filter((student) => student.assigned);
     setRoster((current) =>
       current.map((student) =>
-        student.assigned ? { ...student, status: "presente" } : student,
+        student.status !== "presente" ? { ...student, status: "presente" } : student,
       ),
     );
     void persist(
@@ -235,8 +246,8 @@ function AttendancePageContent() {
     setAddingStudent(false);
     setSaved(false);
   }
-  function changeDate(value: string) { if (value === date) return; setDate(value); setScheduleId(null); setError(""); setSaved(false); setLoadingRoster(true); }
-  function changeSchedule(value: string) { setScheduleId(value); setError(""); setSaved(false); setLoadingRoster(true); }
+  function changeDate(value: string) { if (value === date) return; setDate(value); setScheduleId(null); setRoster([]); setError(""); setSaved(false); setConfirmMarkAll(false); setLoadingRoster(true); }
+  function changeSchedule(value: string) { setScheduleId(value); setRoster([]); setError(""); setSaved(false); setConfirmMarkAll(false); setLoadingRoster(true); }
   function handleRosterKey(index: number, event: ReactKeyboardEvent<HTMLElement>) {
     if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || savingLock.current) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -254,16 +265,19 @@ function AttendancePageContent() {
 
   return (
     <ModuleShell title="" subtitle="" hideHeader flushTop>
+      <div className={!lowActivityMode && !historyMode ? "attendance-page-content" : undefined}>
       {error && <p role="alert" className="mb-5 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}
       {refreshWarning && <p role="status" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">{refreshWarning}</p>}
-      {saved && <p className="mb-4 text-sm font-medium text-emerald-300">✓ Asistencia actualizada</p>}
       {lowActivityMode && <LowActivityView students={lowActivityStudents} ready={ready} />}
-      {!lowActivityMode && selectedSchedule && <section className="mb-3 rounded-xl border border-zinc-800 bg-zinc-900/80 px-4 py-3"><p className="text-[11px] font-bold uppercase tracking-wider text-yellow-400">{DAY_LABEL[selectedSchedule.dayOfWeek]} · {selectedSchedule.startTime}–{selectedSchedule.endTime}</p><div className="mt-1 flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-bold">{selectedSchedule.classType}</h2><p className="text-xs text-zinc-500">{selectedSchedule.students.length} alumnos asignados</p></div></section>}
-      <section className={`${lowActivityMode ? "hidden " : ""}overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/80`}>
-        <div className="grid gap-3 border-b border-zinc-800 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="text-xs text-zinc-400">Fecha<input type="date" value={date} onChange={(event) => changeDate(event.target.value)} className={`${inputClass} mt-1`} /></label><button disabled={saving || !roster.some((student) => student.assigned)} onClick={markAllPresent} className="min-h-11 rounded-xl border border-emerald-400/40 px-4 text-sm font-bold text-emerald-300 disabled:opacity-50">Marcar todos presentes</button></div>
-        <div className="border-b border-zinc-800 p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="min-w-0 flex-1 text-sm">Buscar alumno<input value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} placeholder="Nombre o apellido" className={`${inputClass} mt-1`} /></label><button type="button" onClick={() => setStudentQuery("")} className="min-h-11 shrink-0 rounded-xl border border-zinc-700 px-4 text-sm font-bold text-zinc-300">Todos los alumnos</button><button ref={addStudentTriggerRef} type="button" aria-expanded={addingStudent} onClick={() => setAddingStudent((value) => !value)} className="min-h-11 shrink-0 rounded-xl border border-zinc-700 px-4 text-sm font-bold text-yellow-300">+ Agregar alumno</button></div>{addingStudent && <div ref={attachRoot} {...addNavigation.rootProps} onKeyDown={event => { if (!event.defaultPrevented && !event.nativeEvent.isComposing && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setAddingStudent(false); addStudentTriggerRef.current?.focus(); } }} className="mt-3 rounded-xl border border-zinc-700 bg-zinc-950 p-3"><label className="text-xs text-zinc-400">Buscar alumno activo<input autoFocus ref={attachInput} {...addNavigation.inputProps} value={addStudentQuery} onChange={(event) => { setAddStudentQuery(event.target.value); addNavigation.changed(); }} placeholder="Nombre, apellido o teléfono" className={`${inputClass} mt-1`} /></label>{addNavigation.open && <div ref={attachList} {...addNavigation.listProps} aria-label="Alumnos activos para agregar" className="mt-2 overflow-hidden rounded-lg border border-zinc-800">{!ready ? <p className="p-3 text-sm text-zinc-500">Buscando alumnos…</p> : addableStudents.length ? addableStudents.map((student) => <button key={student.id} type="button" {...addNavigation.optionProps(student)} className="flex w-full items-center justify-between gap-3 border-b border-zinc-800 px-3 py-2.5 text-left text-sm last:border-0 hover:bg-zinc-900"><span>{student.firstName} {student.lastName}</span><span className="text-xs text-zinc-500">{student.phone}</span></button>) : <p className="p-3 text-sm text-zinc-500">No se encontraron alumnos activos.</p>}</div>}</div>}</div>
-        {!calendarMode && <div className="border-b border-zinc-800 p-4"><label className="text-sm">Horario o grupo (opcional)<select value={effectiveScheduleId} onChange={(event) => changeSchedule(event.target.value)} className={`${inputClass} mt-1`}><option value="">Sin horario fijo</option>{dateSchedules.map((schedule) => <option key={schedule.id} value={schedule.id}>{scheduleLabel(schedule)}</option>)}</select><span className="mt-1 block text-xs text-zinc-500">Podés usar el registro sin horario y corregirlo después.</span></label></div>}
-        {!ready ? <p className="p-12 text-center text-zinc-500">Cargando alumnos…</p> : loadingRoster ? <p className="p-12 text-center text-zinc-500">Cargando alumnos…</p> : rosterStudents.length === 0 ? <p className="p-12 text-center text-zinc-500">No hay alumnos para esta fecha. Podés agregarlos con “+ Agregar alumno”.</p> : <div className="grid gap-2 p-3" aria-label="Lista de asistencia">{rosterStudents.map((student, index) => <AttendanceStudentCard key={student.id} historyHref={studentAttendanceHref(student.id, dailyContext)} onHistoryNavigate={rememberDailyContext} student={student} highlighted={student.id === targetStudentId} keyboardActive={index === activeRosterIndex} saving={saving} setRef={(node) => { if (node) rosterRefs.current.set(student.id, node); else rosterRefs.current.delete(student.id); }} onFocus={() => setActiveRosterIndex(index)} onKeyDown={(event) => handleRosterKey(index, event)} setStatus={(status) => setStatus(student.id, status)} />)}</div>}
+      {!lowActivityMode && <section className="attendance-class-header"><span aria-hidden="true" className="attendance-class-icon">⌁</span><div className="min-w-0 flex-1">{selectedSchedule ? <><p className="text-xs font-bold uppercase tracking-wide text-[var(--brand-text)]">{DAY_LABEL[selectedSchedule.dayOfWeek]} · {selectedSchedule.startTime}–{selectedSchedule.endTime}</p><h2 className="mt-1 text-lg font-bold">{selectedSchedule.classType}</h2><p className="text-sm text-[var(--foreground-muted)]">{selectedSchedule.students.length} alumnos asignados</p></> : <h2 className="font-bold">Sin horario fijo</h2>}{!calendarMode && <label className="mt-2 block text-xs text-[var(--foreground-muted)]">Cambiar horario<select value={effectiveScheduleId} onChange={event => changeSchedule(event.target.value)} className={`${inputClass} mt-1`}><option value="">Sin horario fijo</option>{dateSchedules.map(schedule => <option key={schedule.id} value={schedule.id}>{scheduleLabel(schedule)}</option>)}</select></label>}</div></section>}
+      <section className={`${lowActivityMode ? "hidden " : ""}attendance-main`}>
+        <div className="attendance-date-row"><label className="flex min-w-0 flex-1 items-center gap-3 text-sm"><span className="shrink-0 text-[var(--foreground-muted)]">Fecha</span><input aria-label="Fecha de asistencia" type="date" value={date} onChange={(event) => changeDate(event.target.value)} className={`${inputClass} min-w-0`} /></label></div>
+        <div className="attendance-counts" aria-label="Resumen de la clase"><AttendanceCount label="Presentes" value={counts.presentes} tone="present" /><AttendanceCount label="Ausentes" value={counts.ausentes} tone="absent" /><AttendanceCount label="Justificados" value={counts.justificados} tone="justified" /><AttendanceCount label="Pendientes" value={counts.pendientes} tone="pending" /></div>
+        <button disabled={saving || !roster.some(student => student.status !== "presente")} onClick={markAllPresent} className="attendance-mark-all">✓✓ <span>Marcar todos presentes</span></button>
+        {confirmMarkAll && <div role="alertdialog" aria-label="Confirmar asistencia masiva" className="attendance-confirm-all"><p>Hay alumnos marcados como ausentes o justificados. ¿Querés cambiarlos a presentes?</p><div><button type="button" onClick={() => setConfirmMarkAll(false)}>Cancelar</button><button type="button" onClick={markAllPresent}>Confirmar</button></div></div>}
+        <div className="attendance-search-row"><SearchWithFilters search={<input type="search" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} aria-label="Buscar alumno" placeholder="Buscar alumno" />} activeCount={rosterFilter === "todos" ? 0 : 1} floating className="attendance-search"><div className="attendance-filter-menu" role="group" aria-label="Filtrar asistencia">{([ ["todos", "Todos", counts.total], ["presentes", "Presentes", counts.presentes], ["ausentes", "Ausentes", counts.ausentes], ["justificados", "Justificados", counts.justificados], ["pendientes", "Pendientes de registrar", counts.pendientes] ] as const).map(([value, label, count]) => <button key={value} type="button" data-close-filters aria-pressed={rosterFilter === value} onClick={() => setRosterFilter(value)}><span>{label} ({count})</span><span aria-hidden="true">{rosterFilter === value ? "✓" : ""}</span></button>)}</div></SearchWithFilters><button ref={addStudentTriggerRef} type="button" aria-label="Agregar alumno a esta clase" title="Agregar alumno" aria-expanded={addingStudent} onClick={() => setAddingStudent(value => !value)} className="attendance-add-student">＋</button></div>
+        {addingStudent && <div ref={attachRoot} {...addNavigation.rootProps} onKeyDown={event => { if (!event.defaultPrevented && !event.nativeEvent.isComposing && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setAddingStudent(false); addStudentTriggerRef.current?.focus(); } }} className="m-3 rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><label className="text-xs text-[var(--foreground-muted)]">Buscar alumno activo<input autoFocus ref={attachInput} {...addNavigation.inputProps} value={addStudentQuery} onChange={(event) => { setAddStudentQuery(event.target.value); addNavigation.changed(); }} placeholder="Nombre, apellido o teléfono" className={`${inputClass} mt-1`} /></label>{addNavigation.open && <div ref={attachList} {...addNavigation.listProps} aria-label="Alumnos activos para agregar" className="mt-2 overflow-hidden rounded-lg border border-[var(--border-soft)]">{!ready ? <p className="p-3 text-sm">Buscando alumnos…</p> : addableStudents.length ? addableStudents.map(student => <button key={student.id} type="button" {...addNavigation.optionProps(student)} className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-[var(--border-soft)] px-3 py-2 text-left text-sm last:border-0"><span>{student.firstName} {student.lastName}</span><span className="text-xs text-[var(--foreground-muted)]">{student.phone}</span></button>) : <p className="p-3 text-sm text-[var(--foreground-muted)]">No se encontraron alumnos activos.</p>}</div>}</div>}
+        {!ready || loadingRoster ? <p className="p-8 text-center text-[var(--foreground-muted)]">Cargando alumnos…</p> : rosterStudents.length === 0 ? <p className="p-8 text-center text-[var(--foreground-muted)]">No hay alumnos para esta búsqueda o filtro.</p> : <div className="attendance-roster" aria-label="Lista de asistencia">{rosterStudents.map((student, index) => <AttendanceStudentCard key={student.id} profileImageUrl={studentPhotos.get(student.id)} historyHref={studentAttendanceHref(student.id, dailyContext)} onHistoryNavigate={rememberDailyContext} student={student} highlighted={student.id === targetStudentId} keyboardActive={index === activeRosterIndex} saving={saving} setRef={(node) => { if (node) rosterRefs.current.set(student.id, node); else rosterRefs.current.delete(student.id); }} onFocus={() => setActiveRosterIndex(index)} onKeyDown={(event) => handleRosterKey(index, event)} setStatus={(status) => setStatus(student.id, status)} />)}</div>}
       </section>
       {!lowActivityMode && <div id="historial-asistencias" className="mt-5 scroll-mt-28">
         <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Historial y estadísticas</h2>{!historyMode && <Link href="/asistencias?view=history&mode=records#historial-asistencias" className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-yellow-300">Consultar historial</Link>}</div>
@@ -277,6 +291,8 @@ function AttendancePageContent() {
         {periodHistoryMode ? <AttendancePeriodReport statistics={historyTab === "stats"}/> : weeklyHistoryMode ? <WeeklyAttendanceHistory /> : <AttendanceHistory summary={summary} />}
         </>}
       </div>}
+      {!lowActivityMode && !historyMode && <div className="attendance-fixed-count" role="status"><span>Presentes: <strong>{counts.presentes}</strong> de {counts.total}</span><span className="text-xs text-[var(--foreground-muted)]">{saving ? "Guardando…" : saved ? "Guardado ✓" : "Guardado automático"}</span></div>}
+      </div>
     </ModuleShell>
   );
 }
@@ -314,12 +330,17 @@ function LowActivityView({ students, ready }: { students: DashboardLowActivitySt
 
 function SummaryCard({ label, value, tone = "yellow" }: { label: string; value: string | number; tone?: "yellow" | "red" }) { return <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3"><p className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</p><p className={`mt-1 text-lg font-bold ${tone === "red" ? "text-red-300" : "text-yellow-400"}`}>{value}</p></div>; }
 
+function AttendanceCount({ label, value, tone }: { label: string; value: number; tone: "present" | "absent" | "justified" | "pending" }) {
+  return <div className={`attendance-count attendance-count-${tone}`}><span>{label}</span><strong>{value}</strong></div>;
+}
+
 function AttendanceHistory({ summary }: { summary: AttendanceGeneralSummary | null }) {
   return <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><SummaryCard label="Presentes hoy" value={`${summary?.today.present ?? 0}/${summary?.today.total ?? 0}`} /><SummaryCard label="Ausentes hoy" value={summary?.today.absent ?? 0} tone="red" /><SummaryCard label="Justificados hoy" value={summary?.today.justified ?? 0} /><SummaryCard label="Asistencia mensual" value={`${summary?.monthlyPercentage ?? 0}%`} /></div><div className="mt-5 border-t border-zinc-800 pt-5"><h2 className="font-semibold">Alumnos con ausencias recientes</h2><p className="mt-1 text-xs text-zinc-500">Dos o más ausencias durante los últimos 30 días.</p>{summary?.recentAbsences.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{summary.recentAbsences.map((student) => <div key={student.studentId} className="flex items-center justify-between rounded-xl bg-zinc-950 px-4 py-3 text-sm"><span>{student.studentName}</span><span className="font-bold text-red-300">{student.count} ausencias</span></div>)}</div> : <p className="mt-4 text-sm text-zinc-500">No hay alertas recientes.</p>}</div></section>;
 }
 
 function AttendanceStudentCard({
   student,
+  profileImageUrl,
   highlighted,
   keyboardActive,
   saving,
@@ -331,6 +352,7 @@ function AttendanceStudentCard({
   onHistoryNavigate,
 }: {
   student: AttendanceRosterStudent;
+  profileImageUrl?: string;
   highlighted: boolean;
   keyboardActive: boolean;
   saving: boolean;
@@ -344,12 +366,7 @@ function AttendanceStudentCard({
   const confirmation = student.confirmation
     ? CONFIRMATION_LABEL[student.confirmation]
     : CONFIRMATION_LABEL.NONE;
-  const confirmationTone =
-    student.confirmation === "GOING"
-      ? "text-emerald-300"
-      : student.confirmation === "NOT_GOING"
-        ? "text-red-300"
-        : "text-zinc-500";
+  const initials = student.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("es");
 
   return (
     <article
@@ -358,58 +375,30 @@ function AttendanceStudentCard({
       onFocus={onFocus}
       onKeyDown={onKeyDown}
       aria-label={`${student.name}. ${student.status ? STATUS_LABEL[student.status] : "Sin registrar"}`}
-      className={`scroll-mt-24 rounded-xl border px-3 py-2.5 outline-none transition focus-visible:ring-2 focus-visible:ring-yellow-400/70 ${
-        highlighted || keyboardActive
-          ? "border-yellow-300 bg-yellow-400/10 shadow-[0_0_24px_rgba(250,204,21,.08)]"
-          : student.assigned
-            ? "border-zinc-800 bg-zinc-950"
-            : "border-yellow-400/30 bg-yellow-400/5"
-      }`}
+      className={`attendance-student-card attendance-student-${student.status ?? "pending"} ${highlighted || keyboardActive ? "attendance-student-highlight" : ""}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold">
-            {student.name}
-            {highlighted ? (
-              <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-yellow-300">
-                Destacado
-              </span>
-            ) : null}
-          </h3>
-          <p className={`mt-1 text-xs ${confirmationTone}`}>{confirmation}</p>
-        </div>
-        {student.status ? (
-          <span className="shrink-0 rounded-full bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300">
-            {STATUS_LABEL[student.status]}
-          </span>
-        ) : (
-          <span className="shrink-0 rounded-full border border-zinc-700 px-2 py-1 text-[10px] text-zinc-500">
-            Sin registrar
-          </span>
-        )}
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="attendance-student-identity"><span className="attendance-student-avatar" aria-hidden="true">{profileImageUrl ? <img src={profileImageUrl} alt="" className="size-full rounded-full object-cover" /> : initials}</span><div className="min-w-0"><Link href={historyHref} onClick={onHistoryNavigate} className="font-semibold hover:text-[var(--brand-text)]">{student.name}</Link>{student.confirmation && <p className="text-[11px] text-[var(--foreground-muted)]">Respuesta: {confirmation}</p>}{!student.assigned && <p className="text-[11px] text-[var(--brand-text)]">Alumno excepcional</p>}</div></div>
+      <div className="attendance-student-actions" role="group" aria-label={`Asistencia de ${student.name}`}>
         {STATUS_OPTIONS.map((status) => (
           <button
             key={status}
             type="button"
             disabled={saving}
             onClick={() => setStatus(status)}
-            className={`min-h-11 rounded-lg border px-1.5 py-2 text-[11px] font-semibold transition disabled:cursor-wait disabled:opacity-60 sm:px-2 sm:text-xs ${
+            className={`attendance-status-button ${
               student.status === status
                 ? status === "presente"
-                  ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
+                  ? "attendance-status-present"
                   : status === "ausente"
-                    ? "border-red-400 bg-red-400/15 text-red-300"
-                    : "border-yellow-400 bg-yellow-400/15 text-yellow-300"
-                : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                    ? "attendance-status-absent"
+                    : "attendance-status-justified"
+                : ""
             }`}
           >
             {STATUS_LABEL[status]}
           </button>
         ))}
       </div>
-      <Link href={historyHref} onClick={onHistoryNavigate} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-yellow-300">Ver historial del alumno →</Link>
     </article>
   );
 }
