@@ -2540,3 +2540,7 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
 .attendance-fixed-count strong { color:var(--brand-text); font-size:1.2rem; }
 @media(max-width:1023px) { .attendance-page-content { padding-bottom:calc(10rem + env(safe-area-inset-bottom)); }.attendance-fixed-count { right:.75rem; bottom:calc(4.9rem + env(safe-area-inset-bottom)); left:.75rem; }.attendance-counts { top:3.5rem; } html[data-trainer-keyboard="open"] .attendance-fixed-count { display:none; } }
 @media(max-width:650px) { .attendance-student-card { grid-template-columns:minmax(0,1fr); gap:.35rem; }.attendance-student-actions { margin-left:2.7rem; }.attendance-count { min-height:4rem; font-size:.63rem; }.attendance-count strong { font-size:1.2rem; }.attendance-fixed-count { font-size:.9rem; } }
+.attendance-student-progress { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; color:var(--foreground-muted); font-size:.68rem; line-height:1.25; }
+.attendance-rank { display:inline-flex; align-items:center; gap:.2rem; color:var(--brand-text); font-weight:700; }
+.attendance-exception-icon { display:inline-grid; flex:none; width:1.2rem; height:1.2rem; place-items:center; border:1px solid var(--border-soft); border-radius:50%; color:var(--foreground-muted); font-size:.8rem; }
+@media(max-width:1023px) { html[data-attendance-keyboard="open"] [data-trainer-bottom-nav],html[data-attendance-keyboard="open"] .attendance-fixed-count { display:none!important; } }

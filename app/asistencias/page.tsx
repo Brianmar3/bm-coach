@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { attendanceEntryKey, classesView } from "@/lib/classes-navigation";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
+import { BmMedalIcon } from "@/componentes/icons";
 import { SearchWithFilters } from "@/componentes/search-with-filters";
 import { WeeklyAttendanceHistory } from "@/componentes/weekly-attendance-history";
 import { AttendancePeriodReport } from "@/componentes/attendance-period-report";
@@ -14,6 +15,7 @@ import { normalizeStudentSearch } from "@/lib/student-search";
 import { attendanceBulkCandidates, attendanceRosterCounts, filterAttendanceRoster, requiresAttendanceOverwrite, type RosterFilter } from "@/lib/attendance-roster-view";
 import { toggledAttendanceStatus } from "@/lib/attendance-state";
 import { automaticAttendanceSchedule, attendanceScheduleSelection } from "@/lib/attendance-schedule-selection";
+import { isKeyboardEditable, portalKeyboardIsOpen } from "@/lib/portal-keyboard";
 import { nextRosterIndex, rosterStatusForKey } from "@/lib/trainer-keyboard-interactions";
 import { apiRequest } from "@/lib/client-api";
 import type { AttendanceGeneralSummary, AttendanceRoster, AttendanceRosterStudent, AttendanceStatus, Student, WeeklyClassDay, WeeklyClassSchedule } from "@/types/gestion";
@@ -71,11 +73,55 @@ function AttendancePageContent() {
   const [loadingRoster, setLoadingRoster] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [indicators, setIndicators] = useState<Record<string, { level: string; monthlyPresent: number }>>({});
+  const [indicatorsRefresh, setIndicatorsRefresh] = useState(0);
   const [refreshWarning, setRefreshWarning] = useState("");
   const [error, setError] = useState("");
   const savingLock = useRef(false);
   const rosterRefs = useRef(new Map<string, HTMLElement>());
   const [activeRosterIndex, setActiveRosterIndex] = useState(-1);
+  const rosterIds = useMemo(() => [...new Set(roster.map(student => student.id))].sort().join(","), [roster]);
+  useEffect(() => {
+    if (!rosterIds) { setIndicators({}); return; }
+    const controller = new AbortController();
+    fetch("/api/asistencias/indicadores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ studentIds: rosterIds.split(",") }), cache: "no-store", signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error("Indicadores no disponibles"); return response.json() as Promise<Record<string, { level: string; monthlyPresent: number }>>; })
+      .then(setIndicators).catch(() => { if (!controller.signal.aborted) setIndicators({}); });
+    return () => controller.abort();
+  }, [rosterIds, indicatorsRefresh]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const media = window.matchMedia("(max-width: 1023px) and (any-pointer: coarse)");
+    let baseline = Math.max(window.innerHeight, root.clientHeight);
+    let open = false;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const focused = document.activeElement;
+      const editable = Boolean(focused?.closest(".attendance-main") && isKeyboardEditable(focused));
+      const height = viewport?.height ?? window.innerHeight;
+      if (!editable && !open) baseline = Math.max(window.innerHeight, root.clientHeight);
+      else baseline = Math.max(baseline, window.innerHeight, root.clientHeight);
+      open = portalKeyboardIsOpen({ mobile: media.matches, editable, wasOpen: open, baselineHeight: baseline, viewportHeight: height, layoutHeight: window.innerHeight, scale: viewport?.scale ?? 1 });
+      if (open) root.dataset.attendanceKeyboard = "open";
+      else delete root.dataset.attendanceKeyboard;
+      if (open && editable && focused instanceof HTMLElement) {
+        const rect = focused.getBoundingClientRect();
+        const bottom = (viewport?.offsetTop ?? 0) + height;
+        const results = focused.closest("[data-attendance-add-search]")?.querySelector('[role="listbox"]')?.getBoundingClientRect();
+        const desiredBottom = Math.min(rect.bottom + (results ? Math.min(160, results.height) : 0) + 12, rect.bottom + height / 3);
+        if (desiredBottom > bottom) window.scrollBy({ top: desiredBottom - bottom, behavior: "auto" });
+        else if (rect.top < (viewport?.offsetTop ?? 0) + 12) window.scrollBy({ top: rect.top - (viewport?.offsetTop ?? 0) - 12, behavior: "auto" });
+      }
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    viewport?.addEventListener("resize", schedule); viewport?.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule); window.addEventListener("orientationchange", schedule);
+    document.addEventListener("focusin", schedule); document.addEventListener("focusout", schedule); document.addEventListener("input", schedule);
+    schedule();
+    return () => { window.cancelAnimationFrame(frame); viewport?.removeEventListener("resize", schedule); viewport?.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); window.removeEventListener("orientationchange", schedule); document.removeEventListener("focusin", schedule); document.removeEventListener("focusout", schedule); document.removeEventListener("input", schedule); delete root.dataset.attendanceKeyboard; };
+  }, []);
   useEffect(() => { if (!saved) return; const timer = window.setTimeout(() => setSaved(false), 3000); return () => window.clearTimeout(timer); }, [saved]);
 
   useEffect(() => {
@@ -186,6 +232,7 @@ function AttendancePageContent() {
         return;
       }
       setSaved(true);
+      setIndicatorsRefresh(value => value + 1);
       try {
         const updatedSummary = await apiRequest<AttendanceGeneralSummary>(`/api/asistencias/resumen?date=${date}`, { cache: "no-store" }, { fallback: "No se pudo actualizar el resumen.", scope: "admin" });
         setSummary(updatedSummary);
@@ -275,9 +322,9 @@ function AttendancePageContent() {
         <div className="attendance-counts" aria-label="Resumen de la clase"><AttendanceCount label="Presentes" value={counts.presentes} tone="present" /><AttendanceCount label="Ausentes" value={counts.ausentes} tone="absent" /><AttendanceCount label="Justificados" value={counts.justificados} tone="justified" /><AttendanceCount label="Pendientes" value={counts.pendientes} tone="pending" /></div>
         <button disabled={saving || !roster.some(student => student.status !== "presente")} onClick={markAllPresent} className="attendance-mark-all">✓✓ <span>Marcar todos presentes</span></button>
         {confirmMarkAll && <div role="alertdialog" aria-label="Confirmar asistencia masiva" className="attendance-confirm-all"><p>Hay alumnos marcados como ausentes o justificados. ¿Querés cambiarlos a presentes?</p><div><button type="button" onClick={() => setConfirmMarkAll(false)}>Cancelar</button><button type="button" onClick={markAllPresent}>Confirmar</button></div></div>}
-        <div className="attendance-search-row"><SearchWithFilters search={<input type="search" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} aria-label="Buscar alumno" placeholder="Buscar alumno" />} activeCount={rosterFilter === "todos" ? 0 : 1} floating className="attendance-search"><div className="attendance-filter-menu" role="group" aria-label="Filtrar asistencia">{([ ["todos", "Todos", counts.total], ["presentes", "Presentes", counts.presentes], ["ausentes", "Ausentes", counts.ausentes], ["justificados", "Justificados", counts.justificados], ["pendientes", "Pendientes de registrar", counts.pendientes] ] as const).map(([value, label, count]) => <button key={value} type="button" data-close-filters aria-pressed={rosterFilter === value} onClick={() => setRosterFilter(value)}><span>{label} ({count})</span><span aria-hidden="true">{rosterFilter === value ? "✓" : ""}</span></button>)}</div></SearchWithFilters><button ref={addStudentTriggerRef} type="button" aria-label="Agregar alumno a esta clase" title="Agregar alumno" aria-expanded={addingStudent} onClick={() => setAddingStudent(value => !value)} className="attendance-add-student">＋</button></div>
-        {addingStudent && <div ref={attachRoot} {...addNavigation.rootProps} onKeyDown={event => { if (!event.defaultPrevented && !event.nativeEvent.isComposing && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setAddingStudent(false); addStudentTriggerRef.current?.focus(); } }} className="m-3 rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><label className="text-xs text-[var(--foreground-muted)]">Buscar alumno activo<input autoFocus ref={attachInput} {...addNavigation.inputProps} value={addStudentQuery} onChange={(event) => { setAddStudentQuery(event.target.value); addNavigation.changed(); }} placeholder="Nombre, apellido o teléfono" className={`${inputClass} mt-1`} /></label>{addNavigation.open && <div ref={attachList} {...addNavigation.listProps} aria-label="Alumnos activos para agregar" className="mt-2 overflow-hidden rounded-lg border border-[var(--border-soft)]">{!ready ? <p className="p-3 text-sm">Buscando alumnos…</p> : addableStudents.length ? addableStudents.map(student => <button key={student.id} type="button" {...addNavigation.optionProps(student)} className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-[var(--border-soft)] px-3 py-2 text-left text-sm last:border-0"><span>{student.firstName} {student.lastName}</span><span className="text-xs text-[var(--foreground-muted)]">{student.phone}</span></button>) : <p className="p-3 text-sm text-[var(--foreground-muted)]">No se encontraron alumnos activos.</p>}</div>}</div>}
-        {!ready || loadingRoster ? <p className="p-8 text-center text-[var(--foreground-muted)]">Cargando alumnos…</p> : rosterStudents.length === 0 ? <p className="p-8 text-center text-[var(--foreground-muted)]">No hay alumnos para esta búsqueda o filtro.</p> : <div className="attendance-roster" aria-label="Lista de asistencia">{rosterStudents.map((student, index) => <AttendanceStudentCard key={student.id} profileImageUrl={studentPhotos.get(student.id)} historyHref={studentAttendanceHref(student.id, dailyContext)} onHistoryNavigate={rememberDailyContext} student={student} highlighted={student.id === targetStudentId} keyboardActive={index === activeRosterIndex} saving={saving} setRef={(node) => { if (node) rosterRefs.current.set(student.id, node); else rosterRefs.current.delete(student.id); }} onFocus={() => setActiveRosterIndex(index)} onKeyDown={(event) => handleRosterKey(index, event)} setStatus={(status) => setStatus(student.id, status)} />)}</div>}
+        <div className="attendance-search-row"><SearchWithFilters search={<input data-attendance-input type="search" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} aria-label="Buscar alumno" placeholder="Buscar alumno" />} activeCount={rosterFilter === "todos" ? 0 : 1} floating className="attendance-search"><div className="attendance-filter-menu" role="group" aria-label="Filtrar asistencia">{([ ["todos", "Todos", counts.total], ["presentes", "Presentes", counts.presentes], ["ausentes", "Ausentes", counts.ausentes], ["justificados", "Justificados", counts.justificados], ["pendientes", "Pendientes de registrar", counts.pendientes] ] as const).map(([value, label, count]) => <button key={value} type="button" data-close-filters aria-pressed={rosterFilter === value} onClick={() => setRosterFilter(value)}><span>{label} ({count})</span><span aria-hidden="true">{rosterFilter === value ? "✓" : ""}</span></button>)}</div></SearchWithFilters><button ref={addStudentTriggerRef} type="button" aria-label="Agregar alumno a esta clase" title="Agregar alumno" aria-expanded={addingStudent} onClick={() => setAddingStudent(value => !value)} className="attendance-add-student">＋</button></div>
+        {addingStudent && <div data-attendance-add-search ref={attachRoot} {...addNavigation.rootProps} onKeyDown={event => { if (!event.defaultPrevented && !event.nativeEvent.isComposing && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setAddingStudent(false); addStudentTriggerRef.current?.focus(); } }} className="m-3 rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><label className="text-xs text-[var(--foreground-muted)]">Buscar alumno activo<input data-attendance-input autoFocus ref={attachInput} {...addNavigation.inputProps} value={addStudentQuery} onChange={(event) => { setAddStudentQuery(event.target.value); addNavigation.changed(); }} placeholder="Nombre, apellido o teléfono" className={`${inputClass} mt-1`} /></label>{addNavigation.open && <div ref={attachList} {...addNavigation.listProps} aria-label="Alumnos activos para agregar" className="mt-2 overflow-hidden rounded-lg border border-[var(--border-soft)]">{!ready ? <p className="p-3 text-sm">Buscando alumnos…</p> : addableStudents.length ? addableStudents.map(student => <button key={student.id} type="button" {...addNavigation.optionProps(student)} className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-[var(--border-soft)] px-3 py-2 text-left text-sm last:border-0"><span>{student.firstName} {student.lastName}</span><span className="text-xs text-[var(--foreground-muted)]">{student.phone}</span></button>) : <p className="p-3 text-sm text-[var(--foreground-muted)]">No se encontraron alumnos activos.</p>}</div>}</div>}
+        {!ready || loadingRoster ? <p className="p-8 text-center text-[var(--foreground-muted)]">Cargando alumnos…</p> : rosterStudents.length === 0 ? <p className="p-8 text-center text-[var(--foreground-muted)]">No hay alumnos para esta búsqueda o filtro.</p> : <div className="attendance-roster" aria-label="Lista de asistencia">{rosterStudents.map((student, index) => <AttendanceStudentCard key={student.id} indicators={indicators[student.id]} profileImageUrl={studentPhotos.get(student.id)} historyHref={studentAttendanceHref(student.id, dailyContext)} onHistoryNavigate={rememberDailyContext} student={student} highlighted={student.id === targetStudentId} keyboardActive={index === activeRosterIndex} saving={saving} setRef={(node) => { if (node) rosterRefs.current.set(student.id, node); else rosterRefs.current.delete(student.id); }} onFocus={() => setActiveRosterIndex(index)} onKeyDown={(event) => handleRosterKey(index, event)} setStatus={(status) => setStatus(student.id, status)} />)}</div>}
       </section>
       {!lowActivityMode && <div id="historial-asistencias" className="mt-5 scroll-mt-28">
         <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Historial y estadísticas</h2>{!historyMode && <Link href="/asistencias?view=history&mode=records#historial-asistencias" className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-yellow-300">Consultar historial</Link>}</div>
@@ -340,6 +387,7 @@ function AttendanceHistory({ summary }: { summary: AttendanceGeneralSummary | nu
 
 function AttendanceStudentCard({
   student,
+  indicators,
   profileImageUrl,
   highlighted,
   keyboardActive,
@@ -352,6 +400,7 @@ function AttendanceStudentCard({
   onHistoryNavigate,
 }: {
   student: AttendanceRosterStudent;
+  indicators?: { level: string; monthlyPresent: number };
   profileImageUrl?: string;
   highlighted: boolean;
   keyboardActive: boolean;
@@ -377,7 +426,7 @@ function AttendanceStudentCard({
       aria-label={`${student.name}. ${student.status ? STATUS_LABEL[student.status] : "Sin registrar"}`}
       className={`attendance-student-card attendance-student-${student.status ?? "pending"} ${highlighted || keyboardActive ? "attendance-student-highlight" : ""}`}
     >
-      <div className="attendance-student-identity"><span className="attendance-student-avatar" aria-hidden="true">{profileImageUrl ? <img src={profileImageUrl} alt="" className="size-full rounded-full object-cover" /> : initials}</span><div className="min-w-0"><Link href={historyHref} onClick={onHistoryNavigate} className="font-semibold hover:text-[var(--brand-text)]">{student.name}</Link>{student.confirmation && <p className="text-[11px] text-[var(--foreground-muted)]">Respuesta: {confirmation}</p>}{!student.assigned && <p className="text-[11px] text-[var(--brand-text)]">Alumno excepcional</p>}</div></div>
+      <div className="attendance-student-identity"><span className="attendance-student-avatar" aria-hidden="true">{profileImageUrl ? <img src={profileImageUrl} alt="" className="size-full rounded-full object-cover" /> : initials}</span><div className="min-w-0"><div className="flex items-center gap-1"><Link href={historyHref} onClick={onHistoryNavigate} className="font-semibold hover:text-[var(--brand-text)]">{student.name}</Link>{!student.assigned && <span title="Fuera de su horario habitual" aria-label="Fuera de su horario habitual" className="attendance-exception-icon">↗</span>}</div>{indicators && <p className="attendance-student-progress"><span className="attendance-rank"><BmMedalIcon size={13} />{indicators.level}</span><span aria-hidden="true">·</span><span>{indicators.monthlyPresent} asistencias este mes</span></p>}{student.confirmation && <p className="text-[11px] text-[var(--foreground-muted)]">Respuesta: {confirmation}</p>}</div></div>
       <div className="attendance-student-actions" role="group" aria-label={`Asistencia de ${student.name}`}>
         {STATUS_OPTIONS.map((status) => (
           <button

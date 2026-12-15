@@ -11,6 +11,7 @@ import type { Student } from "@/types/gestion";
 import type { StudentRankingEntry } from "@/types/points";
 import { isCompetitiveGamificationEligible, wasCompetitiveDuringMembership } from "@/lib/student-service";
 import { reconcileInformativeQuickLogPoints } from "@/lib/quick-log-point-reconciliation";
+import { pointLevel } from "@/lib/point-level";
 
 export async function loadPointRanking(period: PointRankingPeriod, workspaceId: string, selectedMonth?: string) {
   if (!workspaceId) throw new Error("Workspace requerido para ranking.");
@@ -61,7 +62,7 @@ export async function loadPointRanking(period: PointRankingPeriod, workspaceId: 
       profileImageUrl: studentProfilePhoto(record.id, data.profileImageUrl, true, data.avatarPresetId),
       total: totalByStudent.get(record.id) ?? 0,
       historicalTotal,
-      level: historicalTotal >= 500 ? "Hito" : historicalTotal >= 250 ? "Progreso" : historicalTotal >= 100 ? "Constancia" : "Inicio",
+      level: pointLevel(historicalTotal),
       serviceType: record.serviceType,
       achievementCount: (counts.get("ACHIEVEMENT") ?? 0) + (counts.get("MILESTONE") ?? 0),
       attendanceThisMonth: counts.get("ATTENDANCE") ?? 0,
