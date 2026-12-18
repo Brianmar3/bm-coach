@@ -1,4 +1,5 @@
 "use client";
+import { MOTION } from "@/lib/motion";
 import { safeStudentFeeReturn } from "@/lib/student-notification-destination";
 import feeStyles from "./portal-fee.module.css";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
@@ -504,7 +505,7 @@ function useHomeAnimatedValue(value: number, duration: number) {
     let start: number | null = null;
     const tick = (now: number) => {
       start ??= now;
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, (now - start) / Math.min(duration, MOTION.slow));
       const eased = 1 - Math.pow(1 - progress, 3);
       setVisibleValue(from + (value - from) * eased);
       if (progress < 1) frame = window.requestAnimationFrame(tick);

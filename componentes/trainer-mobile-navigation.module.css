@@ -41,3 +41,7 @@
   :global(html[data-theme="light"]) .sheet > .sheetLink > svg:first-child, :global(html[data-theme="light"]) .chevron { color: var(--foreground-muted); }
   :global(html[data-theme="light"]) .separator { background: var(--border-soft); }
 }
+@media (prefers-reduced-motion:no-preference) {
+  .navActive { animation:bm-motion-fade var(--bm-motion-normal) var(--bm-motion-ease); position:relative; }
+  .navActive::after { content:""; position:absolute; bottom:.22rem; width:1.2rem; height:2px; border-radius:2px; background:var(--bm-accent); animation:bm-motion-indicator var(--bm-motion-normal) var(--bm-motion-ease); }
+}

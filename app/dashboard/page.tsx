@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MotionValue } from "@/componentes/motion-value";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DashboardFloatingActions } from "@/componentes/dashboard-floating-actions";
 import { MoneyVisibilityButton, useMoneyVisibility } from "@/componentes/money-visibility";
@@ -139,7 +140,7 @@ function MetricCard({ label, value, subtitle, href, icon, tone = "yellow" }: { l
   const colors = { yellow: "bg-yellow-400/10 text-[var(--brand-text)]", green: "bg-emerald-400/10 text-emerald-300", red: "bg-red-400/10 text-red-300" }[tone];
   return <Link href={href} className="group flex min-h-20 items-center gap-3 bm-surface p-3.5 shadow-lg shadow-black/10 transition hover:border-yellow-400/35 sm:min-h-20 sm:p-4">
     <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${colors}`}>{icon}</span>
-    <span className="min-w-0"><span className="block text-[11px] text-[var(--foreground-muted)] sm:text-sm">{label}</span><strong className="mt-0.5 block truncate text-lg tracking-tight text-white sm:text-2xl">{value}</strong>{subtitle && <small className="block truncate text-[11px] text-[var(--foreground-muted)] sm:text-xs">{subtitle}</small>}</span>
+    <span className="min-w-0"><span className="block text-[11px] text-[var(--foreground-muted)] sm:text-sm">{label}</span><strong className="mt-0.5 block truncate text-lg tracking-tight text-white sm:text-2xl"><MotionValue value={value} /></strong>{subtitle && <small className="block truncate text-[11px] text-[var(--foreground-muted)] sm:text-xs">{subtitle}</small>}</span>
   </Link>;
 }
 
@@ -195,7 +196,7 @@ function PaymentsPanel({ data, metrics }: { data: DashboardData["income"]; metri
   function selectDay(date: string) { setSelectedDate(date); if (detail.current) detail.current.open = true; }
   return <Panel title="Cobros" subtitle="Mes actual · fecha efectiva de cobro" action={<SectionLink href="/pagos">Ver pagos</SectionLink>}>
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><strong className="text-xl font-bold text-[var(--brand-text)]">{visibility.amount(money(metrics.monthIncome))}</strong><MoneyVisibilityButton {...visibility} /><span className="text-xs text-[var(--foreground-muted)]">{metrics.monthPaymentCount} pagos registrados</span></div>
-    <div className="mt-3 flex h-24 items-end gap-0.5" role="group" aria-label="Cobros diarios del mes">{data.map(item => <button key={item.date} type="button" aria-label={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} aria-pressed={selectedDate === item.date} title={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} onClick={() => selectDay(item.date)} className="group flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]"><span className={`block w-full rounded-t-sm bg-gradient-to-t from-yellow-600/40 to-yellow-400 ${selectedDate === item.date ? "ring-1 ring-[var(--brand-text)]" : "group-hover:brightness-125"}`} style={{ height: `${item.amount ? Math.max(6, (item.amount / max) * 100) : 2}%` }}/></button>)}</div>
+    <div className="mt-3 flex h-24 items-end gap-0.5" role="group" aria-label="Cobros diarios del mes">{data.map(item => <button key={item.date} type="button" aria-label={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} aria-pressed={selectedDate === item.date} title={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} onClick={() => selectDay(item.date)} className="group flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]"><span className={`block w-full rounded-t-sm bg-gradient-to-t from-yellow-600/40 to-yellow-400 ${selectedDate === item.date ? "ring-1 ring-[var(--brand-text)]" : "group-hover:brightness-125"}`} data-motion-chart-bar style={{ height: `${item.amount ? Math.max(6, (item.amount / max) * 100) : 2}%` }}/></button>)}</div>
     <div aria-hidden className="mt-1 flex justify-between text-[10px] text-[var(--foreground-muted)]"><span>{data[0]?.label}</span><span>Día del mes</span><span>{data.at(-1)?.label}</span></div>
     <details ref={detail} className="mt-3 border-t border-[var(--input-border)] pt-2">
       <summary className="cursor-pointer py-1 text-xs font-semibold text-[var(--foreground-muted)]">Detalle de cobros{selected ? ` · ${showDate(selected.date)}` : " por día"}</summary>
@@ -225,7 +226,7 @@ function AttendancePanel({ data, summary }: { data: DashboardData["weeklyAttenda
   const max = Math.max(...data.map((item) => item.present), 1);
   return <Panel title="Actividad semanal" subtitle="Asistencias de lunes a domingo" action={<SectionLink href="/asistencias?view=attendance">Ver detalle</SectionLink>}>
     <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1"><strong className="text-xl font-bold text-[var(--brand-text)]">{summary.totalAttendance} asistencias</strong><span className="text-xs text-[var(--foreground-muted)]">{summary.weeklyAverage}% sobre registros · Mejor día: {summary.bestDay}</span></div>
-    <div className="mt-3 flex h-24 items-end gap-2" role="img" aria-label={`Asistencias de la semana: ${data.map(day => `${day.label} ${day.present}`).join(", ")}`}>{data.map(day => <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"><span className="mb-1 text-[11px] font-semibold text-[var(--foreground-muted)]">{day.present}</span><div className="flex min-h-0 w-full flex-1 items-end justify-center"><span className="block w-full max-w-10 rounded-t-sm bg-gradient-to-t from-yellow-600/40 to-yellow-400" style={{ height: `${day.present ? Math.max(6, (day.present / max) * 100) : 2}%` }}/></div></div>)}</div>
+    <div className="mt-3 flex h-24 items-end gap-2" role="img" aria-label={`Asistencias de la semana: ${data.map(day => `${day.label} ${day.present}`).join(", ")}`}>{data.map(day => <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"><span className="mb-1 text-[11px] font-semibold text-[var(--foreground-muted)]">{day.present}</span><div className="flex min-h-0 w-full flex-1 items-end justify-center"><span className="block w-full max-w-10 rounded-t-sm bg-gradient-to-t from-yellow-600/40 to-yellow-400" data-motion-chart-bar style={{ height: `${day.present ? Math.max(6, (day.present / max) * 100) : 2}%` }}/></div></div>)}</div>
     <div aria-hidden className="mt-1 flex gap-2 text-[10px] text-[var(--foreground-muted)]">{data.map(day => <span key={day.date} className="min-w-0 flex-1 text-center">{day.label}</span>)}</div>
   </Panel>;
 }

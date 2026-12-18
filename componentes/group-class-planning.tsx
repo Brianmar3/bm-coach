@@ -67,7 +67,7 @@ function PlanningDay({ date, plans, history, busy, touchCopy, dragSourceRef, ope
     onDrop={(event) => { if (!dragSourceRef.current || busy || history) return; event.preventDefault(); setDropDay(false); setDrop(null); dropPlan(dragSourceRef.current, date, visible.length); }}
     className="class-plan-day min-w-0 rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-2">
     <h2 className="mb-2 text-sm font-bold capitalize text-[var(--brand-text)]">{dateLabel(date)}</h2>
-    <div className="space-y-2">{visible.map((plan, index) => <article key={plan.id} data-plan-card={plan.id}
+    <div data-motion-list={date} className="space-y-2">{visible.map((plan, index) => <article key={plan.id} data-plan-card={plan.id}
       draggable={!busy && !history && !plan.occurrence?.taughtAt} tabIndex={0} role="button"
       aria-label={`Abrir ${plan.snapshot.name}`} aria-describedby={!history ? `class-plan-sort-help-${date}` : undefined}
       onDragStart={(event) => {

@@ -4,7 +4,9 @@ import { BmTrainingSplash } from "@/componentes/bm-training-splash";
 import { PwaServiceWorkerRegistration } from "@/componentes/pwa-service-worker-registration";
 import { NativePushNavigation } from "@/componentes/native-push-navigation";
 import { AppearanceRuntime } from "@/componentes/appearance-runtime";
+import { MotionRuntime } from "@/componentes/motion-runtime";
 import "./globals.css";
+import "./motion.css";
 
 export const metadata: Metadata = {
   title: "BM Training",
@@ -37,6 +39,7 @@ export default function RootLayout({
       <head><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
       <body className="min-h-full">
         <AppearanceRuntime />
+        <MotionRuntime />
         <PwaServiceWorkerRegistration />
         <NativePushNavigation />
         <BmTrainingSplash />

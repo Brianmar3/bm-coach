@@ -1,4 +1,5 @@
 "use client";
+import { MOTION } from "@/lib/motion";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 import { BmMedalIcon } from "@/componentes/icons";
 import { SportsLaurels, SportsShield } from "@/componentes/sports-shield";
@@ -49,7 +50,7 @@ function useAnimatedPoints(value: number, reducedMotion: boolean) {
     if (reducedMotion) return;
 
     let frame = 0;
-    const duration = 780;
+    const duration = MOTION.slow;
     const startedAt = performance.now();
     const step = (now: number) => {
       const progress = Math.min((now - startedAt) / duration, 1);

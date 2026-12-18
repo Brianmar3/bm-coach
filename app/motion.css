@@ -1,0 +1,47 @@
+:root {
+  --bm-motion-fast: 120ms;
+  --bm-motion-normal: 200ms;
+  --bm-motion-slow: 280ms;
+  --bm-motion-ease: cubic-bezier(.2,.8,.2,1);
+}
+@keyframes bm-motion-fade { from { opacity:.35 } to { opacity:1 } }
+@keyframes bm-motion-value { from { opacity:.45; translate:0 2px } to { opacity:1; translate:0 0 } }
+@keyframes bm-motion-bar { from { transform:scaleY(.05) } to { transform:scaleY(1) } }
+@keyframes bm-motion-indicator { from { opacity:.3; transform:scaleX(.5) } to { opacity:1; transform:scaleX(1) } }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.admin-page,.portal-nav-content,[role="dialog"]) :where(button,a[role="button"],summary) {
+    transition-duration:var(--bm-motion-fast);
+    transition-timing-function:var(--bm-motion-ease);
+  }
+  :where(.admin-page,.portal-nav-content,[role="dialog"]) :where(button,summary):active:not(:disabled) {
+    filter:brightness(.93);
+  }
+  .bm-motion-value { display:inline-block; animation:bm-motion-value var(--bm-motion-normal) var(--bm-motion-ease); }
+  [data-motion-chart-bar] { transform-origin:bottom; animation:bm-motion-bar var(--bm-motion-slow) var(--bm-motion-ease); }
+  :where(.portal-nav-content) :where([role="progressbar"] > div, circle) {
+    transition:stroke-dashoffset var(--bm-motion-slow) var(--bm-motion-ease),width var(--bm-motion-slow) var(--bm-motion-ease);
+  }
+  :where(.admin-page,.portal-nav-content) details::details-content {
+    transition:opacity var(--bm-motion-normal) var(--bm-motion-ease),content-visibility var(--bm-motion-normal) allow-discrete;
+    opacity:0;
+  }
+  :where(.admin-page,.portal-nav-content) details[open]::details-content { opacity:1; }
+  [data-trainer-floating-trigger] { transition:transform var(--bm-motion-fast) var(--bm-motion-ease),box-shadow var(--bm-motion-normal); }
+  [data-trainer-floating-trigger]:active { transform:scale(.95); }
+  .class-plan-toast,.student-edit-saved-toast { animation-duration:var(--bm-motion-normal),var(--bm-motion-normal); }
+  .portal-nav-content [role="status"] { animation:bm-motion-fade var(--bm-motion-normal) var(--bm-motion-ease); }
+  [data-plan-card] { transition:border-color var(--bm-motion-fast),box-shadow var(--bm-motion-fast),opacity var(--bm-motion-fast); }
+  [data-plan-card][data-drop-before="true"],[data-plan-card][data-drop-after="true"] { transition:none; }
+  .portal-nav-content { animation-duration:var(--bm-motion-normal); }
+}
+/* Shared opt-out also stops pre-existing decorative motion in both app surfaces. */
+@media (prefers-reduced-motion: reduce) {
+  #bm-app-root *,#bm-app-root *::before,#bm-app-root *::after {
+    animation-duration:.01ms !important;
+    animation-delay:0ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    transition-delay:0ms !important;
+    scroll-behavior:auto !important;
+  }
+}

@@ -3,6 +3,7 @@ import { useComboboxNavigation } from "@/componentes/use-combobox-navigation";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
+import { MotionValue } from "@/componentes/motion-value";
 import { useSearchParams } from "next/navigation";
 import { attendanceEntryKey, classesView } from "@/lib/classes-navigation";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
@@ -378,7 +379,7 @@ function LowActivityView({ students, ready }: { students: DashboardLowActivitySt
 function SummaryCard({ label, value, tone = "yellow" }: { label: string; value: string | number; tone?: "yellow" | "red" }) { return <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3"><p className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</p><p className={`mt-1 text-lg font-bold ${tone === "red" ? "text-red-300" : "text-yellow-400"}`}>{value}</p></div>; }
 
 function AttendanceCount({ label, value, tone }: { label: string; value: number; tone: "present" | "absent" | "justified" | "pending" }) {
-  return <div className={`attendance-count attendance-count-${tone}`}><span>{label}</span><strong>{value}</strong></div>;
+  return <div className={`attendance-count attendance-count-${tone}`}><span>{label}</span><strong><MotionValue value={value} /></strong></div>;
 }
 
 function AttendanceHistory({ summary }: { summary: AttendanceGeneralSummary | null }) {
