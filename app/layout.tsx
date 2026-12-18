@@ -7,6 +7,7 @@ import { AppearanceRuntime } from "@/componentes/appearance-runtime";
 import { MotionRuntime } from "@/componentes/motion-runtime";
 import "./globals.css";
 import "./motion.css";
+import "./splash.css";
 
 export const metadata: Metadata = {
   title: "BM Training",
@@ -36,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="h-full" data-theme="dark" data-appearance="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
+      <head><link rel="preload" as="image" href="/bm-training-full-logo-transparent.png" /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
       <body className="min-h-full">
         <AppearanceRuntime />
         <MotionRuntime />

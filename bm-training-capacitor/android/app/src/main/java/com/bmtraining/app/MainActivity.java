@@ -30,6 +30,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BmNotificationSettingsPlugin.class);
         splashDeadline = System.currentTimeMillis() + 10000L;
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
+        // Web splash owns the only logo sequence; release the black native cover immediately.
+        splashScreen.setOnExitAnimationListener(provider -> provider.remove());
         splashScreen.setKeepOnScreenCondition(
             () -> !firstPageVisible && System.currentTimeMillis() < splashDeadline
         );

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+const splashCss = readFileSync(new URL("../app/splash.css", import.meta.url), "utf8");
 const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const moduleShell = readFileSync(new URL("../componentes/module-shell.tsx", import.meta.url), "utf8");
 const portalShell = readFileSync(new URL("../componentes/portal-shell.tsx", import.meta.url), "utf8") + readFileSync(new URL("../componentes/portal-visuals.tsx", import.meta.url), "utf8");
@@ -47,12 +48,10 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataci√
   assert.match(appFrame, /<BmBootReady \/>/);
   assert.match(bootReady, /useLayoutEffect/);
   assert.match(bootReady, /dataset\.bmAppReady = "true"/);
-  assert.match(globals, /html\[data-bm-app-ready="true"\] \.bm-app-splash/);
-  assert.match(globals, /html\[data-bm-app-ready="true"\] #bm-app-root/);
-  assert.doesNotMatch(splash, /"use client"/);
-  for (const source of [splash, bootReady]) {
-    assert.doesNotMatch(source, /setTimeout|requestAnimationFrame|SPLASH_DURATION/);
-  }
+  assert.match(splashCss, /html\[data-bm-splash-finished="true"\] \.bm-app-splash/);
+  assert.match(splashCss, /html\[data-bm-app-ready="true"\] #bm-app-root/);
+  assert.match(splash, /animationend/);
+  assert.doesNotMatch(bootReady, /setTimeout|requestAnimationFrame/);
   assert.match(portalShell, /key=\{pathname\}/);
   assert.match(portalShell, /portal-route-enter/);
   assert.match(portalShell, /portal-nav-active-icon/);
@@ -61,24 +60,14 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataci√
   assert.doesNotMatch(globals, /@keyframes bm-[^{]+\{[^}]*(?:width|height|top|left):/s);
 });
 
-test("el shell SSR muestra el logo completo oficial sobre el fondo oscuro", () => {
-  assert.match(splash, /src="\/bm-training-full-logo-transparent\.png"/);
-  assert.match(splash, /width=\{1238\}/);
-  assert.match(splash, /height=\{792\}/);
-  assert.match(splash, /object-contain/);
-  assert.match(splash, /bm-app-splash-logo-image/);
-  assert.match(splash, /\bpreload\b/);
-  assert.match(splash, /\bunoptimized\b/);
-  assert.doesNotMatch(splash, /\bpriority\b/);
-  assert.doesNotMatch(splash, /bm-app-splash-ring|bm-splash-ring-base/);
-  assert.match(rootLayout, /data-theme="dark"/);
-  assert.match(rootLayout, /<head><script/);
-  assert.match(globals, /--background: #0b0b0c/);
-  assert.match(globals, /\.bm-app-splash \{[\s\S]*?background: transparent;/);
-  assert.match(splash, /h-\[100dvh\]/);
-  assert.match(globals, /width: min\(88vw, 74dvh, 42rem\)/);
-  assert.doesNotMatch(splash, /onAnimationEnd|onTransitionEnd/);
-  assert.doesNotMatch(globals, /bm-splash-orbit|bm-app-splash--playing/);
+test("el splash conserva el arte original y termina sin bloquear la aplicaci√≥n", () => {
+  assert.match(splash, /viewBox="0 0 1238 792"/);
+  assert.match(splash, /href="\/bm-training-full-logo-transparent\.png"/);
+  assert.doesNotMatch(splash, /<video|<text/);
+  assert.match(splashCss, /background:#000/);
+  assert.match(splashCss, /bm-splash-exit 1000ms/);
+  assert.match(splashCss, /width:min\(88vw,74dvh,42rem\)/);
+  assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 
 test("el logo completo usa un PNG RGBA real y mantiene su proporci√≥n", () => {
