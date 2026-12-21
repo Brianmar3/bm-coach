@@ -1,0 +1,5 @@
+.wordmark { display: inline-block; max-width: 100%; }
+.wordmark img { display: block; width: 100%; height: auto; }
+.wordmark .light { display: none; }
+:global(html[data-theme="light"]) .wordmark:not(.darkSurface) .dark { display: none; }
+:global(html[data-theme="light"]) .wordmark:not(.darkSurface) .light { display: block; }

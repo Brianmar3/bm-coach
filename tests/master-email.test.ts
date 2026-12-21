@@ -46,7 +46,7 @@ test("envíos desactivados por defecto, local y preview; valida configuración",
   assert.throws(() => masterEmailConfig({ ...env, MASTER_EMAIL_FROM: "evil\r\nbcc: a@b.test" }));
 });
 test("HTML y texto incluyen identidad, datos y acceso; escapan contenido", () => {
-  const payload = renderMasterEmail([{ trainer: '<script>alert("x")</script>', plan: "PRO", dueAt: now.toISOString(), state: "Al día", notice: "Vence hoy" }], "2026-10-27", "ArezHub <test@bm.test>", "https://bm.test/master");
+  const payload = renderMasterEmail([{ trainer: '<script>alert("x")</script>', plan: "PRO", dueAt: now.toISOString(), state: "Al día", notice: "Vence hoy" }], "2026-10-27", "ArezGES <test@bm.test>", "https://bm.test/master");
   assert.deepEqual(payload.to, ["briiianm36@gmail.com"]);
   assert.doesNotMatch(payload.html, /<script>/);
   for (const content of ["#0a0a0a", "#ffffff", "#c9a44c", "Plan:", "Estado:", "Vencimiento:", "https://bm.test/master", "27/10/2026"]) assert.ok(payload.html.includes(content));

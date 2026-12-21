@@ -1,0 +1,10 @@
+ArezGES — Gestión, Entrenamiento y Seguimiento
+
+Logotipos SVG con letras convertidas en trazados, sin dependencias de fuentes.
+Logo oscuro: letras blancas, fondo transparente (usar sobre fondos oscuros).
+Logo claro: letras negras, fondo transparente (usar sobre fondos claros).
+Logo negro: versión sobre fondo negro integral.
+Símbolo A: versión dorada sobre negro y transparente.
+PNG exportados de los mismos vectores.
+La geometría del símbolo y tipografía son reconstrucciones de las referencias visuales, no una calca exacta.
+No cambiar identificador Android, firma ni datos existentes.

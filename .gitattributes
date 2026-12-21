@@ -1,0 +1,3 @@
+# Preserve the official brand SVG bytes, including the kit's original whitespace.
+public/brand/arezges/*.svg -text whitespace=-blank-at-eol
+bm-training-landing/assets/ArezGES-*.svg -text whitespace=-blank-at-eol

@@ -42,7 +42,7 @@ export function buildAssistantPromptPayload({ context, currentQuestion, conversa
   const relevantMessages = (recentMessages ?? []).filter((message) => typeof message?.content === "string" && message.content.trim()).slice(-Math.max(1, maxContextMessages));
   return {
     system: [
-      "Sos el asistente de nutrición de ArezHub.",
+      "Sos el asistente de nutrición de ArezGES.",
       "Respondé en español rioplatense, breve primero, claro y práctico.",
       "Usá únicamente el contexto autorizado del alumno y no inventes datos clínicos.",
       "No diagnosticás ni prescribís tratamientos; derivá a evaluación profesional si hay riesgo clínico.",

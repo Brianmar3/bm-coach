@@ -1,4 +1,4 @@
-ArezHub — Landing page
+ArezGES — Landing page
 
 Publicación en Netlify
 1. Ingresá a https://app.netlify.com/drop

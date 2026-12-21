@@ -112,7 +112,7 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
       ]);
       const current = currentRecord?.data as unknown as CoachSettings | undefined;
       const currentCustomLogoUrl = normalizeCustomLogoUrl(current?.customLogoUrl);
-      const systemName = brandingPlan === "PREMIUM" ? normalizeWorkspaceName(requested.systemName) : normalizeWorkspaceName(current?.systemName) ?? "ArezHub";
+      const systemName = brandingPlan === "PREMIUM" ? normalizeWorkspaceName(requested.systemName) : normalizeWorkspaceName(current?.systemName) ?? "ArezGES";
       if (!systemName) return Response.json({ error: "El nombre de tu espacio debe tener entre 1 y 36 caracteres." }, { status: 400 });
       if (!allowedLogoModes(brandingPlan).includes(logoMode)) return Response.json({ error: `El plan ${brandingPlan} no permite usar el estilo ${logoMode}.` }, { status: 403 });
       if (normalizeCustomLogoUrl(requested.customLogoUrl) !== currentCustomLogoUrl) return Response.json({ error: "El logo personalizado sólo puede cambiarse mediante la carga segura de archivos." }, { status: 400 });

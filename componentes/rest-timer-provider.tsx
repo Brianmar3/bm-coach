@@ -76,7 +76,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
 
   const { cancelNativeNotification, prepareNativeNotification, startNativeNotification } = useNativeTimerNotification({
     key: `rest:${timer?.exerciseId ?? "none"}`,
-    title: "ArezHub · Descanso",
+    title: "ArezGES · Descanso",
     body: "Ejercicio en curso",
     endAt: timer?.endTimestamp ?? 0,
     type: "REST",
@@ -143,7 +143,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     else next = reduceExerciseRestTimer(current, "RESET", actionTime);
     if (next.status === "running" && next.endTimestamp !== null) {
       prepareNativeNotification();
-      void startNativeNotification({ key: `rest:${exerciseId}`, title: "ArezHub · Descanso", body: exerciseName, endAt: next.endTimestamp, type: "REST", completionTitle: "Descanso terminado", completionBody: `Terminó el descanso de ${exerciseName}.` });
+      void startNativeNotification({ key: `rest:${exerciseId}`, title: "ArezGES · Descanso", body: exerciseName, endAt: next.endTimestamp, type: "REST", completionTitle: "Descanso terminado", completionBody: `Terminó el descanso de ${exerciseName}.` });
     }
     else void cancelNativeNotification();
     updateTimer(next);
@@ -158,7 +158,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     setNowMs(actionTime);
     updateTimer(next);
     prepareNativeNotification();
-    void startNativeNotification({ key: `rest:${exerciseId}`, title: "ArezHub · Descanso", body: exerciseName, endAt: next.endTimestamp!, type: "REST", completionTitle: "Descanso terminado", completionBody: `Terminó el descanso de ${exerciseName}.` });
+    void startNativeNotification({ key: `rest:${exerciseId}`, title: "ArezGES · Descanso", body: exerciseName, endAt: next.endTimestamp!, type: "REST", completionTitle: "Descanso terminado", completionBody: `Terminó el descanso de ${exerciseName}.` });
   }, [prime, updateTimer, prepareNativeNotification, startNativeNotification]);
 
   const reset = useCallback((exerciseId: string, durationSeconds: number) => {

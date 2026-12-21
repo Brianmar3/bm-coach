@@ -1,11 +1,11 @@
-import { AREZHUB } from "@/lib/platform-brand";
+import { AREZGES } from "@/lib/platform-brand";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: AREZHUB.name,
-    short_name: AREZHUB.name,
-    description: AREZHUB.subtitle,
+    name: AREZGES.name,
+    short_name: AREZGES.name,
+    description: AREZGES.subtitle,
     id: "/admin",
     start_url: "/dashboard",
     scope: "/",
@@ -15,19 +15,19 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#000000",
     icons: [
       {
-        src: AREZHUB.icons.small,
+        src: AREZGES.icons.small,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: AREZHUB.icons.large,
+        src: AREZGES.icons.large,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: AREZHUB.icons.maskable,
+        src: AREZGES.icons.maskable,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

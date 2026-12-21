@@ -45,7 +45,7 @@ export function WorkoutBlockTimer({ block, programmed, persistenceKey, update }:
     : 0;
   const { cancelNativeNotification, prepareNativeNotification, startNativeNotification } = useNativeTimerNotification({
     key: `block:${block.blockId}`,
-    title: `ArezHub · ${block.blockType}`,
+    title: `ArezGES · ${block.blockType}`,
     body: block.blockName,
     endAt: notificationEndAt,
     type: block.blockType,
@@ -135,7 +135,7 @@ export function WorkoutBlockTimer({ block, programmed, persistenceKey, update }:
       const endAt = next.status === "running" && next.anchorTimeMs !== null && nextView.totalSeconds !== null
         ? next.anchorTimeMs + Math.max(0, nextView.totalSeconds - next.elapsedSeconds) * 1_000
         : 0;
-      if (endAt > actionTime) void startNativeNotification({ key: `block:${block.blockId}`, title: `ArezHub · ${block.blockType}`, body: block.blockName, endAt, type: block.blockType, completionTitle: "Bloque terminado", completionBody: `Completaste ${block.blockName}.` });
+      if (endAt > actionTime) void startNativeNotification({ key: `block:${block.blockId}`, title: `ArezGES · ${block.blockType}`, body: block.blockName, endAt, type: block.blockType, completionTitle: "Bloque terminado", completionBody: `Completaste ${block.blockName}.` });
     }
     if (action === "START") feedback("work");
     if (action === "PAUSE" || action === "RESET") void cancelNativeNotification();

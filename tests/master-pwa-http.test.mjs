@@ -47,7 +47,7 @@ test("HTTP producción: manifest Master público, JSON válido e identidad disti
   const response = await request("/master/manifest.webmanifest");
   assert.equal(response.status, 200); assert.match(response.headers.get("content-type"), /application\/(?:manifest\+)?json/);
   const master = await response.json();
-  assert.equal(master.name, "ArezHub Master"); assert.equal(master.id, "/master"); assert.equal(master.start_url, "/master");
+  assert.equal(master.name, "ArezGES Master"); assert.equal(master.id, "/master"); assert.equal(master.start_url, "/master");
   const trainer = await (await request("/manifest.webmanifest")).json();
   const student = await (await request("/portal/manifest.webmanifest")).json();
   assert.equal(trainer.id, "/admin"); assert.equal(trainer.start_url, "/dashboard");
@@ -59,8 +59,8 @@ test("HTML Android /master tiene un único manifest Master incluso con Trainer a
   for (const cookie of ["", trainerCookie]) {
     const response = await request("/master", cookie); assert.equal(response.status, 200);
     const html = await response.text(); assert.deepEqual(manifestLinks(html), ["/master/manifest.webmanifest"]);
-    assert.match(html, /<title>ArezHub Master<\/title>/);
-    assert.match(html, /name="application-name" content="ArezHub Master"/);
+    assert.match(html, /<title>ArezGES Master<\/title>/);
+    assert.match(html, /name="application-name" content="ArezGES Master"/);
   }
 });
 

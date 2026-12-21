@@ -1,6 +1,5 @@
-import Image from "next/image";
+import { PlatformWordmark } from "./platform-wordmark";
 import type { FormEventHandler, ReactNode } from "react";
-import { AREZHUB } from "@/lib/platform-brand";
 import styles from "./login-card.module.css";
 
 export function LoginCard({ title, onSubmit, busy, action, error, children, footer }: {
@@ -16,15 +15,7 @@ export function LoginCard({ title, onSubmit, busy, action, error, children, foot
     <section className={styles.card} aria-labelledby="access-title">
       <header className={styles.header}>
         <div className={styles.brand}>
-          <Image
-            src={AREZHUB.horizontal}
-            alt={AREZHUB.name + " — " + AREZHUB.subtitle}
-            width={910}
-            height={225}
-            priority
-            unoptimized
-            sizes="(max-width: 380px) 75vw, 244px"
-          />
+          <PlatformWordmark />
         </div>
         <h1 id="access-title">{title}</h1>
       </header>

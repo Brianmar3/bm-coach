@@ -34,9 +34,9 @@ test("nombre comercial premium usa el campo existente y queda aislado por plan y
   const workspaceB = { systemName: "OTRO GIMNASIO" };
   assert.equal(resolveWorkspaceBranding(workspaceA, "PREMIUM").displayName, "SUPER FITNESS");
   assert.equal(resolveWorkspaceBranding(workspaceB, "PREMIUM").displayName, "OTRO GIMNASIO");
-  for (const plan of ["FREE", "STARTER", "PRO"] as const) assert.equal(resolveWorkspaceBranding(workspaceA, plan).displayName, "ArezHub");
+  for (const plan of ["FREE", "STARTER", "PRO"] as const) assert.equal(resolveWorkspaceBranding(workspaceA, plan).displayName, "ArezGES");
   assert.equal(resolveWorkspaceBranding(workspaceA, "PREMIUM").displayName, "SUPER FITNESS");
-  assert.equal(resolveWorkspaceBranding({}, "PREMIUM").displayName, "ArezHub");
+  assert.equal(resolveWorkspaceBranding({}, "PREMIUM").displayName, "ArezGES");
   assert.equal(resolveWorkspaceBranding({ businessName: "Fuerza & Funcional", workspaceName: "Workspace Norte", trainerDisplayName: "Brian Martínez" }, "PREMIUM").displayName, "Fuerza & Funcional");
   assert.equal(resolveWorkspaceBranding({ businessName: " ", workspaceName: "Workspace Norte", trainerDisplayName: "Brian Martínez" }, "PREMIUM").displayName, "Workspace Norte");
   assert.equal(resolveWorkspaceBranding({ businessName: " ", workspaceName: " ", trainerDisplayName: "Brian Martínez" }, "PREMIUM").displayName, "Brian Martínez");
@@ -139,24 +139,25 @@ test("Configuración muestra progreso, éxito y error y aplica el branding sin r
   assert.match(settings, /WORKSPACE_BRANDING_EVENT/);
 });
 
-test("logo roto o downgrade usan el logo ArezHub como fallback", () => {
+test("logo roto o downgrade usan el logo ArezGES como fallback", () => {
   const logo = read("componentes/workspace-brand-logo.tsx");
   assert.match(logo, /onError=\{\(\) => setFailedCustomUrl\(branding\.customLogoUrl\)\}/);
-  assert.match(logo, /src=\{AREZHUB.monogram\}/);
+  assert.match(logo, /src=\{AREZGES.monogram\}/);
   assert.equal(resolveWorkspaceBranding({ logoMode: "CUSTOM", customLogoUrl: "https://example.public.blob.vercel-storage.com/logo.png" }, "STARTER").logoMode, "DEFAULT");
 });
 
 test("las cabeceras comparten el logo horizontal y mantienen las marcas propias", () => {
   const identity = read("componentes/app-brand-identity.tsx");
   const logo = read("componentes/workspace-brand-logo.tsx");
-  assert.match(identity, /src=\{AREZHUB.horizontal\}/);
-  assert.match(identity, /name === AREZHUB.name && branding.logoMode === "DEFAULT"/);
+  assert.match(identity, /<PlatformWordmark/);
+  assert.match(read("componentes/platform-wordmark.tsx"), /src=\{AREZGES.horizontal\}/);
+  assert.match(identity, /name === AREZGES.name && branding.logoMode === "DEFAULT"/);
   assert.match(read("componentes/admin-topbar.tsx"), /<AppBrandIdentity/);
   assert.match(read("componentes/portal-visuals.tsx"), /<AppBrandIdentity/);
-  assert.ok(logo.indexOf('branding.logoMode === "CUSTOM"') < logo.indexOf("src={AREZHUB.monogram}"));
+  assert.ok(logo.indexOf('branding.logoMode === "CUSTOM"') < logo.indexOf("src={AREZGES.monogram}"));
   assert.match(logo, /maskType: "alpha"/);
   assert.match(logo, /fill="currentColor"/);
-  assert.equal(resolveWorkspaceBranding({ systemName: "BM Training" }, "PREMIUM").displayName, "ArezHub");
+  assert.equal(resolveWorkspaceBranding({ systemName: "BM Training" }, "PREMIUM").displayName, "ArezGES");
   assert.equal(resolveWorkspaceBranding({ businessName: "Club Norte", systemName: "BM Training" }, "PREMIUM").displayName, "Club Norte");
 });
 
@@ -181,13 +182,13 @@ test("Configuración ofrece presets, preview y controles de logo por plan", () =
   assert.match(settings, /label: "Personalización"/);
   assert.match(settings, /type="color"/);
   assert.match(settings, /Vista previa/);
-  assert.match(settings, /Restablecer color ArezHub/);
+  assert.match(settings, /Restablecer color ArezGES/);
   assert.match(settings, /update\("accentColor", BM_DEFAULT_ACCENT\)/);
   assert.match(settings, /Estilo del logo/);
   assert.match(settings, /Subir logo propio/);
   assert.match(settings, /Reemplazar logo/);
   assert.match(settings, /Eliminar logo/);
-  assert.match(settings, /Volver al logo ArezHub/);
+  assert.match(settings, /Volver al logo ArezGES/);
   assert.match(settings, /<WorkspaceBrandLogo branding=\{value\}/);
 });
 

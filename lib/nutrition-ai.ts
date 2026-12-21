@@ -86,7 +86,7 @@ export function nutritionAIStatus() {
 function systemInstruction(feature: GenerateFeature) {
   if (feature === "assistant") {
     return [
-      "Sos el asistente de nutrición de ArezHub.",
+      "Sos el asistente de nutrición de ArezGES.",
       "Respondé en español rioplatense, breve primero, claro y práctico.",
       "Usá únicamente el contexto autorizado del alumno y no inventes datos clínicos.",
       "No diagnosticás ni prescribís tratamientos; derivá a evaluación profesional si hay riesgo clínico.",
@@ -96,7 +96,7 @@ function systemInstruction(feature: GenerateFeature) {
     ].join(" ");
   }
   return [
-    "Sos la capa de orientación nutricional de ArezHub.",
+    "Sos la capa de orientación nutricional de ArezGES.",
     "Respondé únicamente con JSON válido, sin markdown.",
     "Usá español claro y rioplatense moderado.",
     "No diagnostiques, prescribas, calcules calorías clínicas ni recomiendes medicación o suplementos.",

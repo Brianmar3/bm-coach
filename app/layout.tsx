@@ -1,4 +1,4 @@
-import { AREZHUB } from "@/lib/platform-brand";
+import { AREZGES } from "@/lib/platform-brand";
 import type { Metadata } from "next";
 import { AppFrame } from "@/componentes/app-frame";
 import { BmTrainingSplash } from "@/componentes/bm-training-splash";
@@ -11,22 +11,22 @@ import "./motion.css";
 import "./splash.css";
 
 export const metadata: Metadata = {
-  title: AREZHUB.name,
-  description: AREZHUB.subtitle,
-  applicationName: AREZHUB.name,
+  title: AREZGES.name,
+  description: AREZGES.subtitle,
+  applicationName: AREZGES.name,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: AREZHUB.name,
+    title: AREZGES.name,
     statusBarStyle: "black-translucent",
   },
   icons: {
     icon: [
-      { url: AREZHUB.icons.small, type: "image/png", sizes: "192x192" },
-      { url: AREZHUB.icons.large, type: "image/png", sizes: "512x512" },
+      { url: AREZGES.icons.small, type: "image/png", sizes: "192x192" },
+      { url: AREZGES.icons.large, type: "image/png", sizes: "512x512" },
     ],
     apple: [
-      { url: AREZHUB.icons.apple, type: "image/png", sizes: "180x180" },
+      { url: AREZGES.icons.apple, type: "image/png", sizes: "180x180" },
     ],
   },
 };
@@ -38,7 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="h-full" data-theme="dark" data-appearance="dark" suppressHydrationWarning>
-      <head><link rel="preload" as="image" href={AREZHUB.monogram} /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
+      <head><link rel="preload" as="image" href={AREZGES.monogram} /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
       <body className="min-h-full">
         <AppearanceRuntime />
         <MotionRuntime />

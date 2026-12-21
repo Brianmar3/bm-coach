@@ -2,7 +2,7 @@
   "name": "bm-training-capacitor",
   "version": "0.1.0-test",
   "private": true,
-  "description": "Contenedor Android Capacitor de prueba para BM Training",
+  "description": "Contenedor Android Capacitor de prueba para ArezGES",
   "scripts": {
     "sync": "cap sync android",
     "build:debug": "cd android && gradlew.bat assembleDebug",

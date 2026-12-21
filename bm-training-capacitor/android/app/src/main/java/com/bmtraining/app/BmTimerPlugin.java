@@ -31,7 +31,7 @@ public class BmTimerPlugin extends Plugin {
             .putExtra(BmTimerForegroundService.EXTRA_TIMER_ID, timerId)
             .putExtra(BmTimerForegroundService.EXTRA_END_AT, endAt)
             .putExtra(BmTimerForegroundService.EXTRA_TYPE, call.getString("type", "TIMER"))
-            .putExtra(BmTimerForegroundService.EXTRA_TITLE, call.getString("title", "ArezHub · Temporizador"))
+            .putExtra(BmTimerForegroundService.EXTRA_TITLE, call.getString("title", "ArezGES · Temporizador"))
             .putExtra(BmTimerForegroundService.EXTRA_CONTEXT, call.getString("context", "Entrenamiento en curso"))
             .putExtra(BmTimerForegroundService.EXTRA_COMPLETION_TITLE, call.getString("completionTitle", "Tiempo finalizado"))
             .putExtra(BmTimerForegroundService.EXTRA_COMPLETION_BODY, call.getString("completionBody", "Tu temporizador terminó."));

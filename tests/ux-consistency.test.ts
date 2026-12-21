@@ -7,10 +7,10 @@ const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "ut
 const moduleShell = readFileSync(new URL("../componentes/module-shell.tsx", import.meta.url), "utf8");
 const portalShell = readFileSync(new URL("../componentes/portal-shell.tsx", import.meta.url), "utf8") + readFileSync(new URL("../componentes/portal-visuals.tsx", import.meta.url), "utf8");
 const splash = readFileSync(new URL("../componentes/bm-training-splash.tsx", import.meta.url), "utf8");
-const fullLogo = readFileSync(new URL("../public/brand/arezhub-ah.png", import.meta.url));
-const pwaIcon192 = readFileSync(new URL("../public/icons/arezhub-192.png", import.meta.url));
-const pwaIcon512 = readFileSync(new URL("../public/icons/arezhub-512.png", import.meta.url));
-const pwaMaskable512 = readFileSync(new URL("../public/icons/arezhub-maskable-512.png", import.meta.url));
+const fullLogo = readFileSync(new URL("../public/brand/arezges/ArezGES-logo-oscuro.svg", import.meta.url), "utf8");
+const pwaIcon192 = readFileSync(new URL("../public/icons/arezges-192.png", import.meta.url));
+const pwaIcon512 = readFileSync(new URL("../public/icons/arezges-512.png", import.meta.url));
+const pwaMaskable512 = readFileSync(new URL("../public/icons/arezges-maskable-512.png", import.meta.url));
 const bootReady = readFileSync(new URL("../componentes/bm-boot-ready.tsx", import.meta.url), "utf8");
 const appFrame = readFileSync(new URL("../componentes/app-frame.tsx", import.meta.url), "utf8");
 const portalLoading = readFileSync(new URL("../app/portal/(student)/loading.tsx", import.meta.url), "utf8");
@@ -61,8 +61,8 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataci�
 });
 
 test("el splash conserva el arte original y termina sin bloquear la aplicaci처n", () => {
-  assert.match(splash, /viewBox="0 0 1238 687"/);
-  assert.match(splash, /href=\{AREZHUB.monogram\}/);
+  assert.match(splash, /viewBox="0 0 1024 1024"/);
+  assert.match(splash, /href=\{AREZGES.monogram\}/);
   assert.doesNotMatch(splash, /<video|<text/);
   assert.match(splashCss, /background:#000/);
   assert.match(splashCss, /bm-splash-exit 1000ms/);
@@ -70,11 +70,10 @@ test("el splash conserva el arte original y termina sin bloquear la aplicaci처n"
   assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 
-test("el logo completo usa un PNG RGBA real y mantiene su proporci처n", () => {
-  assert.equal(fullLogo.subarray(1, 4).toString("ascii"), "PNG");
-  assert.equal(fullLogo.readUInt32BE(16), 910);
-  assert.equal(fullLogo.readUInt32BE(20), 505);
-  assert.equal(fullLogo[25], 6);
+test("el logo oficial es SVG transparente y mantiene su proporci처n", () => {
+  assert.match(fullLogo, /viewBox="0 0 1600 454"/);
+  assert.match(fullLogo, /fill="#D7B36D"/);
+  assert.doesNotMatch(fullLogo, /<rect|<image|<text/);
 });
 
 test("cada documento comparte el puente SSR y los redirects de sesi처n ocurren antes del HTML final", () => {
@@ -89,18 +88,18 @@ test("cada documento comparte el puente SSR y los redirects de sesi처n ocurren a
   assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 
-test("los manifests y metadatos usan la identidad ArezHub y su variante maskable", () => {
+test("los manifests y metadatos usan la identidad ArezGES y su variante maskable", () => {
   for (const source of [portalManifest, readFileSync(new URL("../lib/platform-brand.ts", import.meta.url), "utf8")]) {
-    assert.match(source, /arezhub-192\.png/);
-    assert.match(source, /arezhub-512\.png/);
+    assert.match(source, /arezges-192\.png/);
+    assert.match(source, /arezges-512\.png/);
     assert.doesNotMatch(source, /bm-training-(?:pwa|maskable|apple-touch)-[^"']*-v[46]\.png/);
   }
 
-  assert.match(rootLayout, /AREZHUB.icons.apple/);
-  assert.match(portalLayout, /AREZHUB.icons.apple/);
-  assert.match(appManifest, /AREZHUB.icons.maskable/);
+  assert.match(rootLayout, /AREZGES.icons.apple/);
+  assert.match(portalLayout, /AREZGES.icons.apple/);
+  assert.match(appManifest, /AREZGES.icons.maskable/);
   assert.match(appManifest, /purpose: "maskable"/);
-  assert.match(portalManifest, /arezhub-maskable-512\.png/);
+  assert.match(portalManifest, /arezges-maskable-512\.png/);
   assert.match(portalManifest, /"purpose": "maskable"/);
 
   assert.equal(pwaIcon192.readUInt32BE(16), 192);

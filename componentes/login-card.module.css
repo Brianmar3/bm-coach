@@ -1,5 +1,5 @@
 .screen {
-  --login-champagne: #e4bc72;
+  --login-champagne: #d7b36d;
   --login-champagne-hover: #edcb8b;
   --login-link: #efcc8a;
   --login-ring: #d4a760;
@@ -92,5 +92,4 @@
   --login-error-border: #aa3440;
 }
 :global(html[data-theme="light"]) .card { box-shadow: 0 16px 48px #4b361317; }
-:global(html[data-theme="light"]) .brand { background: #0c0b09; }
 @media (prefers-reduced-motion: reduce) { .submit { transition: none; } }

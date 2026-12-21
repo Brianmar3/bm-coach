@@ -1,7 +1,7 @@
-self.__BM_TRAINING_SW_VERSION__ = "push-v10-offline-v5";
+self.__BM_TRAINING_SW_VERSION__ = "push-v10-offline-v5-arezges-v1";
 const OFFLINE_CACHE = "bm-public-offline-v1";
 const OFFLINE_SHELL = "/portal/offline";
-const IDENTITY_PUBLIC_ASSETS = ["/brand/arezhub-horizontal.png", "/brand/arezhub-ah.png", "/avatars/bm-shield-v3.webp"];
+const IDENTITY_PUBLIC_ASSETS = ["/brand/arezges/ArezGES-logo-oscuro.svg", "/brand/arezges/ArezGES-logo-claro.svg", "/brand/arezges/ArezGES-simbolo-transparente.svg", "/avatars/bm-shield-v3.webp"];
 const OFFLINE_TIMER_ASSETS = ["/audio/rest-finish-triple.wav"];
 
 async function prepareOfflineShell() {
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
   } else if (request.mode === "navigate" && (url.pathname === "/portal" || url.pathname.startsWith("/portal/"))) {
     event.respondWith(fetch(request).catch(async () => {
       const stored = await (await caches.open(OFFLINE_CACHE)).match(OFFLINE_SHELL);
-      return stored ?? new Response('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width"><title>ArezHub</title><body style="background:#111;color:#fff;font-family:sans-serif;padding:24px"><h1>Sin conexión a internet</h1><p>Conectate para abrir el portal de ArezHub.</p><p><a href="/portal" style="color:#e9c660">Reintentar</a></p></body></html>', { headers: { "Content-Type": "text/html; charset=utf-8" } });
+      return stored ?? new Response('<!doctype html><html lang="es"><meta name="viewport" content="width=device-width"><title>ArezGES</title><body style="background:#111;color:#fff;font-family:sans-serif;padding:24px"><h1>Sin conexión a internet</h1><p>Conectate para abrir el portal de ArezGES.</p><p><a href="/portal" style="color:#e9c660">Reintentar</a></p></body></html>', { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }));
   }
 });
@@ -107,8 +107,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(Promise.all([
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icons/arezhub-192.png",
-      badge: "/icons/arezhub-192.png",
+      icon: "/icons/arezges-192.png",
+      badge: "/icons/arezges-badge-96.png",
       tag: data.tag,
       vibrate: [120, 60, 120],
       data: { url: data.url },

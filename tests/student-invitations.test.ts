@@ -100,7 +100,7 @@ test("branding de la invitación se resuelve tras validar token", () => {
   assert.ok(publicPage.indexOf("invitationUnavailableMessage") < publicPage.indexOf("loadWorkspaceBranding"));
   assert.match(read("app/api/student-invitations/[token]/logo/route.ts"), /activeStudentInvitation/);
   assert.equal(resolveWorkspaceBranding({ systemName: "Mi Gym" }, "PREMIUM").displayName, "Mi Gym");
-  assert.equal(resolveWorkspaceBranding({ systemName: "Mi Gym" }, "STARTER").displayName, "ArezHub");
+  assert.equal(resolveWorkspaceBranding({ systemName: "Mi Gym" }, "STARTER").displayName, "ArezGES");
 });
 test("gestión sólo del workspace trainer, copiar, revocar y WhatsApp", () => {
   assert.match(manage, /requireTrainerWorkspace/);
@@ -133,7 +133,7 @@ test("la invitación usa acceso explícito de alumno sin heredar la sesión trai
 test("la invitación aplica branding del workspace en un contenedor público móvil", () => {
   assert.match(publicForm, /workspace-brand min-h-\[100dvh\] overflow-x-hidden/);
   assert.match(publicForm, /<WorkspaceBrandLogo/);
-  assert.match(publicForm, /Powered by ArezHub/);
+  assert.match(publicForm, /Powered by ArezGES/);
   assert.match(publicForm, /workspaceBrandingVariables\(branding\.accentColor\)/);
 });
 test("username global duplicado se rechaza antes de crear el alumno", () => {

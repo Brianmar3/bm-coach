@@ -3,7 +3,7 @@ export type InvitationOutcome = "USED" | "EXPIRED" | "REVOKED" | "INVALID" | "UN
 
 export function invitationOutcomeContent(status: InvitationOutcome) {
   switch (status) {
-    case "USED": return { title: "Esta invitación ya fue utilizada.", description: "Si ya creaste tu cuenta, ingresá a ArezHub con tu usuario y contraseña.", login: true };
+    case "USED": return { title: "Esta invitación ya fue utilizada.", description: "Si ya creaste tu cuenta, ingresá a ArezGES con tu usuario y contraseña.", login: true };
     case "EXPIRED": return { title: "Esta invitación venció.", description: "Pedile una nueva invitación a tu entrenador.", login: false };
     case "REVOKED": return { title: "Esta invitación fue revocada.", description: "Pedile una nueva invitación a tu entrenador.", login: false };
     case "UNAVAILABLE": return { title: "Invitación no disponible", description: "Este espacio no está disponible para nuevas altas.", login: false };

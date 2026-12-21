@@ -55,7 +55,7 @@ function applicationServerKey(value: string) {
 function friendlyError(error: unknown) {
   const name = error instanceof Error ? error.name : "UnknownError";
   const technicalMessage = error instanceof Error ? error.message : String(error);
-  console.error("[ArezHub Push] activación fallida", {
+  console.error("[ArezGES Push] activación fallida", {
     name,
     message: technicalMessage,
   });
@@ -93,7 +93,7 @@ type NativePushActivationStage =
 
 function nativeFriendlyError(error: unknown, stage: NativePushActivationStage) {
   const message = error instanceof Error ? error.message : String(error);
-  console.error("[ArezHub Native Push] activación fallida", {
+  console.error("[ArezGES Native Push] activación fallida", {
     stage,
     name: error instanceof Error ? error.name : "UnknownError",
     message,
@@ -102,7 +102,7 @@ function nativeFriendlyError(error: unknown, stage: NativePushActivationStage) {
     return "No se pudo registrar este dispositivo con Firebase. Revisá la conexión e intentá nuevamente.";
   }
   if (stage === "backend-register") {
-    return "Firebase generó el token, pero no pudimos registrar este dispositivo en ArezHub. Reintentá en unos minutos.";
+    return "Firebase generó el token, pero no pudimos registrar este dispositivo en ArezGES. Reintentá en unos minutos.";
   }
   if (stage === "permission-check" || stage === "permission-request") {
     return "No pudimos comprobar el permiso de notificaciones de Android.";
@@ -279,7 +279,7 @@ export function PushNotificationsCard({
       setState(resolvePushUiState({ supported, iphoneBrowser: false, permission: Notification.permission, configured: loaded.configured, hasSubscription: validSubscription, backendActive }));
     })().catch((error) => {
       if (cancelled) return;
-      console.error("[ArezHub Push] diagnóstico inicial fallido", error);
+      console.error("[ArezGES Push] diagnóstico inicial fallido", error);
       setState("error");
       setMessage("No pudimos comprobar el estado de las notificaciones. Revisá tu conexión e intentá nuevamente.");
     });
@@ -302,7 +302,7 @@ export function PushNotificationsCard({
         let permission = await checkNativePushPermissions();
         if (permissionIsBlocked(permission)) {
           setState("blocked");
-          setMessage("Las notificaciones están bloqueadas en Android. Podés habilitarlas desde la configuración de ArezHub.");
+          setMessage("Las notificaciones están bloqueadas en Android. Podés habilitarlas desde la configuración de ArezGES.");
           return;
         }
         if (permission.receive !== "granted") {
@@ -314,7 +314,7 @@ export function PushNotificationsCard({
           setState(blocked ? "blocked" : "inactive");
           setMessage(
             blocked
-              ? "Las notificaciones están bloqueadas en Android. Habilitalas desde Ajustes > Apps > ArezHub > Notificaciones."
+              ? "Las notificaciones están bloqueadas en Android. Habilitalas desde Ajustes > Apps > ArezGES > Notificaciones."
               : "No se concedió el permiso. Podés intentarlo nuevamente cuando quieras.",
           );
           return;
@@ -388,13 +388,13 @@ export function PushNotificationsCard({
       }
       if (Notification.permission === "denied") {
         setState("blocked");
-        setMessage("Las notificaciones están bloqueadas en este dispositivo. Activalas desde la configuración del navegador o de ArezHub.");
+        setMessage("Las notificaciones están bloqueadas en este dispositivo. Activalas desde la configuración del navegador o de ArezGES.");
         return;
       }
       const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
       if (permission !== "granted") {
         setState(permission === "denied" ? "blocked" : "inactive");
-        setMessage(permission === "denied" ? "Las notificaciones están bloqueadas en este dispositivo. Activalas desde la configuración del navegador o de ArezHub." : "No se concedió el permiso. Podés intentarlo nuevamente cuando quieras.");
+        setMessage(permission === "denied" ? "Las notificaciones están bloqueadas en este dispositivo. Activalas desde la configuración del navegador o de ArezGES." : "No se concedió el permiso. Podés intentarlo nuevamente cuando quieras.");
         return;
       }
       const serverKey = applicationServerKey(config.publicKey);
@@ -427,12 +427,12 @@ export function PushNotificationsCard({
       } else {
         setState(Notification.permission === "denied" ? "blocked" : "error");
         if (error instanceof StudentWebPushError) {
-          console.warn("[ArezHub Web Push] activación fallida", { stage: error.stage, status: error.status });
+          console.warn("[ArezGES Web Push] activación fallida", { stage: error.stage, status: error.status });
           setMessage(error.stage === "browser" ? "Chrome no pudo crear la suscripción de este dispositivo. Revisá la conexión y reintentá." :
             error.status === 401 ? "Tu sesión venció. Volvé a ingresar e intentá nuevamente." :
             error.status === 409 ? "Esta suscripción pertenece a otra cuenta. Desactivala desde esa cuenta antes de continuar." :
             error.status === 503 ? "Las notificaciones Web Push todavía no están configuradas." :
-            "Chrome tiene una suscripción, pero ArezHub no pudo registrarla. Reintentá en unos minutos.");
+            "Chrome tiene una suscripción, pero ArezGES no pudo registrarla. Reintentá en unos minutos.");
         } else setMessage(friendlyError(error));
       }
     } finally {
@@ -445,7 +445,7 @@ export function PushNotificationsCard({
     setMessage("");
     try {
       await openNativeNotificationSettings();
-      setMessage("Activá las notificaciones de ArezHub y luego volvé a la app.");
+      setMessage("Activá las notificaciones de ArezGES y luego volvé a la app.");
     } catch {
       setMessage("No pudimos abrir la configuración de notificaciones.");
     } finally {
@@ -493,7 +493,7 @@ export function PushNotificationsCard({
       setState("inactive");
       setMessage("Notificaciones desactivadas en este dispositivo.");
     } catch (error) {
-      console.error("[ArezHub Push] desactivación fallida", error);
+      console.error("[ArezGES Push] desactivación fallida", error);
       setMessage("No pudimos desactivar las notificaciones.");
     } finally {
       setBusy(false);
@@ -534,7 +534,7 @@ export function PushNotificationsCard({
       if (!response.ok) throw new Error(data.error || "TEST_PUSH_FAILED");
       setMessage("Notificación de prueba enviada.");
     } catch (error) {
-      console.error("[ArezHub Push] prueba fallida", error);
+      console.error("[ArezGES Push] prueba fallida", error);
       setMessage("No pudimos enviar la notificación de prueba.");
     } finally {
       setBusy(false);
@@ -561,11 +561,11 @@ export function PushNotificationsCard({
       : "Recibí avisos de pagos, vencimientos, logros y novedades de tu entrenamiento.";
   const contextualMessage = message || (
     state === "iphone-browser"
-      ? "Para recibir notificaciones en iPhone, agregá ArezHub a la pantalla de inicio desde Compartir → Agregar a pantalla de inicio; luego abrí la app y activalas."
+      ? "Para recibir notificaciones en iPhone, agregá ArezGES a la pantalla de inicio desde Compartir → Agregar a pantalla de inicio; luego abrí la app y activalas."
       : state === "blocked"
         ? nativeEnvironment
-          ? "Las notificaciones están bloqueadas en Android. Habilitalas desde Ajustes > Apps > ArezHub > Notificaciones."
-          : "Las notificaciones están desactivadas para ArezHub. Podés habilitarlas desde la configuración del navegador o del teléfono."
+          ? "Las notificaciones están bloqueadas en Android. Habilitalas desde Ajustes > Apps > ArezGES > Notificaciones."
+          : "Las notificaciones están desactivadas para ArezGES. Podés habilitarlas desde la configuración del navegador o del teléfono."
         : state === "unconfigured"
           ? nativeEnvironment
             ? "Firebase todavía no está configurado para esta APK."

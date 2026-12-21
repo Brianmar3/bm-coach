@@ -1,6 +1,6 @@
 {
   "appId": "com.bmtraining.app",
-  "appName": "ArezHub",
+  "appName": "ArezGES",
   "webDir": "www",
   "loggingBehavior": "debug",
   "backgroundColor": "#000000",
@@ -21,7 +21,7 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_bm_notification",
-      "iconColor": "#FACC15"
+      "iconColor": "#D7B36D"
     }
   }
 }

@@ -1,4 +1,4 @@
-import { AREZHUB, platformDisplayName } from "./platform-brand.ts";
+import { AREZGES, platformDisplayName } from "./platform-brand.ts";
 
 export const BM_DEFAULT_ACCENT = "#D4A72C";
 export const WORKSPACE_LOGO_MODES = ["DEFAULT", "WHITE", "ACCENT", "CUSTOM"] as const;
@@ -13,7 +13,7 @@ export type WorkspaceBranding = {
   platformFallbackName: string;
 };
 
-export const PLATFORM_FALLBACK_NAME = AREZHUB.name;
+export const PLATFORM_FALLBACK_NAME = AREZGES.name;
 
 export const DEFAULT_WORKSPACE_BRANDING: WorkspaceBranding = {
   accentColor: BM_DEFAULT_ACCENT,

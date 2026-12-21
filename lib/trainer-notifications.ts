@@ -322,7 +322,7 @@ export async function sendTrainerTestNotification(
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
   return sendToSubscription(subscription, {
-    title: "ArezHub",
+    title: "ArezGES",
     body: "Las notificaciones del entrenador están activadas correctamente.",
     url: "/dashboard",
     tag: "trainer-push-test",

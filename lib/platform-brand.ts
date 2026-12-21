@@ -1,17 +1,19 @@
-export const AREZHUB = {
-  name: "ArezHub",
-  subtitle: "Gestión, entrenamiento y seguimiento",
-  horizontal: "/brand/arezhub-horizontal.png",
-  monogram: "/brand/arezhub-ah.png",
+export const AREZGES = {
+  name: "ArezGES",
+  subtitle: "GESTIÓN · ENTRENAMIENTO · SEGUIMIENTO",
+  horizontal: "/brand/arezges/ArezGES-logo-oscuro.svg",
+  horizontalLight: "/brand/arezges/ArezGES-logo-claro.svg",
+  monogram: "/brand/arezges/ArezGES-simbolo-transparente.svg",
   icons: {
-    small: "/icons/arezhub-192.png",
-    large: "/icons/arezhub-512.png",
-    maskable: "/icons/arezhub-maskable-512.png",
-    apple: "/icons/arezhub-apple-180.png",
+    small: "/icons/arezges-192.png",
+    large: "/icons/arezges-512.png",
+    maskable: "/icons/arezges-maskable-512.png",
+    apple: "/icons/arezges-apple-180.png",
+    badge: "/icons/arezges-badge-96.png",
   },
 } as const;
 
-/** Resolves persisted defaults for display without migrating workspace records. */
+/** Display legacy platform defaults without rewriting stored settings or custom brands. */
 export function platformDisplayName(value: string) {
-  return /^bm training$/i.test(value.trim()) ? AREZHUB.name : value;
+  return /^(bm training|arezhub)$/i.test(value.trim()) ? AREZGES.name : value;
 }

@@ -12,7 +12,7 @@ export function PwaServiceWorkerRegistration() {
       scope: "/",
       updateViaCache: "none",
     }).catch((error: unknown) => {
-      console.error("No se pudo registrar el service worker de ArezHub", error);
+      console.error("No se pudo registrar el service worker de ArezGES", error);
     });
     return () => window.removeEventListener("online", finishLogout);
   }, []);

@@ -109,7 +109,7 @@ public class MainActivity extends BridgeActivity {
     ) {
         Uri uri = Uri.parse(url);
         if (!"https".equalsIgnoreCase(uri.getScheme()) || !INTERNAL_HOST.equalsIgnoreCase(uri.getHost())) {
-            Toast.makeText(this, "La descarga no es compatible dentro de ArezHub.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "La descarga no es compatible dentro de ArezGES.", Toast.LENGTH_LONG).show();
             return;
         }
 

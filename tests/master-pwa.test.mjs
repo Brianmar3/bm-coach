@@ -18,8 +18,8 @@ const student = JSON.parse(readFileSync("public/portal/manifest.webmanifest", "u
 const metadata = sourceModule("lib/master-pwa.ts").masterPwaMetadata;
 
 test("Master tiene identidad instalable propia y abre exactamente /master", () => {
-  assert.equal(master.name, "ArezHub Master");
-  assert.equal(master.short_name, "ArezHub Master");
+  assert.equal(master.name, "ArezGES Master");
+  assert.equal(master.short_name, "ArezGES Master");
   assert.equal(master.id, "/master"); assert.equal(master.start_url, "/master");
   assert.equal(master.display, "standalone");
   assert.deepEqual(master.display_override, ["standalone"]);
