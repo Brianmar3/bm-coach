@@ -6,6 +6,7 @@ const passwordField = readFileSync(new URL("../componentes/password-field.tsx", 
 const portalLogin = readFileSync(new URL("../componentes/portal-login-form.tsx", import.meta.url), "utf8");
 const trainerLogin = readFileSync(new URL("../app/admin/login/page.tsx", import.meta.url), "utf8");
 const masterLogin = readFileSync(new URL("../app/master/page.tsx", import.meta.url), "utf8");
+const loginCard = readFileSync(new URL("../componentes/login-card.tsx", import.meta.url), "utf8");
 const portal = readFileSync(new URL("../componentes/portal-section.tsx", import.meta.url), "utf8");
 
 test("el campo de contraseña inicia oculto y alterna visibilidad sin enviar el formulario", () => {
@@ -25,14 +26,14 @@ test("el campo compartido anuncia errores y Bloq Mayús de forma accesible", () 
   assert.match(passwordField, /role="alert"/);
 });
 
-test("los dos accesos validan inline, conservan Enter nativo y bloquean doble envío", () => {
-  for (const source of [portalLogin, trainerLogin]) {
-    assert.match(source, /<form noValidate onSubmit=\{submit\}/);
+test("los tres accesos validan inline, conservan Enter nativo y bloquean doble envío", () => {
+  for (const source of [portalLogin, trainerLogin, masterLogin]) {
+    assert.match(source, /<LoginCard[^>]*onSubmit=\{submit\} busy=\{loading\}/);
     assert.match(source, /if \(loading\) return/);
-    assert.match(source, /disabled=\{loading\}/);
-    assert.match(source, /aria-busy=\{loading\}/);
     assert.doesNotMatch(source, /onKeyDown=.*preventDefault/);
   }
+  assert.match(loginCard, /<form noValidate onSubmit=\{onSubmit\}/);
+  assert.match(loginCard, /type="submit" disabled=\{busy\} aria-busy=\{busy\}/);
   assert.match(portalLogin, /aria-invalid=\{fieldErrors\.username \? true : undefined\}/);
   assert.match(portalLogin, /autocomplete="username"/i);
   assert.match(portalLogin, /autoComplete="current-password"/);
