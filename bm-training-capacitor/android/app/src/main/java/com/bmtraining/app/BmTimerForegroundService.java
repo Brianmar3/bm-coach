@@ -212,7 +212,7 @@ public class BmTimerForegroundService extends Service {
         String timerId = prefs.getString(EXTRA_TIMER_ID, null);
         long endAt = prefs.getLong(EXTRA_END_AT, 0L);
         return timerId == null || endAt <= 0L ? null : new ActiveTimer(timerId, endAt,
-            prefs.getString(EXTRA_TYPE, "TIMER"), prefs.getString(EXTRA_TITLE, "BM Training · Temporizador"),
+            prefs.getString(EXTRA_TYPE, "TIMER"), prefs.getString(EXTRA_TITLE, "ArezHub · Temporizador"),
             prefs.getString(EXTRA_CONTEXT, "Entrenamiento en curso"), prefs.getString(EXTRA_COMPLETION_TITLE, "Tiempo finalizado"),
             prefs.getString(EXTRA_COMPLETION_BODY, "Tu temporizador terminó."));
     }

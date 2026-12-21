@@ -1,3 +1,5 @@
+import { AREZHUB, platformDisplayName } from "./platform-brand.ts";
+
 export const BM_DEFAULT_ACCENT = "#D4A72C";
 export const WORKSPACE_LOGO_MODES = ["DEFAULT", "WHITE", "ACCENT", "CUSTOM"] as const;
 
@@ -11,7 +13,7 @@ export type WorkspaceBranding = {
   platformFallbackName: string;
 };
 
-export const PLATFORM_FALLBACK_NAME = "BM Training";
+export const PLATFORM_FALLBACK_NAME = AREZHUB.name;
 
 export const DEFAULT_WORKSPACE_BRANDING: WorkspaceBranding = {
   accentColor: BM_DEFAULT_ACCENT,
@@ -89,9 +91,10 @@ export function getWorkspaceBranding(
   const logoMode = allowedLogoModes(plan).includes(requestedMode) && (requestedMode !== "CUSTOM" || customLogoUrl)
     ? requestedMode
     : "DEFAULT";
+  const systemName = normalizeWorkspaceName(data?.systemName);
   const displayName = isPremium
     ? normalizeBrandIdentity(data?.businessName)
-      ?? normalizeWorkspaceName(data?.systemName)
+      ?? (systemName ? platformDisplayName(systemName) : null)
       ?? normalizeBrandIdentity(data?.workspaceName)
       ?? normalizeBrandIdentity(data?.trainerDisplayName)
       ?? PLATFORM_FALLBACK_NAME

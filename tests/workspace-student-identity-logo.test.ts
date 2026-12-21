@@ -141,5 +141,5 @@ test("store privado se sirve por proxy autenticado y conserva fallback BM", () =
   assert.match(image, /branding\.customLogoUrl === source/);
   assert.match(component, /\/api\/workspace\/logo\/image\?source=/);
   assert.match(component, /onError=\{\(\) => setFailedCustomUrl\(branding\.customLogoUrl\)\}/);
-  assert.match(component, /src="\/bm-training-mark\.png"/);
+  assert.match(component, /src=\{AREZHUB.monogram\}/);
 });

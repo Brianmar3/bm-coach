@@ -10,7 +10,7 @@ const searchApi = readFileSync(new URL("../app/api/admin/command-search/route.ts
 const payments = readFileSync(new URL("../app/pagos/page.tsx", import.meta.url), "utf8");
 const classes = readFileSync(new URL("../app/clases/page.tsx", import.meta.url), "utf8");
 
-test("Ctrl K abre BM Command y Escape lo cierra desde un único listener global", () => {
+test("Ctrl K abre ArezHub Command y Escape lo cierra desde un único listener global", () => {
   assert.match(appFrame, /<TrainerCommandPalette/);
   assert.match(palette, /event\.ctrlKey \|\| event\.metaKey/);
   assert.match(palette, /event\.key\.toLocaleLowerCase\("es"\) === "k"/);
@@ -47,7 +47,7 @@ test("consultas con intención separan la acción del nombre del alumno", () => 
   assert.equal(studentSearchTerms("pago Caro Gorgo"), "caro gorgo");
 });
 
-test("Quick Add y BM Command comparten el mismo registry", () => {
+test("Quick Add y ArezHub Command comparten el mismo registry", () => {
   assert.match(dashboardQuickAdd, /quickAddCommands/);
   assert.match(palette, /trainerCommands/);
   assert.deepEqual(quickAddCommands.map((item) => item.id), ["new-student", "payment", "attendance", "new-class", "evaluation", "event"]);

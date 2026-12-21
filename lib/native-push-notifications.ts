@@ -82,7 +82,7 @@ export async function sendTrainerNativePush(
 
 export async function sendTrainerNativeTestPush(device: { id: string; token: string }) {
   const result = await sendNativePush([device], {
-    title: "BM Training",
+    title: "ArezHub",
     body: "Las notificaciones del entrenador están activadas correctamente.",
     url: "/dashboard",
     tag: "trainer-native-push-test",

@@ -1,3 +1,4 @@
+import { AREZHUB } from "./platform-brand.ts";
 import { isSubscriptionPlan, type TrainerSubscriptionPlanValue } from "./trainer-subscription.ts";
 
 export const PLATFORM_SETTINGS_ID = "main";
@@ -13,7 +14,7 @@ export type PlatformSettingsValue = {
 };
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettingsValue = {
-  platformName: "BM Training",
+  platformName: AREZHUB.name,
   supportEmail: "",
   invitationDays: 7,
   defaultTrainerPlan: "STARTER",

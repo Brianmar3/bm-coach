@@ -54,7 +54,7 @@ export function PortalLoginForm() {
   return <main className="grid min-h-[100dvh] place-items-center overflow-y-auto bg-black p-4 text-white">
     <section className="w-full max-w-md rounded-3xl border border-yellow-400/25 bg-zinc-900 p-5 shadow-2xl shadow-black sm:p-6">
       <div className="text-center">
-        <Image src="/bm-training-full-logo-transparent.png" alt="BM Training — Gestión, entrenamiento y seguimiento" width={1238} height={792} priority unoptimized sizes="168px" className="mx-auto h-auto w-full max-w-[168px] object-contain" />
+        <Image src="/brand/arezhub-horizontal.png" alt="ArezHub — Gestión, entrenamiento y seguimiento" width={910} height={225} priority unoptimized sizes="168px" className="mx-auto h-auto w-full max-w-[168px] object-contain" />
         <p className="mt-1 text-xs font-bold uppercase tracking-[.2em] text-yellow-400">Portal del alumno</p>
         <h1 className="mt-1 text-2xl font-bold">Ingresá a tu cuenta</h1>
         <p className="mt-1 text-sm text-zinc-400">Usá tu usuario o el correo con el que creaste tu cuenta.</p>

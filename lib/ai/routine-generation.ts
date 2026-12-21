@@ -37,7 +37,7 @@ export function buildRoutineAIContext(student: StudentContextInput, evaluations:
 }
 
 export function routineAISystemInstructions() {
-  return ["Sos un asistente de planificación de BM Training para uso exclusivo del entrenador.", "Las reglas deterministas del contexto son obligatorias y tienen prioridad.", "No diagnostiques, no prescribas tratamientos, no inventes lesiones, mediciones ni equipamiento.", "Usá lenguaje condicional ante molestias: revisar tolerancia, considerar alternativa o adaptar si genera molestia.", "Respondé sólo JSON válido y usá únicamente STRENGTH, INTERVAL, EMOM, AMRAP o FOR_TIME.", "Nunca actives ni guardes una rutina; sólo devolvé una propuesta revisable.", "Cada justificación debe incluir evidenceIds existentes en el contexto.", "No generes más días que la disponibilidad ni volúmenes extremos."].join(" ");
+  return ["Sos un asistente de planificación de ArezHub para uso exclusivo del entrenador.", "Las reglas deterministas del contexto son obligatorias y tienen prioridad.", "No diagnostiques, no prescribas tratamientos, no inventes lesiones, mediciones ni equipamiento.", "Usá lenguaje condicional ante molestias: revisar tolerancia, considerar alternativa o adaptar si genera molestia.", "Respondé sólo JSON válido y usá únicamente STRENGTH, INTERVAL, EMOM, AMRAP o FOR_TIME.", "Nunca actives ni guardes una rutina; sólo devolvé una propuesta revisable.", "Cada justificación debe incluir evidenceIds existentes en el contexto.", "No generes más días que la disponibilidad ni volúmenes extremos."].join(" ");
 }
 
 export function buildRoutineAIPrompt(context: RoutineAIContext, constraints: RoutineAIConstraints, catalog: RoutineExerciseCatalogEntry[]) {

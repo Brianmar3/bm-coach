@@ -3,7 +3,7 @@ function boot({reduced=false,hidden=false}={}){
  let effect, image, timer, disposed=false; const events={},animationEvents={},root={dataset:{}};
  const element={addEventListener:(name,fn)=>animationEvents[name]=fn,removeEventListener:name=>delete animationEvents[name]};
  const document={documentElement:root,hidden,addEventListener:(name,fn)=>events[name]=fn,removeEventListener:name=>delete events[name]};
- const context={exports:{},require:name=>name==='react'?{useEffect:fn=>effect=fn,useRef:()=>({current:element})}:{jsx:()=>null,jsxs:()=>null},window:{Image:class{constructor(){image=this;this.complete=false;this.naturalWidth=0;}}},document,matchMedia:()=>({matches:reduced}),setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>disposed=true};
+ const context={exports:{},require:name=>name==='react'?{useEffect:fn=>effect=fn,useRef:()=>({current:element})}:name==='@/lib/platform-brand'?{AREZHUB:{name:'ArezHub',monogram:'/brand/arezhub-ah.png'}}:{jsx:()=>null,jsxs:()=>null},window:{Image:class{constructor(){image=this;this.complete=false;this.naturalWidth=0;}}},document,matchMedia:()=>({matches:reduced}),setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>disposed=true};
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('componentes/bm-training-splash.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,context);
  context.exports.BmTrainingSplash();const cleanup=effect();
  return {root,document,cleanup,events,load:()=>{image.complete=true;image.naturalWidth=1238;image.onload()},fail:()=>image.onerror(),ended:()=>animationEvents.animationend({target:element,animationName:'bm-splash-exit'}),fallback:()=>timer(),disposed:()=>disposed};

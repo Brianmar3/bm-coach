@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useBrowserStore } from "@/lib/browser-store";
 import { DEFAULT_WORKSPACE_BRANDING, getWorkspaceBranding, workspaceBrandingVariables, type WorkspaceBranding } from "@/lib/workspace-branding";
+import { platformDisplayName } from "@/lib/platform-brand";
 import type { CoachSettings } from "@/types/gestion";
 
 export const WORKSPACE_BRANDING_EVENT = "bm:workspace-branding-updated";
@@ -20,7 +21,7 @@ function clientWorkspaceBranding(settings: Partial<CoachSettings> | undefined, p
   const configuredName = settings?.systemName?.trim();
   return getWorkspaceBranding({
     ...settings,
-    businessName: configuredName,
+    businessName: configuredName ? platformDisplayName(configuredName) : configuredName,
     systemName: configuredName,
     trainerDisplayName: settings?.coachName,
   }, plan);

@@ -23,8 +23,8 @@ test("la activación nativa distingue Firebase del registro posterior en backend
   assert.match(card, /nativeStage = "backend-register"/);
   assert.match(card, /stage === "firebase-token"/);
   assert.match(card, /stage === "backend-register"/);
-  assert.match(card, /Firebase generó el token, pero no pudimos registrar este dispositivo en BM Training/);
-  assert.match(card, /console\.error\("\[BM Training Native Push\] activación fallida", \{\s*stage,/);
+  assert.match(card, /Firebase generó el token, pero no pudimos registrar este dispositivo en ArezHub/);
+  assert.match(card, /console\.error\("\[ArezHub Native Push\] activación fallida", \{\s*stage,/);
   assert.doesNotMatch(card, /console\.(?:log|error)\([^\n]*(?:nativeToken|\btoken\b)/);
 });
 

@@ -39,7 +39,7 @@ export function serviceExpirationContent(
   const [year, month, day] = dueDate.split("-");
   return {
     title: "Tu plan está por vencer",
-    message: `Tu servicio en BM Training vence el ${day}/${month}/${year}. Consultá con tu entrenador para renovarlo.`,
+    message: `Tu servicio en ArezHub vence el ${day}/${month}/${year}. Consultá con tu entrenador para renovarlo.`,
   };
 }
 

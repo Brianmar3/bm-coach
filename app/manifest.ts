@@ -1,10 +1,11 @@
+import { AREZHUB } from "@/lib/platform-brand";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BM Training",
-    short_name: "BM Training",
-    description: "Gestión, entrenamiento y seguimiento",
+    name: AREZHUB.name,
+    short_name: AREZHUB.name,
+    description: AREZHUB.subtitle,
     id: "/admin",
     start_url: "/dashboard",
     scope: "/",
@@ -14,19 +15,19 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#000000",
     icons: [
       {
-        src: "/icons/bm-training-pwa-192-v7.png",
+        src: AREZHUB.icons.small,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/bm-training-pwa-512-v7.png",
+        src: AREZHUB.icons.large,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/bm-training-maskable-512-v7.png",
+        src: AREZHUB.icons.maskable,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

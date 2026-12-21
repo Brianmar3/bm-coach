@@ -1,3 +1,4 @@
+import { AREZHUB } from "@/lib/platform-brand";
 import type { Metadata } from "next";
 import { AppFrame } from "@/componentes/app-frame";
 import { BmTrainingSplash } from "@/componentes/bm-training-splash";
@@ -10,22 +11,22 @@ import "./motion.css";
 import "./splash.css";
 
 export const metadata: Metadata = {
-  title: "BM Training",
-  description: "Gestión, entrenamiento y seguimiento",
-  applicationName: "BM Training",
+  title: AREZHUB.name,
+  description: AREZHUB.subtitle,
+  applicationName: AREZHUB.name,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "BM Training",
+    title: AREZHUB.name,
     statusBarStyle: "black-translucent",
   },
   icons: {
     icon: [
-      { url: "/icons/bm-training-pwa-192-v7.png", type: "image/png", sizes: "192x192" },
-      { url: "/icons/bm-training-pwa-512-v7.png", type: "image/png", sizes: "512x512" },
+      { url: AREZHUB.icons.small, type: "image/png", sizes: "192x192" },
+      { url: AREZHUB.icons.large, type: "image/png", sizes: "512x512" },
     ],
     apple: [
-      { url: "/icons/bm-training-apple-touch-v7.png", type: "image/png", sizes: "180x180" },
+      { url: AREZHUB.icons.apple, type: "image/png", sizes: "180x180" },
     ],
   },
 };
@@ -37,7 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="h-full" data-theme="dark" data-appearance="dark" suppressHydrationWarning>
-      <head><link rel="preload" as="image" href="/bm-training-full-logo-transparent.png" /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
+      <head><link rel="preload" as="image" href={AREZHUB.monogram} /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
       <body className="min-h-full">
         <AppearanceRuntime />
         <MotionRuntime />

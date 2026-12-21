@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidad | BM Training",
-  description: "Política de Privacidad de BM Training.",
+  title: "Política de Privacidad | ArezHub",
+  description: "Política de Privacidad de ArezHub.",
 };
 
 const sectionClass = "scroll-mt-24 border-t border-yellow-400/15 pt-8 sm:pt-10";
@@ -19,18 +19,18 @@ export default function PrivacyPage() {
 
       <header className="relative border-b border-yellow-400/15 bg-black/90">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
-          <Link href="/" aria-label="Ir al inicio de BM Training" className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400">
+          <Link href="/" aria-label="Ir al inicio de ArezHub" className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400">
             <Image
-              src="/bm-training-logo(2).png"
-              alt="Logo de BM Training"
-              width={1254}
-              height={1254}
+              src="/icons/arezhub-192.png"
+              alt="Logo de ArezHub"
+              width={192}
+              height={192}
               preload
               unoptimized
               className="size-12 shrink-0 rounded-xl object-contain sm:size-14"
             />
             <div className="min-w-0">
-              <p className="truncate text-lg font-black tracking-wide sm:text-xl">BM Training</p>
+              <p className="truncate text-lg font-black tracking-wide sm:text-xl">ArezHub</p>
               <p className="hidden text-xs text-zinc-400 sm:block">Gestión, entrenamiento y seguimiento</p>
             </div>
           </Link>
@@ -43,17 +43,17 @@ export default function PrivacyPage() {
       <article className="relative mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <div className="overflow-hidden rounded-3xl border border-yellow-400/20 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-6 shadow-2xl shadow-yellow-950/20 sm:p-10 lg:p-12">
           <div className="max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-yellow-400">BM Training</p>
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-5xl">Política de Privacidad de BM Training</h1>
+            <p className="text-xs font-black uppercase tracking-[0.24em] text-yellow-400">ArezHub</p>
+            <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-5xl">Política de Privacidad de ArezHub</h1>
             <p className="mt-5 text-sm font-semibold text-yellow-200">Última actualización: 30 de septiembre de 2026</p>
-            <p className={paragraphClass}>BM Training es una plataforma de gestión, entrenamiento y seguimiento destinada a entrenadores, gimnasios y alumnos.</p>
+            <p className={paragraphClass}>ArezHub es una plataforma de gestión, entrenamiento y seguimiento destinada a entrenadores, gimnasios y alumnos.</p>
             <p className={paragraphClass}>Esta Política de Privacidad explica qué información puede recopilarse, cómo se utiliza, cómo se protege y qué opciones tienen los usuarios respecto de sus datos.</p>
           </div>
 
           <div className="mt-10 space-y-10 sm:mt-12 sm:space-y-12">
             <section className={sectionClass}>
-              <h2 className={headingClass}>1. Información que puede recopilar BM Training</h2>
-              <p className={paragraphClass}>Según el tipo de cuenta y las funciones utilizadas, BM Training puede tratar información como:</p>
+              <h2 className={headingClass}>1. Información que puede recopilar ArezHub</h2>
+              <p className={paragraphClass}>Según el tipo de cuenta y las funciones utilizadas, ArezHub puede tratar información como:</p>
               <ul className={listClass}>
                 <li>nombre y apellido</li>
                 <li>correo electrónico</li>
@@ -72,12 +72,12 @@ export default function PrivacyPage() {
                 <li>identificadores técnicos necesarios para notificaciones</li>
                 <li>información básica del dispositivo necesaria para el funcionamiento de la aplicación</li>
               </ul>
-              <p className={paragraphClass}>BM Training no solicita contraseñas bancarias ni datos completos de tarjetas de crédito dentro de sus funciones actuales.</p>
+              <p className={paragraphClass}>ArezHub no solicita contraseñas bancarias ni datos completos de tarjetas de crédito dentro de sus funciones actuales.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>2. Uso de la información</h2>
-              <p className={paragraphClass}>La información se utiliza para permitir el funcionamiento de BM Training y brindar funciones como:</p>
+              <p className={paragraphClass}>La información se utiliza para permitir el funcionamiento de ArezHub y brindar funciones como:</p>
               <ul className={listClass}>
                 <li>gestión de alumnos</li>
                 <li>administración de clases y servicios</li>
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
 
             <section className={sectionClass}>
               <h2 className={headingClass}>3. Entrenadores y alumnos</h2>
-              <p className={paragraphClass}>BM Training permite que entrenadores administren información relacionada con sus propios alumnos.</p>
+              <p className={paragraphClass}>ArezHub permite que entrenadores administren información relacionada con sus propios alumnos.</p>
               <p className={paragraphClass}>Cada entrenador trabaja dentro de un espacio de trabajo independiente.</p>
               <p className={paragraphClass}>Los datos de un workspace no deben utilizarse para brindar información a otros entrenadores o espacios de trabajo ajenos.</p>
               <p className={paragraphClass}>Los entrenadores son responsables de utilizar la información de sus alumnos de manera adecuada dentro de los servicios que ofrecen.</p>
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
 
             <section className={sectionClass}>
               <h2 className={headingClass}>4. Notificaciones</h2>
-              <p className={paragraphClass}>BM Training puede utilizar notificaciones para informar sobre:</p>
+              <p className={paragraphClass}>ArezHub puede utilizar notificaciones para informar sobre:</p>
               <ul className={listClass}>
                 <li>clases</li>
                 <li>asistencia</li>
@@ -116,26 +116,26 @@ export default function PrivacyPage() {
                 <li>otras funciones relacionadas directamente con el uso de la plataforma</li>
               </ul>
               <p className={paragraphClass}>En dispositivos compatibles, el usuario puede aceptar o rechazar las notificaciones desde el sistema operativo y modificar estos permisos posteriormente desde la configuración del dispositivo.</p>
-              <p className={paragraphClass}>BM Training utiliza servicios de notificaciones de Firebase para determinadas funciones de mensajería.</p>
+              <p className={paragraphClass}>ArezHub utiliza servicios de notificaciones de Firebase para determinadas funciones de mensajería.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>5. Fotografías y archivos</h2>
-              <p className={paragraphClass}>Algunas funciones de BM Training pueden permitir que entrenadores o alumnos carguen imágenes o archivos relacionados con el seguimiento de su servicio.</p>
+              <p className={paragraphClass}>Algunas funciones de ArezHub pueden permitir que entrenadores o alumnos carguen imágenes o archivos relacionados con el seguimiento de su servicio.</p>
               <p className={paragraphClass}>Estos archivos se utilizan únicamente para prestar las funciones correspondientes dentro de la plataforma y están asociados al usuario o espacio de trabajo correspondiente.</p>
-              <p className={paragraphClass}>BM Training no utiliza estas fotografías para publicidad de terceros.</p>
+              <p className={paragraphClass}>ArezHub no utiliza estas fotografías para publicidad de terceros.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>6. Datos de entrenamiento y progreso</h2>
-              <p className={paragraphClass}>BM Training puede almacenar información sobre entrenamientos, rutinas, evaluaciones y progreso.</p>
+              <p className={paragraphClass}>ArezHub puede almacenar información sobre entrenamientos, rutinas, evaluaciones y progreso.</p>
               <p className={paragraphClass}>Estos datos tienen como finalidad permitir que entrenadores y alumnos hagan seguimiento de la actividad realizada y de la evolución dentro del servicio.</p>
-              <p className={paragraphClass}>BM Training no sustituye asesoramiento médico ni realiza diagnósticos clínicos.</p>
+              <p className={paragraphClass}>ArezHub no sustituye asesoramiento médico ni realiza diagnósticos clínicos.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>7. Pagos y vencimientos</h2>
-              <p className={paragraphClass}>BM Training puede almacenar información administrativa relacionada con:</p>
+              <p className={paragraphClass}>ArezHub puede almacenar información administrativa relacionada con:</p>
               <ul className={listClass}>
                 <li>estado de pagos</li>
                 <li>servicios contratados</li>
@@ -144,12 +144,12 @@ export default function PrivacyPage() {
                 <li>historial relacionado con el servicio</li>
               </ul>
               <p className={paragraphClass}>Estos datos se utilizan con fines de gestión y recordatorio.</p>
-              <p className={paragraphClass}>BM Training no almacena actualmente datos completos de tarjetas bancarias dentro de la aplicación.</p>
+              <p className={paragraphClass}>ArezHub no almacena actualmente datos completos de tarjetas bancarias dentro de la aplicación.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>8. Servicios de terceros</h2>
-              <p className={paragraphClass}>BM Training puede utilizar proveedores tecnológicos necesarios para operar la plataforma, incluyendo servicios de:</p>
+              <p className={paragraphClass}>ArezHub puede utilizar proveedores tecnológicos necesarios para operar la plataforma, incluyendo servicios de:</p>
               <ul className={listClass}>
                 <li>alojamiento</li>
                 <li>infraestructura</li>
@@ -160,13 +160,13 @@ export default function PrivacyPage() {
                 <li>distribución de la aplicación</li>
                 <li>análisis técnico y estabilidad</li>
               </ul>
-              <p className={paragraphClass}>Entre ellos pueden encontrarse servicios como Google Firebase, Google Play y proveedores de infraestructura web utilizados por BM Training.</p>
+              <p className={paragraphClass}>Entre ellos pueden encontrarse servicios como Google Firebase, Google Play y proveedores de infraestructura web utilizados por ArezHub.</p>
               <p className={paragraphClass}>Estos servicios pueden procesar datos técnicos necesarios para prestar sus funciones.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>9. Seguridad</h2>
-              <p className={paragraphClass}>BM Training utiliza medidas técnicas y organizativas razonables para proteger la información.</p>
+              <p className={paragraphClass}>ArezHub utiliza medidas técnicas y organizativas razonables para proteger la información.</p>
               <p className={paragraphClass}>Entre otras medidas, se busca:</p>
               <ul className={listClass}>
                 <li>separar datos por usuario y workspace</li>
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
                 <li>restringir el acceso a archivos privados</li>
                 <li>mantener controles de autenticación</li>
               </ul>
-              <p className={paragraphClass}>Ningún sistema informático puede garantizar seguridad absoluta, pero BM Training trabaja para reducir riesgos y corregir vulnerabilidades cuando son detectadas.</p>
+              <p className={paragraphClass}>Ningún sistema informático puede garantizar seguridad absoluta, pero ArezHub trabaja para reducir riesgos y corregir vulnerabilidades cuando son detectadas.</p>
             </section>
 
             <section className={sectionClass}>
@@ -189,26 +189,26 @@ export default function PrivacyPage() {
             <section className={sectionClass}>
               <h2 className={headingClass}>11. Eliminación y modificación de datos</h2>
               <p className={paragraphClass}>Los usuarios pueden solicitar la modificación o eliminación de determinada información personal vinculada a su cuenta.</p>
-              <p className={paragraphClass}>Dependiendo del tipo de usuario, algunas modificaciones pueden gestionarse desde BM Training o mediante contacto con el entrenador responsable del servicio.</p>
+              <p className={paragraphClass}>Dependiendo del tipo de usuario, algunas modificaciones pueden gestionarse desde ArezHub o mediante contacto con el entrenador responsable del servicio.</p>
               <p className={paragraphClass}>También puede solicitarse asistencia para la eliminación de una cuenta o datos asociados mediante los canales de contacto indicados en esta política.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>12. Menores de edad</h2>
-              <p className={paragraphClass}>BM Training puede ser utilizada dentro de servicios de entrenamiento que incluyan menores únicamente bajo la responsabilidad del entrenador, gimnasio y, cuando corresponda, de sus padres, tutores o responsables legales.</p>
-              <p className={paragraphClass}>BM Training no está diseñada para que menores creen y administren por cuenta propia servicios profesionales dentro de la plataforma.</p>
+              <p className={paragraphClass}>ArezHub puede ser utilizada dentro de servicios de entrenamiento que incluyan menores únicamente bajo la responsabilidad del entrenador, gimnasio y, cuando corresponda, de sus padres, tutores o responsables legales.</p>
+              <p className={paragraphClass}>ArezHub no está diseñada para que menores creen y administren por cuenta propia servicios profesionales dentro de la plataforma.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>13. Cambios en esta Política</h2>
-              <p className={paragraphClass}>Esta Política de Privacidad puede actualizarse cuando BM Training incorpore nuevas funciones, proveedores, cambios técnicos o requisitos aplicables.</p>
+              <p className={paragraphClass}>Esta Política de Privacidad puede actualizarse cuando ArezHub incorpore nuevas funciones, proveedores, cambios técnicos o requisitos aplicables.</p>
               <p className={paragraphClass}>La versión actualizada se publicará en esta misma página indicando la fecha de modificación.</p>
             </section>
 
             <section className={sectionClass}>
               <h2 className={headingClass}>14. Contacto</h2>
               <div className="mt-5 rounded-2xl border border-yellow-400/20 bg-yellow-400/[0.05] p-5 text-zinc-300 sm:p-6">
-                <p className="font-black text-white">BM Training</p>
+                <p className="font-black text-white">ArezHub</p>
                 <p className="mt-4 text-sm font-semibold text-zinc-400">Responsable:</p>
                 <p className="mt-1">Brian Martínez</p>
                 <p className="mt-4 text-sm font-semibold text-zinc-400">Correo electrónico:</p>

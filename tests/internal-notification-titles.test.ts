@@ -17,7 +17,7 @@ const feedbackSources = [
 
 test("el portal del alumno usa títulos funcionales en las notificaciones existentes", () => {
   assert.match(eventNotifications, /const title = "Nuevo evento"/);
-  assert.doesNotMatch(eventNotifications, /Nuevo evento en (?:BM Training|\$\{[^}]+\})/);
+  assert.doesNotMatch(eventNotifications, /Nuevo evento en (?:ArezHub|\$\{[^}]+\})/);
   assert.match(paymentNotifications, /studentNotification\.upsert\([\s\S]*?title: "Pago registrado"/);
   assert.match(nutritionNotifications, /studentNotification\.create\([\s\S]*?title: "Nueva actualización"/);
   assert.match(nutritionNoteRoute, /studentNotification\.create\([\s\S]*?title: "Nueva actualización"/);

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { APPEARANCE_CHANGE_EVENT, APPEARANCE_STORAGE_KEY, applyAppearance, readAppearancePreference, setAppearancePreference, type AppearancePreference } from "@/lib/appearance";
 
 const choices: { value: AppearancePreference; label: string; description: string }[] = [
-  { value: "dark", label: "Oscuro", description: "La apariencia clásica de BM Training." },
+  { value: "dark", label: "Oscuro", description: "La apariencia clásica de ArezHub." },
   { value: "light", label: "Claro", description: "Superficies claras y contraste suave." },
   { value: "system", label: "Sistema", description: "Sigue la apariencia de este dispositivo." },
 ];

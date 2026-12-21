@@ -45,7 +45,7 @@ export default function AdminLoginPage() {
 
   return <main className="grid min-h-screen place-items-center bg-zinc-950 p-5 text-white">
     <form noValidate onSubmit={submit} className="w-full max-w-md rounded-3xl border border-yellow-400/20 bg-zinc-900 px-5 py-5 shadow-2xl shadow-black sm:px-7 sm:py-6">
-      <Image src="/bm-training-full-logo-transparent.png" alt="BM Training — Gestión, entrenamiento y seguimiento" width={1238} height={792} priority unoptimized sizes="168px" className="mx-auto h-auto w-full max-w-[168px] object-contain" />
+      <Image src="/brand/arezhub-horizontal.png" alt="ArezHub — Gestión, entrenamiento y seguimiento" width={910} height={225} priority unoptimized sizes="168px" className="mx-auto h-auto w-full max-w-[168px] object-contain" />
       <p className="mt-1 text-center text-xs font-bold uppercase tracking-[.25em] text-yellow-400">Panel del entrenador</p>
       <h1 className="mt-1.5 text-center text-3xl font-black">Acceso del entrenador</h1>
       <p className="mt-1 text-sm text-zinc-400">Ingresá con tu cuenta de entrenador para abrir una sesión segura.</p>

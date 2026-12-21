@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 function sourceModule(file) {
   const record = { exports: {} };
   const source = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  runInNewContext(source, { exports: record.exports, module: record, require });
+  runInNewContext(source, { exports: record.exports, module: record, require: name => name === '@/lib/platform-brand' ? sourceModule('lib/platform-brand.ts') : require(name) });
   return record.exports;
 }
 const master = JSON.parse(readFileSync("public/master/manifest.webmanifest", "utf8"));
@@ -18,8 +18,8 @@ const student = JSON.parse(readFileSync("public/portal/manifest.webmanifest", "u
 const metadata = sourceModule("lib/master-pwa.ts").masterPwaMetadata;
 
 test("Master tiene identidad instalable propia y abre exactamente /master", () => {
-  assert.equal(master.name, "BM Training Master");
-  assert.equal(master.short_name, "BM Master");
+  assert.equal(master.name, "ArezHub Master");
+  assert.equal(master.short_name, "ArezHub Master");
   assert.equal(master.id, "/master"); assert.equal(master.start_url, "/master");
   assert.equal(master.display, "standalone");
   assert.deepEqual(master.display_override, ["standalone"]);

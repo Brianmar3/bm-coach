@@ -1,25 +1,26 @@
+import { AREZHUB } from "@/lib/platform-brand";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    default: "BM Training",
+    default: AREZHUB.name,
     template: "%s",
   },
-  description: "Gestión, entrenamiento y seguimiento",
+  description: AREZHUB.subtitle,
   manifest: "/portal/manifest.webmanifest",
-  applicationName: "BM Training",
+  applicationName: AREZHUB.name,
   appleWebApp: {
     capable: true,
-    title: "BM Training",
+    title: AREZHUB.name,
     statusBarStyle: "black-translucent",
   },
   icons: {
     icon: [
-      { url: "/icons/bm-training-pwa-192-v7.png", type: "image/png", sizes: "192x192" },
-      { url: "/icons/bm-training-pwa-512-v7.png", type: "image/png", sizes: "512x512" },
+      { url: AREZHUB.icons.small, type: "image/png", sizes: "192x192" },
+      { url: AREZHUB.icons.large, type: "image/png", sizes: "512x512" },
     ],
     apple: [
-      { url: "/icons/bm-training-apple-touch-v7.png", type: "image/png", sizes: "180x180" },
+      { url: AREZHUB.icons.apple, type: "image/png", sizes: "180x180" },
     ],
   },
 };

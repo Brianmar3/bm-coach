@@ -45,17 +45,17 @@ test("el acceso al perfil muestra su etiqueta debajo del avatar sin alterar noti
   assert.match(shell, /actions=\{<StudentNotificationCenter \/>\}/);
 });
 
-test("el renderer cubre CUSTOM, ACCENT, WHITE y fallback DEFAULT BM", () => {
+test("el renderer cubre CUSTOM, ACCENT, WHITE y fallback DEFAULT ArezHub", () => {
   const logo = read("componentes/workspace-brand-logo.tsx");
   assert.match(logo, /branding\.logoMode === "CUSTOM" && branding\.customLogoUrl/);
   assert.match(logo, /\/api\/workspace\/logo\/image\?source=/);
   assert.match(logo, /branding\.logoMode === "WHITE" \|\| branding\.logoMode === "ACCENT"/);
   assert.match(logo, /branding\.logoMode === "WHITE" \? "text-white" : "text-\[var\(--bm-accent\)\]"/);
   assert.match(logo, /onError=\{\(\) => setFailedCustomUrl\(branding\.customLogoUrl\)\}/);
-  assert.match(logo, /src="\/bm-training-mark\.png"/);
+  assert.match(logo, /src=\{AREZHUB.monogram\}/);
 });
 
-test("SELF_SERVICE y Master continúan usando identidad BM", () => {
+test("SELF_SERVICE y Master continúan usando identidad ArezHub", () => {
   const selfService = read("componentes/self-service-shell.tsx");
   const master = read("app/master/page.tsx");
   assert.match(selfService, /workspaceBrandingVariables\(BM_DEFAULT_ACCENT\)/);

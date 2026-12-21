@@ -7,7 +7,7 @@ import { runMasterDigest, prepareMasterDigest } from "../lib/master-email-servic
 import { MasterEmailDeliveryError } from "../lib/master-email.ts";
 
 const migration = readFileSync("prisma/migrations/20261027110000_master_membership_email/migration.sql", "utf8");
-const config = { apiKey: "fake-never-used", from: "BM Training <test@bm.test>", masterUrl: "https://bm.test/master" };
+const config = { apiKey: "fake-never-used", from: "ArezHub <test@bm.test>", masterUrl: "https://bm.test/master" };
 const now = new Date("2030-10-27T11:00:00Z");
 
 // Run the actual migration, trigger and service against isolated PostgreSQL/WASM.

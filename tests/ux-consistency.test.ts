@@ -7,10 +7,10 @@ const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "ut
 const moduleShell = readFileSync(new URL("../componentes/module-shell.tsx", import.meta.url), "utf8");
 const portalShell = readFileSync(new URL("../componentes/portal-shell.tsx", import.meta.url), "utf8") + readFileSync(new URL("../componentes/portal-visuals.tsx", import.meta.url), "utf8");
 const splash = readFileSync(new URL("../componentes/bm-training-splash.tsx", import.meta.url), "utf8");
-const fullLogo = readFileSync(new URL("../public/bm-training-full-logo-transparent.png", import.meta.url));
-const pwaIcon192 = readFileSync(new URL("../public/icons/bm-training-pwa-192-v7.png", import.meta.url));
-const pwaIcon512 = readFileSync(new URL("../public/icons/bm-training-pwa-512-v7.png", import.meta.url));
-const pwaMaskable512 = readFileSync(new URL("../public/icons/bm-training-maskable-512-v7.png", import.meta.url));
+const fullLogo = readFileSync(new URL("../public/brand/arezhub-ah.png", import.meta.url));
+const pwaIcon192 = readFileSync(new URL("../public/icons/arezhub-192.png", import.meta.url));
+const pwaIcon512 = readFileSync(new URL("../public/icons/arezhub-512.png", import.meta.url));
+const pwaMaskable512 = readFileSync(new URL("../public/icons/arezhub-maskable-512.png", import.meta.url));
 const bootReady = readFileSync(new URL("../componentes/bm-boot-ready.tsx", import.meta.url), "utf8");
 const appFrame = readFileSync(new URL("../componentes/app-frame.tsx", import.meta.url), "utf8");
 const portalLoading = readFileSync(new URL("../app/portal/(student)/loading.tsx", import.meta.url), "utf8");
@@ -53,7 +53,7 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataci�
   assert.match(splash, /animationend/);
   assert.doesNotMatch(bootReady, /setTimeout|requestAnimationFrame/);
   assert.match(portalShell, /key=\{pathname\}/);
-  assert.match(portalShell, /portal-route-enter/);
+  assert.match(portalShell, /navigationStyles\.enter/);
   assert.match(portalShell, /portal-nav-active-icon/);
   assert.match(globals, /prefers-reduced-motion: reduce/);
   assert.match(globals, /transform: translateY\(8px\)/);
@@ -61,8 +61,8 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataci�
 });
 
 test("el splash conserva el arte original y termina sin bloquear la aplicación", () => {
-  assert.match(splash, /viewBox="0 0 1238 792"/);
-  assert.match(splash, /href="\/bm-training-full-logo-transparent\.png"/);
+  assert.match(splash, /viewBox="0 0 1238 687"/);
+  assert.match(splash, /href=\{AREZHUB.monogram\}/);
   assert.doesNotMatch(splash, /<video|<text/);
   assert.match(splashCss, /background:#000/);
   assert.match(splashCss, /bm-splash-exit 1000ms/);
@@ -72,8 +72,8 @@ test("el splash conserva el arte original y termina sin bloquear la aplicación"
 
 test("el logo completo usa un PNG RGBA real y mantiene su proporción", () => {
   assert.equal(fullLogo.subarray(1, 4).toString("ascii"), "PNG");
-  assert.equal(fullLogo.readUInt32BE(16), 1238);
-  assert.equal(fullLogo.readUInt32BE(20), 792);
+  assert.equal(fullLogo.readUInt32BE(16), 910);
+  assert.equal(fullLogo.readUInt32BE(20), 505);
   assert.equal(fullLogo[25], 6);
 });
 
@@ -86,21 +86,21 @@ test("cada documento comparte el puente SSR y los redirects de sesión ocurren a
   assert.match(portalLogin, /redirect\("\/portal"\)/);
   assert.match(portalLogin, /redirect\("\/dashboard"\)/);
   assert.match(globals, /prefers-reduced-motion: reduce/);
-  assert.match(globals, /\.bm-app-splash \{\s+transition-duration: 0ms;/);
+  assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 
-test("los manifests y metadatos usan la identidad oficial v7 y su variante maskable", () => {
-  for (const source of [rootLayout, portalLayout, appManifest, portalManifest]) {
-    assert.match(source, /bm-training-pwa-192-v7\.png/);
-    assert.match(source, /bm-training-pwa-512-v7\.png/);
+test("los manifests y metadatos usan la identidad ArezHub y su variante maskable", () => {
+  for (const source of [portalManifest, readFileSync(new URL("../lib/platform-brand.ts", import.meta.url), "utf8")]) {
+    assert.match(source, /arezhub-192\.png/);
+    assert.match(source, /arezhub-512\.png/);
     assert.doesNotMatch(source, /bm-training-(?:pwa|maskable|apple-touch)-[^"']*-v[46]\.png/);
   }
 
-  assert.match(rootLayout, /bm-training-apple-touch-v7\.png/);
-  assert.match(portalLayout, /bm-training-apple-touch-v7\.png/);
-  assert.match(appManifest, /bm-training-maskable-512-v7\.png/);
+  assert.match(rootLayout, /AREZHUB.icons.apple/);
+  assert.match(portalLayout, /AREZHUB.icons.apple/);
+  assert.match(appManifest, /AREZHUB.icons.maskable/);
   assert.match(appManifest, /purpose: "maskable"/);
-  assert.match(portalManifest, /bm-training-maskable-512-v7\.png/);
+  assert.match(portalManifest, /arezhub-maskable-512\.png/);
   assert.match(portalManifest, /"purpose": "maskable"/);
 
   assert.equal(pwaIcon192.readUInt32BE(16), 192);

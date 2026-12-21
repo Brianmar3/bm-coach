@@ -134,7 +134,7 @@ export async function registerNativePushToken(timeoutMs = 15000) {
 export async function createNativePushChannel() {
   await PushNotifications.createChannel({
     id: NATIVE_PUSH_CHANNEL_ID,
-    name: "Avisos de BM Training",
+    name: "Avisos de ArezHub",
     description: "Asistencia, pagos, logros y novedades de entrenamiento.",
     importance: 4,
     visibility: 1,

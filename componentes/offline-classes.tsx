@@ -141,7 +141,7 @@ export function OfflineClassesPage({ scopeKey }: { scopeKey?: string }) {
   const exercises = snapshot?.exercises;
   return <main className="mx-auto max-w-2xl space-y-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
     <section className={`${panel} border-t-2 border-t-yellow-400/60`}>
-      <p className="text-xs font-bold uppercase tracking-widest text-[var(--brand-text)]">BM Training</p>
+      <p className="text-xs font-bold uppercase tracking-widest text-[var(--brand-text)]">ArezHub</p>
       <h1 className="mt-2 text-xl font-bold sm:text-2xl">Sin conexión a internet</h1>
       <p role="status" className="mt-1.5 text-sm leading-relaxed text-[var(--foreground-muted)]">{snapshot ? "Última información guardada. Podés consultarla sin conexión." : loaded ? "No hay información guardada para mostrar. Conectate para abrir el portal." : "Buscando información guardada…"}</p>
       {updatedAt && <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--foreground-muted)]"><BmHistoryIcon size={15} aria-hidden="true" /> Actualizado: <time dateTime={updatedAt}>{savedDate.format(new Date(updatedAt))}</time></p>}
