@@ -6,6 +6,11 @@ import { DEFAULT_WORKSPACE_BRANDING, getWorkspaceBranding, workspaceBrandingVari
 import type { CoachSettings } from "@/types/gestion";
 
 export const WORKSPACE_BRANDING_EVENT = "bm:workspace-branding-updated";
+type BrandingChange = { settings: CoachSettings } | { branding: WorkspaceBranding };
+
+export function publishWorkspaceBranding(change: BrandingChange) {
+  window.dispatchEvent(new CustomEvent(WORKSPACE_BRANDING_EVENT, { detail: change }));
+}
 const WorkspaceBrandingContext = createContext<WorkspaceBranding>(DEFAULT_WORKSPACE_BRANDING);
 
 export function useWorkspaceBranding() {
@@ -33,7 +38,12 @@ export function WorkspaceBrandingProvider({ children }: { children: ReactNode })
   const branding = updatedBranding ?? clientWorkspaceBranding(items[0], plan);
 
   useEffect(() => {
-    const update = (event: Event) => setUpdatedBranding(clientWorkspaceBranding((event as CustomEvent<Partial<CoachSettings>>).detail, plan));
+    const update = (event: Event) => {
+      const change = (event as CustomEvent<BrandingChange>).detail;
+      setUpdatedBranding("branding" in change
+        ? change.branding
+        : clientWorkspaceBranding(change.settings, change.settings.brandingPlan ?? plan));
+    };
     window.addEventListener(WORKSPACE_BRANDING_EVENT, update);
     return () => window.removeEventListener(WORKSPACE_BRANDING_EVENT, update);
   }, [plan]);

@@ -135,8 +135,8 @@ test("Configuración muestra progreso, éxito y error y aplica el branding sin r
   assert.match(settings, /Subiendo\.\.\./);
   assert.match(settings, /Logo actualizado/);
   assert.match(settings, /role=\{uploadStatus\.kind === "error" \? "alert" : "status"\}/);
-  assert.match(settings, /onChange\(body\.branding\)/);
-  assert.match(settings, /WORKSPACE_BRANDING_EVENT/);
+  assert.match(settings, /onPersistedLogo\(body\.branding\)/);
+  assert.match(settings, /publishWorkspaceBranding/);
 });
 
 test("logo roto o downgrade usan el logo ArezGES como fallback", () => {
@@ -151,7 +151,7 @@ test("las cabeceras comparten el monograma y mantienen las marcas propias", () =
   const logo = read("componentes/workspace-brand-logo.tsx");
   assert.match(identity, /src=\{AREZGES.monogram\}/);
   assert.match(read("componentes/platform-wordmark.tsx"), /src=\{AREZGES.horizontal\}/);
-  assert.match(identity, /name === AREZGES.name && branding.logoMode !== "CUSTOM"/);
+  assert.match(identity, /branding.logoMode === "DEFAULT"/);
   assert.match(read("componentes/admin-topbar.tsx"), /<AppBrandIdentity/);
   assert.match(read("componentes/portal-visuals.tsx"), /<AppBrandIdentity/);
   assert.ok(logo.indexOf('branding.logoMode === "CUSTOM"') < logo.indexOf("src={AREZGES.monogram}"));
@@ -189,7 +189,7 @@ test("Configuración ofrece presets, preview y controles de logo por plan", () =
   assert.match(settings, /Reemplazar logo/);
   assert.match(settings, /Eliminar logo/);
   assert.match(settings, /Volver al logo ArezGES/);
-  assert.match(settings, /<WorkspaceBrandLogo branding=\{value\}/);
+  assert.match(settings, /<AppBrandIdentity branding=\{resolveWorkspaceBranding\(value, value.brandingPlan\)\}/);
 });
 
 test("listado Master es compacto, conserva filtros y agrega búsqueda", () => {

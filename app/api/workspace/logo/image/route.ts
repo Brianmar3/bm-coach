@@ -20,7 +20,8 @@ async function canReadLogo(source: string) {
     try {
       const workspace = await requireTrainerWorkspace();
       const branding = await loadWorkspaceBranding(workspace.workspaceId);
-      if (branding.logoMode === "CUSTOM" && branding.customLogoUrl === source) return true;
+      // The trainer can preview their saved file before applying the CUSTOM mode.
+      if (branding.isPremium && branding.customLogoUrl === source) return true;
     } catch {
       return false;
     }

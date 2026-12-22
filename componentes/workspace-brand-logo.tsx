@@ -19,7 +19,7 @@ export function WorkspaceBrandLogo({ branding, cachedSrc, className = "h-10 w-10
   if (failedDefault) return <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center font-black italic text-[var(--brand-text)]`}>A</span>;
 
   if (branding.logoMode === "WHITE" || branding.logoMode === "ACCENT") {
-    return <svg viewBox="0 0 384 384" aria-hidden="true" className={`${className} shrink-0 ${branding.logoMode === "WHITE" ? "text-white" : "text-[var(--bm-accent)]"}`}>
+    return <svg viewBox="0 0 384 384" aria-hidden="true" className={`${className} shrink-0`} style={{ color: branding.logoMode === "WHITE" ? "var(--foreground)" : branding.accentColor }}>
       <defs>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="384" height="384" style={{ maskType: "alpha" }}>
           <image href={AREZGES.monogram} x="0" y="0" width="384" height="384" onError={() => setFailedDefault(true)} />

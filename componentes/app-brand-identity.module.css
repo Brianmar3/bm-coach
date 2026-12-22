@@ -1,4 +1,4 @@
-.identity { --identity-gold:#d7b36d; display:flex; align-items:center; gap:.375rem; min-width:0; width:clamp(11rem,52vw,22rem); max-width:100%; }
+.identity { --identity-gold:#d7b36d; display:flex; align-items:center; gap:.375rem; min-width:0; width:max-content; max-width:100%; }
 .logo { width:2.5rem; height:2.5rem; flex:none; object-fit:contain; }
 .copy { min-width:0; flex:1; }
 .name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(1.05rem,4.8vw,1.35rem); line-height:1.15; font-weight:750; letter-spacing:-.025em; color:var(--foreground); }
