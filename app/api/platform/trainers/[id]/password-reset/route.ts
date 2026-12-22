@@ -1,3 +1,4 @@
+import { platformPublicUrl } from "@/lib/platform-public-url";
 import { platformOwnerApiAccess } from "@/lib/platform-auth";
 import { prisma } from "@/lib/prisma";
 import { validRequestOrigin } from "@/lib/portal-auth";
@@ -20,5 +21,5 @@ export async function POST(request: Request, context: RouteContext<"/api/platfor
     await tx.trainerPasswordResetToken.updateMany({ where: { trainerUserId: trainer.id, usedAt: null }, data: { usedAt: now } });
     await tx.trainerPasswordResetToken.create({ data: { trainerUserId: trainer.id, tokenHash: trainerPasswordResetTokenHash(token), expiresAt: trainerPasswordResetExpiresAt(now) } });
   });
-  return Response.json({ resetUrl: new URL(`/trainer/reset-password/${token}`, request.url).toString(), expiresInMinutes: 30 }, { status: 201 });
+  return Response.json({ resetUrl: platformPublicUrl(`/trainer/reset-password/${token}`, request.url), expiresInMinutes: 30 }, { status: 201 });
 }

@@ -1,3 +1,4 @@
+import { platformPublicUrl } from "./platform-public-url.ts";
 import { timingSafeEqual } from "node:crypto";
 import { effectiveTrainerSubscriptionStatus, type TrainerSubscriptionPlanValue, type TrainerSubscriptionStatusValue } from "./trainer-subscription.ts";
 
@@ -29,7 +30,7 @@ export function masterEmailConfig(env: Record<string, string | undefined>) {
   const url = new URL(env.MASTER_APP_URL);
   if (url.protocol !== "https:" || url.username || url.password || /[\r\n]/.test(env.MASTER_EMAIL_FROM)) throw new Error("MASTER_EMAIL_CONFIG");
   if (!/^[^<>\s]+@[^<>\s]+\.[^<>\s]+$/.test(env.MASTER_EMAIL_FROM)) throw new Error("MASTER_EMAIL_CONFIG");
-  return { apiKey: env.RESEND_API_KEY, from: `ArezGES <${env.MASTER_EMAIL_FROM}>`, masterUrl: new URL("/master", url.origin).href };
+  return { apiKey: env.RESEND_API_KEY, from: `ArezGES <${env.MASTER_EMAIL_FROM}>`, masterUrl: platformPublicUrl("/master", url.origin) };
 }
 
 const states: Record<TrainerSubscriptionStatusValue, string> = { ACTIVE: "Al día", PAST_DUE: "Vencida", SUSPENDED: "Suspendida", CANCELLED: "Cancelada" };

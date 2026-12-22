@@ -146,10 +146,10 @@ test("logo roto o downgrade usan el logo ArezGES como fallback", () => {
   assert.equal(resolveWorkspaceBranding({ logoMode: "CUSTOM", customLogoUrl: "https://example.public.blob.vercel-storage.com/logo.png" }, "STARTER").logoMode, "DEFAULT");
 });
 
-test("las cabeceras comparten el logo horizontal y mantienen las marcas propias", () => {
+test("las cabeceras comparten el monograma y mantienen las marcas propias", () => {
   const identity = read("componentes/app-brand-identity.tsx");
   const logo = read("componentes/workspace-brand-logo.tsx");
-  assert.match(identity, /<PlatformWordmark/);
+  assert.match(identity, /src=\{AREZGES.monogram\}/);
   assert.match(read("componentes/platform-wordmark.tsx"), /src=\{AREZGES.horizontal\}/);
   assert.match(identity, /name === AREZGES.name && branding.logoMode !== "CUSTOM"/);
   assert.match(read("componentes/admin-topbar.tsx"), /<AppBrandIdentity/);

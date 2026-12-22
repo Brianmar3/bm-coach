@@ -1,3 +1,4 @@
+import { platformPublicUrl } from "@/lib/platform-public-url";
 import { Prisma } from "@prisma/client";
 import { platformOwnerApiAccess } from "@/lib/platform-auth";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     console.error("No se pudo crear la invitación", error instanceof Error ? error.name : "Error");
     return Response.json({ error: "No se pudo crear la invitación." }, { status: 500 });
   }
-  return Response.json({ invitationUrl: new URL(`/trainer/invite/${token}`, request.url).toString(), expiresAt: expiresAt.toISOString() }, { status: 201 });
+  return Response.json({ invitationUrl: platformPublicUrl(`/trainer/invite/${token}`, request.url), expiresAt: expiresAt.toISOString() }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -68,5 +69,5 @@ export async function PATCH(request: Request) {
   const token = trainerInvitationToken();
   const expiresAt = new Date(Date.now() + settings.invitationDays * 86400000);
   await prisma.trainerInvitation.update({ where: { id: invitation.id }, data: { tokenHash: trainerInvitationTokenHash(token), status: "PENDING", acceptedAt: null, expiresAt } });
-  return Response.json({ invitationUrl: new URL(`/trainer/invite/${token}`, request.url).toString(), expiresAt: expiresAt.toISOString(), displayStatus: "PENDING" });
+  return Response.json({ invitationUrl: platformPublicUrl(`/trainer/invite/${token}`, request.url), expiresAt: expiresAt.toISOString(), displayStatus: "PENDING" });
 }

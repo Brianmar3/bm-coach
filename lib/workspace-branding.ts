@@ -1,6 +1,6 @@
 import { AREZGES, platformDisplayName } from "./platform-brand.ts";
 
-export const BM_DEFAULT_ACCENT = "#D4A72C";
+export const BM_DEFAULT_ACCENT = "#D7B36D";
 export const WORKSPACE_LOGO_MODES = ["DEFAULT", "WHITE", "ACCENT", "CUSTOM"] as const;
 
 export type WorkspaceLogoMode = typeof WORKSPACE_LOGO_MODES[number];
@@ -92,13 +92,16 @@ export function getWorkspaceBranding(
     ? requestedMode
     : "DEFAULT";
   const systemName = normalizeWorkspaceName(data?.systemName);
-  const displayName = isPremium
-    ? normalizeBrandIdentity(data?.businessName)
-      ?? (systemName ? platformDisplayName(systemName) : null)
+  // Keep explicit private-logo identities intact; translate only known defaults for display.
+  const businessName = normalizeBrandIdentity(data?.businessName);
+  const candidateName = isPremium
+    ? businessName
+      ?? systemName
       ?? normalizeBrandIdentity(data?.workspaceName)
       ?? normalizeBrandIdentity(data?.trainerDisplayName)
       ?? PLATFORM_FALLBACK_NAME
     : PLATFORM_FALLBACK_NAME;
+  const displayName = logoMode === "CUSTOM" ? candidateName : platformDisplayName(candidateName);
   return {
     accentColor: workspaceAccentColor(data?.accentColor),
     logoMode,

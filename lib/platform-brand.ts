@@ -15,5 +15,5 @@ export const AREZGES = {
 
 /** Display legacy platform defaults without rewriting stored settings or custom brands. */
 export function platformDisplayName(value: string) {
-  return /^(bm training|arezhub)$/i.test(value.trim()) ? AREZGES.name : value;
+  return /^(bm training|arezhub|aresges)$/i.test(value.trim()) ? AREZGES.name : value;
 }

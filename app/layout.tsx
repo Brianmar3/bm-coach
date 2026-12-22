@@ -1,3 +1,4 @@
+import { CURRENT_PUBLIC_ORIGIN } from "@/lib/platform-public-url";
 import { AREZGES } from "@/lib/platform-brand";
 import { STARTUP_BOOTSTRAP } from "@/lib/startup-bootstrap";
 import type { Metadata } from "next";
@@ -12,6 +13,8 @@ import "./motion.css";
 import "./splash.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(CURRENT_PUBLIC_ORIGIN),
+  openGraph: { title: AREZGES.name, description: AREZGES.subtitle, siteName: AREZGES.name, locale: "es_AR", type: "website", images: [{ url: AREZGES.icons.large, width: 512, height: 512, alt: AREZGES.name }] },
   title: AREZGES.name,
   description: AREZGES.subtitle,
   applicationName: AREZGES.name,

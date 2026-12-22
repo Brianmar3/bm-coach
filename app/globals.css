@@ -118,7 +118,7 @@ html[data-theme="light"] {
 
 /* El branding se limita al workspace activo. Master y Plataforma quedan fuera. */
 .workspace-brand {
-  --bm-accent: #d4a72c;
+  --bm-accent: #d7b36d;
   --brand-text: color-mix(in srgb, var(--bm-accent) 45%, var(--foreground));
   --bm-accent-hover: #b88f22;
   --bm-accent-soft: #d4a72c24;

@@ -1,3 +1,4 @@
+import { platformPublicUrl } from "@/lib/platform-public-url";
 import { requireTrainerWorkspace } from "@/lib/trainer-workspace";
 import { prisma } from "@/lib/prisma";
 import { assertTrainerCanAddStudent, TrainerStudentLimitError } from "@/lib/trainer-plan-limits-server";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const { workspaceId } = await requireTrainerWorkspace();
     const invitations = await prisma.studentInvitation.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, take: 30 });
-    return Response.json({ invitations: invitations.map((item) => ({ id: item.id, createdAt: item.createdAt, expiresAt: item.expiresAt, status: studentInvitationDisplayStatus(item), url: item.status === "PENDING" && item.expiresAt > new Date() ? new URL(`/join/student/${decryptStudentInvitationToken(item.tokenCiphertext)}`, request.url).toString() : null })) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ invitations: invitations.map((item) => ({ id: item.id, createdAt: item.createdAt, expiresAt: item.expiresAt, status: studentInvitationDisplayStatus(item), url: item.status === "PENDING" && item.expiresAt > new Date() ? platformPublicUrl(`/join/student/${decryptStudentInvitationToken(item.tokenCiphertext)}`, request.url) : null })) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("No se pudieron listar invitaciones de alumnos", error instanceof Error ? error.name : "Error");
     return Response.json({ error: "No se pudieron cargar las invitaciones." }, { status: 403 });
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     const token = studentInvitationToken();
     const expiresAt = new Date(Date.now() + STUDENT_INVITATION_DAYS * 86400000);
     await prisma.studentInvitation.create({ data: { workspaceId, inviterId: userId, serviceType, tokenHash: studentInvitationTokenHash(token), tokenCiphertext: encryptStudentInvitationToken(token), expiresAt } });
-    return Response.json({ url: new URL(`/join/student/${token}`, request.url).toString(), expiresAt }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return Response.json({ url: platformPublicUrl(`/join/student/${token}`, request.url), expiresAt }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof TrainerStudentLimitError) return Response.json({ error: error.message }, { status: 409 });
     console.error("No se pudo crear invitación de alumno", error instanceof Error ? error.name : "Error");
