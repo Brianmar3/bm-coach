@@ -1437,7 +1437,7 @@ function PortalLogoutCard() {
   async function logout() {
     setBusy(true);
     try {
-      if (await logoutOfflineTraining()) window.location.assign("/portal/login");
+      if (await logoutOfflineTraining()) window.location.assign("/portal/login?mode=student");
     } finally {
       setBusy(false);
     }

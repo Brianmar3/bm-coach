@@ -1,5 +1,7 @@
 "use client";
 
+import { rememberAccessProfile } from "@/lib/access-profile";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type TouchEvent } from "react";
@@ -80,6 +82,7 @@ export function Sidebar() {
     try {
       const response = await fetch("/api/admin/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Logout failed");
+      rememberAccessProfile("admin");
       if (open) navigateFromMore();
       router.replace("/admin/login"); router.refresh();
     } catch { setSigningOut(false); setSignOutError(true); }

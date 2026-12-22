@@ -1111,8 +1111,33 @@ model StudentPortalCredential {
   updatedAt           DateTime               @updatedAt
   student             StudentRecord          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   sessions            StudentPortalSession[]
+  recoveryEmail       String?                @unique
+  recoveryTokens      StudentRecoveryToken[]
 
   @@map("student_portal_credentials")
+}
+
+model StudentRecoveryToken {
+  tokenHash       String                  @id
+  studentId       String
+  purpose         String
+  email           String
+  credentialProof String
+  expiresAt       DateTime
+  credential      StudentPortalCredential @relation(fields: [studentId], references: [studentId], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([expiresAt])
+  @@map("student_recovery_tokens")
+}
+
+model StudentRecoveryLimit {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("student_recovery_limits")
 }
 
 model StudentPortalSession {

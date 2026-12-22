@@ -1,4 +1,5 @@
 "use client";
+import { rememberAccessProfile } from "./access-profile";
 import { offlineStore } from "./offline-training-store";
 import { nextOfflineRecord, offlineRecordKey, type OfflineTrainingSnapshot, type OfflineWorkoutRecord } from "./offline-training-types";
 import { syncOfflineQueue } from "./offline-training-sync";
@@ -20,7 +21,9 @@ const EVENT = "bm:offline-training";
 function changed() { if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT)); }
 export function offlineTrainingState() { return { snapshot, pending: records.filter((r) => r.scope === snapshot?.scope && r.pending).length, error: lastError }; }
 export async function finishOfflineLogout() {
-  if (!localStorage.getItem(LOGOUT_PENDING)) return;
+  let pending: string | null;
+  try { pending = localStorage.getItem(LOGOUT_PENDING); } catch { return; }
+  if (!pending) return;
   if (!navigator.onLine) throw new Error("El cierre de sesión se completará cuando vuelva internet.");
   const response = await fetch("/api/portal/logout", { method: "POST", signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error("No se pudo completar el cierre de sesión. Reintentá con conexión.");
@@ -30,6 +33,7 @@ export async function logoutOfflineTraining() {
   if (offlineTrainingState().pending && !window.confirm("Hay entrenamientos pendientes. Cerrar sesión borrará estos registros del dispositivo. ¿Continuar?")) return false;
   localStorage.setItem(LOGOUT_PENDING, "1");
   await clearOfflineTraining();
+  rememberAccessProfile("student");
   await finishOfflineLogout().catch(() => {});
   return true;
 }

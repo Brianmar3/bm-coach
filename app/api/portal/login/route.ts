@@ -22,13 +22,19 @@ export async function POST(request: Request) {
     if (!valid) {
       const previousAttempts = credential.lockedUntil && credential.lockedUntil <= new Date() ? 0 : credential.failedLoginAttempts;
       const attempts = previousAttempts + 1;
-      await prisma.studentPortalCredential.update({ where: { studentId: credential.studentId }, data: { failedLoginAttempts: attempts, lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60000) : null } });
+      await prisma.studentPortalCredential.updateMany({ where: { studentId: credential.studentId, passwordHash: credential.passwordHash, active: true }, data: { failedLoginAttempts: attempts, lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60000) : null } });
       return Response.json({ error: attempts >= 5 ? "Demasiados intentos. Probá nuevamente en 15 minutos." : "Usuario o contraseña incorrectos." }, { status: attempts >= 5 ? 429 : 401 });
     }
 
-    await prisma.studentPortalCredential.update({ where: { studentId: credential.studentId }, data: { failedLoginAttempts: 0, lockedUntil: null } });
     await prisma.studentPortalSession.deleteMany({ where: { expiresAt: { lte: new Date() } } });
-    const session = await createPortalSession(credential.studentId);
+    const session = await prisma.$transaction(async (tx) => {
+      const result = await tx.studentPortalCredential.updateMany({
+        where: { studentId: credential.studentId, passwordHash: credential.passwordHash, active: true },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+      return result.count === 1 ? createPortalSession(credential.studentId, new Date(), tx) : null;
+    });
+    if (!session) return Response.json({ error: "Usuario o contraseña incorrectos." }, { status: 401 });
     const cookieStore = await cookies();
     cookieStore.set(PORTAL_COOKIE, session.token, portalCookieOptions(session.expiresAt));
     cookieStore.set(LAST_PORTAL_COOKIE, "student", portalExperienceCookieOptions());
