@@ -8,6 +8,7 @@ import * as auth from "../lib/admin-auth.ts";
 import * as entry from "../lib/master-access.ts";
 import * as revocation from "../lib/trainer-session-revocation.ts";
 import * as trainerAccess from "../lib/trainer-session-access.ts";
+import * as studentNotification from "../lib/student-notification-destination.ts";
 
 const require = createRequire(import.meta.url);
 const { NextRequest, NextResponse } = require("next/server");
@@ -16,7 +17,7 @@ process.env.BM_COACH_ADMIN_TOKEN = "master-regression-only-not-a-real-secret-123
 function load(file, mocks) {
   const record = { exports: {} };
   const code = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  runInNewContext(code, { module: record, exports: record.exports, require: name => name in mocks ? mocks[name] : require(name), process: { env: { NODE_ENV: "production" } }, Date, URL, Response, Request, console, Buffer });
+  runInNewContext(code, { module: record, exports: record.exports, require: name => name in mocks ? mocks[name] : require(name), process: { env: { NODE_ENV: "production" } }, Date, URL, Response, Request, Headers, console, Buffer });
   return record.exports;
 }
 
@@ -32,6 +33,7 @@ function environment({ role = "PLATFORM_OWNER", status = "ACTIVE", revoked = fal
     "next/server": { NextResponse }, "@/lib/admin-auth": auth, "@/lib/master-access": entry,
     "@/lib/trainer-session-revocation": revocation, "@/lib/trainer-session-access": trainerAccess,
     "@/lib/prisma": { prisma },
+    "@/lib/student-notification-destination": studentNotification,
     "@/lib/portal-experience": { LAST_PORTAL_COOKIE: "bm_coach_last_portal", STUDENT_SESSION_COOKIE: "bm_coach_student_session", portalExperienceCookieOptions: () => ({ path: "/" }) },
   };
   mocks["@/lib/platform-session-access"] = load("lib/platform-session-access.ts", { "@/lib/admin-auth": auth, "@/lib/trainer-session-revocation": revocation });

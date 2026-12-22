@@ -11,6 +11,18 @@ export function LoginCard({ title, onSubmit, busy, action, error, children, foot
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  return <LoginPanel title={title} footer={footer}>
+    <form noValidate onSubmit={onSubmit} className={styles.form}>
+      {children}
+      {error && <p role="alert" className={styles.alert}>{error}</p>}
+      <button type="submit" disabled={busy} aria-busy={busy} className={styles.submit}>
+        {busy ? "Ingresando…" : action}
+      </button>
+    </form>
+  </LoginPanel>;
+}
+
+export function LoginPanel({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   return <main className={styles.screen}>
     <section className={styles.card} aria-labelledby="access-title">
       <header className={styles.header}>
@@ -19,13 +31,7 @@ export function LoginCard({ title, onSubmit, busy, action, error, children, foot
         </div>
         <h1 id="access-title">{title}</h1>
       </header>
-      <form noValidate onSubmit={onSubmit} className={styles.form}>
-        {children}
-        {error && <p role="alert" className={styles.alert}>{error}</p>}
-        <button type="submit" disabled={busy} aria-busy={busy} className={styles.submit}>
-          {busy ? "Ingresando…" : action}
-        </button>
-      </form>
+      {children}
       {footer && <div className={styles.footer}>{footer}</div>}
     </section>
   </main>;

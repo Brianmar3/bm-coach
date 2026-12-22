@@ -148,7 +148,7 @@ export function OfflineClassesPage({ scopeKey }: { scopeKey?: string }) {
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-yellow-400 px-3 text-sm font-bold text-zinc-950">Reintentar conexión</button>
         {snapshot && <button type="button" onClick={() => {
-          void logoutOfflineTraining().then((closed) => { if (closed) window.location.assign("/portal/login"); }).catch(() => setLogoutError(true));
+          void logoutOfflineTraining().then((closed) => { if (closed) window.location.assign("/portal/login?mode=student"); }).catch(() => setLogoutError(true));
         }} className="min-h-11 px-2 text-sm">Cerrar sesión</button>}
       </div>
       {logoutError && <p role="alert" className="mt-2 text-sm">No se pudo completar el cierre de sesión. Reintentá.</p>}

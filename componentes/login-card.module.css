@@ -93,3 +93,11 @@
 }
 :global(html[data-theme="light"]) .card { box-shadow: 0 16px 48px #4b361317; }
 @media (prefers-reduced-motion: reduce) { .submit { transition: none; } }
+
+.profiles { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.profiles a { display: grid; gap: .25rem; padding: .95rem 1rem; border: 1px solid var(--border-soft); border-radius: .75rem; background: var(--input-bg); }
+.profiles a strong { color: var(--login-link); font-weight: 750; }
+.profiles a span, .help { color: var(--foreground-muted); font-size: .875rem; }
+.profiles a:hover { border-color: var(--login-ring); }
+.profiles a:focus-visible { outline: 2px solid var(--login-ring); outline-offset: 3px; }
+.help { margin-top: 1.25rem; line-height: 1.6; }

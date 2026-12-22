@@ -40,11 +40,8 @@ test("los tres accesos validan inline, conservan Enter nativo y bloquean doble e
   assert.match(trainerLogin, /<PasswordField/);
 });
 
-test("los accesos de alumno y entrenador se enlazan internamente sin competir con la acción principal", () => {
-  assert.match(portalLogin, /href="\/admin\/login\?next=%2F"/);
-  assert.match(portalLogin, />\s*Entrar al panel\s*</);
-  assert.match(trainerLogin, /href="\/portal\/login"/);
-  assert.match(trainerLogin, />\s*Entrar al portal\s*</);
+test("los accesos ofrecen cambiar de perfil sin competir con la acción principal", () => {
+  for (const source of [portalLogin, trainerLogin]) assert.match(source, /href=\{CHANGE_ACCESS_PROFILE\}[^>]*>Cambiar perfil</);
   assert.doesNotMatch(portalLogin, /target="_blank"/);
   assert.doesNotMatch(trainerLogin, /target="_blank"/);
   assert.match(portalLogin, /fetch\("\/api\/portal\/login"/);

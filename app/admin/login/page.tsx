@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PasswordField } from "@/componentes/password-field";
 import { safeInternalPath } from "@/lib/client-api";
+import { CHANGE_ACCESS_PROFILE, rememberAccessProfile } from "@/lib/access-profile";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function AdminLoginPage() {
         if (response.status === 401 || response.status === 403) setFieldError("La credencial ingresada no es correcta.");
         throw new Error("No pudimos iniciar sesión. Revisá la credencial e intentá nuevamente.");
       }
+      rememberAccessProfile("admin");
       setPassword("");
       const next = result.next === "/trainer/onboarding" ? result.next : safeInternalPath(new URLSearchParams(window.location.search).get("next"), "/dashboard");
       router.replace(next);
@@ -44,7 +46,7 @@ export default function AdminLoginPage() {
   }
 
   return <LoginCard title="Acceso entrenador" onSubmit={submit} busy={loading} action="Ingresar" error={error} footer={<>
-    <span>¿Sos alumno?</span> <Link href="/portal/login">Entrar al portal</Link>
+    <Link href={CHANGE_ACCESS_PROFILE} prefetch={false}>Cambiar perfil</Link>
   </>}>
     <label htmlFor="trainer-email">Email
       <input id="trainer-email" type="email" required autoComplete="username" value={email} onChange={(event) => { setEmail(event.target.value); setFieldError(""); }} />
