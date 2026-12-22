@@ -2,11 +2,12 @@ import { PlatformWordmark } from "./platform-wordmark";
 import type { FormEventHandler, ReactNode } from "react";
 import styles from "./login-card.module.css";
 
-export function LoginCard({ title, onSubmit, busy, action, error, children, footer }: {
+export function LoginCard({ title, onSubmit, busy, action, busyLabel = "Ingresando…", error, children, footer }: {
   title: string;
   onSubmit: FormEventHandler<HTMLFormElement>;
   busy: boolean;
   action: string;
+  busyLabel?: string;
   error?: string;
   children: ReactNode;
   footer?: ReactNode;
@@ -16,7 +17,7 @@ export function LoginCard({ title, onSubmit, busy, action, error, children, foot
       {children}
       {error && <p role="alert" className={styles.alert}>{error}</p>}
       <button type="submit" disabled={busy} aria-busy={busy} className={styles.submit}>
-        {busy ? "Ingresando…" : action}
+        {busy ? busyLabel : action}
       </button>
     </form>
   </LoginPanel>;

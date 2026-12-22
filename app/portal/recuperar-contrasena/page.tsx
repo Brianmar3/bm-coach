@@ -1,9 +1,10 @@
-import Link from "next/link";
-import { LoginPanel } from "@/componentes/login-card";
-import styles from "@/componentes/login-card.module.css";
+import type { Metadata } from "next";
+import { PasswordRecoveryForm } from "@/componentes/student-password-recovery-form";
+import { recoveryMailConfig } from "@/lib/student-recovery-mail";
 
-export default function PortalPasswordHelpPage() {
-  return <LoginPanel title="Recuperar contraseña" footer={<Link href="/portal/login?mode=student">Volver al acceso alumno</Link>}>
-    <p className={styles.help}>La recuperación por correo todavía no está disponible. Contactá a tu entrenador para restablecer el acceso.</p>
-  </LoginPanel>;
+export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+export default function PortalPasswordRecoveryPage() {
+  return <PasswordRecoveryForm enabled={Boolean(recoveryMailConfig())} />;
 }

@@ -20,7 +20,7 @@ function fixture(serviceType='CLASSES') {
       findUnique:async({where})=>students.find(s=>s.id===where.id),
       update:async({where,data})=>{const record=students.find(s=>s.id===where.id);Object.assign(record,data);return record;},
     },
-    studentPortalCredential:{findUnique:async({where})=>credentials.find(c=>c.username===where.username)||null,update:async({where,data})=>Object.assign(credentials.find(c=>c.studentId===where.studentId),data)},
+    studentPortalCredential:{findUnique:async({where})=>credentials.find(c=>c.username===where.username)||null,update:async({where,data})=>Object.assign(credentials.find(c=>c.studentId===where.studentId),data),updateMany:async({where,data})=>{const row=credentials.find(c=>Object.entries(where).every(([key,value])=>c[key]===value));if(row)Object.assign(row,data);return {count:row?1:0};}},
     studentPortalSession:{create:async({data})=>sessions.push(data),deleteMany:async()=>{},findUnique:async({where})=>{const session=sessions.find(s=>s.tokenHash===where.tokenHash);return session?{...session,credential:credentials.find(c=>c.studentId===session.studentId)}:null;}},
   };
   const dependencies={

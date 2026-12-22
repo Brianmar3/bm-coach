@@ -62,10 +62,10 @@ export function portalSessionExpiresAt(now = new Date()) {
   return authSessionExpiresAt(now);
 }
 
-export async function createPortalSession(studentId: string, now = new Date()) {
+export async function createPortalSession(studentId: string, now = new Date(), store: Pick<typeof prisma, "studentPortalSession"> = prisma) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = portalSessionExpiresAt(now);
-  await prisma.studentPortalSession.create({ data: { studentId, tokenHash: sessionTokenHash(token), expiresAt } });
+  await store.studentPortalSession.create({ data: { studentId, tokenHash: sessionTokenHash(token), expiresAt } });
   return { token, expiresAt };
 }
 
