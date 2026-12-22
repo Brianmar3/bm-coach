@@ -1,7 +1,8 @@
-/** Current public origin. Native/PWA origin changes require a coordinated release. */
-export const CURRENT_PUBLIC_ORIGIN = "https://bm-training-app.vercel.app";
+export const CURRENT_PUBLIC_ORIGIN = "https://app.arezges.com";
+export const LEGACY_PUBLIC_ORIGIN = "https://bm-training-app.vercel.app";
 
-/** Call sites pass their request/configured base, preserving existing local and preview links. */
+/** Shared links from either production host use the official origin. Local and preview links stay local. */
 export function platformPublicUrl(pathname: string, base: string | URL = CURRENT_PUBLIC_ORIGIN) {
-  return new URL(pathname, base).toString();
+  const origin = new URL(base).origin;
+  return new URL(pathname, origin === LEGACY_PUBLIC_ORIGIN ? CURRENT_PUBLIC_ORIGIN : origin).href;
 }

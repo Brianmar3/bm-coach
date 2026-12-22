@@ -11,7 +11,7 @@
     "useLegacyBridge": false
   },
   "server": {
-    "url": "https://bm-training-app.vercel.app",
+    "url": "https://app.arezges.com",
     "appStartPath": "/portal/login",
     "cleartext": false
   },

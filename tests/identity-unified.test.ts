@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { AREZGES, platformDisplayName } from "../lib/platform-brand.ts";
 import { BM_DEFAULT_ACCENT, resolveWorkspaceBranding, allowedLogoModes } from "../lib/workspace-branding.ts";
-import { platformPublicUrl, CURRENT_PUBLIC_ORIGIN } from "../lib/platform-public-url.ts";
+import { platformPublicUrl, CURRENT_PUBLIC_ORIGIN, LEGACY_PUBLIC_ORIGIN } from "../lib/platform-public-url.ts";
 import { studentInvitationWhatsappText } from "../lib/student-invitation-whatsapp.ts";
 
 test("server and client-shaped settings resolve known defaults before invitations and headers", () => {
@@ -39,11 +39,15 @@ test("reset uses champagne, while restoring official logo preserves private uplo
   assert.deepEqual(allowedLogoModes("PRO"), ["DEFAULT", "WHITE", "ACCENT"]);
   assert.deepEqual(allowedLogoModes("PREMIUM"), ["DEFAULT", "WHITE", "ACCENT", "CUSTOM"]);
 });
-test("public URL builder preserves current, preview and local invitation and reset links", () => {
+test("new links from both production hosts use ArezGES and local/preview links stay scoped", () => {
+  assert.equal(CURRENT_PUBLIC_ORIGIN, "https://app.arezges.com");
   const token = "f".repeat(43);
-  for (const route of [`/join/student/${token}`, `/trainer/invite/${token}`, `/trainer/reset-password/${token}`, "/master"]) {
-    assert.equal(platformPublicUrl(route), `${CURRENT_PUBLIC_ORIGIN}${route}`);
-    for (const base of ["http://127.0.0.1:43690/a", "https://preview.example.test/a", "https://bm-training-app.vercel.app/a"]) assert.equal(platformPublicUrl(route, base), new URL(route, base).href);
+  for (const route of [`/join/student/${token}`, `/trainer/invite/${token}`, `/trainer/reset-password/${token}`, "/master", "/portal/login"]) {
+    for (const origin of [CURRENT_PUBLIC_ORIGIN, LEGACY_PUBLIC_ORIGIN]) {
+      assert.equal(platformPublicUrl(route, origin + "/api"), CURRENT_PUBLIC_ORIGIN + route);
+    }
+    assert.equal(platformPublicUrl(route), CURRENT_PUBLIC_ORIGIN + route);
+    for (const base of ["http://127.0.0.1:43690/a", "https://preview.example.test/a"]) assert.equal(platformPublicUrl(route, base), new URL(route, base).href);
   }
 });
 test("authenticated headers share symbol and complete wrapping tagline; access keeps official wordmark", () => {

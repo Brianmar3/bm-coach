@@ -34,6 +34,9 @@ before(async () => {
   for (const [endpoint, type] of [["/api/admin/auth/login", "trainer"], ["/api/platform/auth/login", "owner"]]) {
     const response = await request(endpoint, "", { method: "POST", headers: { origin: base, "content-type": "application/json" }, body: JSON.stringify({ email: "master-fixture@bm.test", password: "MasterFixture123!" }) });
     assert.equal(response.status, 200);
+    for (const cookie of response.headers.getSetCookie()) {
+      assert.doesNotMatch(cookie, /;\s*domain=/i);
+    }
     if (type === "trainer") trainerCookie = cookieHeader(response); else ownerCookie = cookieHeader(response);
   }
 });
@@ -92,4 +95,23 @@ test("Alumno mantiene su manifest y Master sigue protegido sin sesiones", async 
   const platform = await request("/platform/settings"); assert.equal(platform.status, 307);
   assert.equal(new URL(platform.headers.get("location"), base).pathname, "/master");
   assert.equal((await request("/api/platform/trainers")).status, 401);
+});
+
+test("los accesos anuncian la imagen pública de ArezGES sin cambiar sus manifests", async () => {
+  for (const route of ["/admin/login", "/portal/login", "/master"]) {
+    const response = await request(route);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /property="og:image" content="https:\/\/app\.arezges\.com\/icons\/arezges-512\.png"/);
+  }
+});
+
+test("una operación desde otro origen no obtiene acceso por ser un dominio de ArezGES", async () => {
+  for (const origin of ["https://app.arezges.com", "https://bm-training-app.vercel.app"]) {
+    const response = await request("/api/portal/login", "", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(response.status, 403);
+  }
 });

@@ -41,6 +41,8 @@ test("envíos desactivados por defecto, local y preview; valida configuración",
   assert.equal(masterEmailConfig({ ...env, VERCEL_ENV: undefined }), null);
   assert.equal(masterEmailConfig({ ...env, MASTER_EMAIL_ENABLED: "false" }), null);
   assert.equal(masterEmailConfig(env)?.masterUrl, "https://bm.test/master");
+  assert.equal(masterEmailConfig({ ...env, MASTER_APP_URL: "https://bm-training-app.vercel.app" })?.masterUrl, "https://app.arezges.com/master");
+  assert.equal(masterEmailConfig({ ...env, MASTER_APP_URL: "https://app.arezges.com" })?.masterUrl, "https://app.arezges.com/master");
   assert.throws(() => masterEmailConfig({ ...env, RESEND_API_KEY: "" }));
   assert.throws(() => masterEmailConfig({ ...env, MASTER_APP_URL: "http://bm.test" }));
   assert.throws(() => masterEmailConfig({ ...env, MASTER_EMAIL_FROM: "evil\r\nbcc: a@b.test" }));

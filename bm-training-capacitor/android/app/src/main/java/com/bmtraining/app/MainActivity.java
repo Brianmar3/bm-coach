@@ -19,7 +19,15 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
-    private static final String INTERNAL_HOST = "bm-training-app.vercel.app";
+    private static final String PRIMARY_HOST = "app.arezges.com";
+    private static final String LEGACY_HOST = "bm-training-app.vercel.app";
+
+    private static boolean isPlatformOrigin(Uri uri) {
+        return "https".equalsIgnoreCase(uri.getScheme())
+            && (uri.getPort() == -1 || uri.getPort() == 443)
+            && uri.getUserInfo() == null
+            && (PRIMARY_HOST.equalsIgnoreCase(uri.getHost()) || LEGACY_HOST.equalsIgnoreCase(uri.getHost()));
+    }
     private static volatile boolean visible;
     private volatile boolean firstPageVisible = false;
     private long splashDeadline;
@@ -40,7 +48,7 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPageCommitVisible(WebView view, String url) {
                 // An initial about:blank/assets commit is not the remote app's first frame.
-                if (url != null && INTERNAL_HOST.equals(Uri.parse(url).getHost())) {
+                if (url != null && isPlatformOrigin(Uri.parse(url))) {
                     firstPageVisible = true;
                 }
             }
@@ -111,7 +119,7 @@ public class MainActivity extends BridgeActivity {
         String mimeType
     ) {
         Uri uri = Uri.parse(url);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || !INTERNAL_HOST.equalsIgnoreCase(uri.getHost())) {
+        if (!isPlatformOrigin(uri)) {
             Toast.makeText(this, "La descarga no es compatible dentro de ArezGES.", Toast.LENGTH_LONG).show();
             return;
         }

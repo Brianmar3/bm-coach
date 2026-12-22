@@ -36,7 +36,7 @@ test("PWA identities and Android update identifiers remain stable", () => {
   const config = JSON.parse(read("bm-training-capacitor/capacitor.config.json"));
   assert.equal(config.appId, "com.bmtraining.app");
   assert.equal(config.appName, AREZGES.name);
-  assert.equal(config.server.url, "https://bm-training-app.vercel.app");
+  assert.equal(config.server.url, "https://app.arezges.com");
   const gradle = read("bm-training-capacitor/android/app/build.gradle");
   assert.match(gradle, /applicationId "com.bmtraining.app"/);
   assert.match(gradle, /bm-training-upload\.keystore/);
