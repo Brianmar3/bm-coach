@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 const kit = "public/brand/arezges";
 const symbol = await fs.readFile(`${kit}/ArezGES-simbolo-transparente.svg`);
+await fs.writeFile("lib/startup-art.ts", `// Generated from the official SVG by scripts/build-arezges-assets.mjs.\nexport const AREZGES_STARTUP_SYMBOL = ${JSON.stringify("data:image/svg+xml," + encodeURIComponent(symbol.toString()))};\n`);
 const darkLogo = await fs.readFile(`${kit}/ArezGES-logo-oscuro.svg`);
 async function png(file, width, height = width, background) {
   await fs.mkdir(path.dirname(file), { recursive: true });

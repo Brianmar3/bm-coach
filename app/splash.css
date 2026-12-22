@@ -1,18 +1,15 @@
 /* Original ArezGES monogram composited in SVG. */
-.bm-app-splash { position:fixed; inset:0; z-index:200; display:grid; place-items:center; overflow:hidden; background:#000; pointer-events:auto; }
+.bm-app-splash { position:fixed; inset:0; z-index:200; display:grid; place-items:center; overflow:hidden; background:#000; pointer-events:auto; animation:bm-splash-exit 1000ms linear both; }
 .bm-app-splash::before { content:""; position:absolute; width:min(100vw,65rem); aspect-ratio:1; background:radial-gradient(ellipse,#a779181a,transparent 65%); opacity:0; }
-.bm-app-splash-stage { position:relative; width:min(88vw,74dvh,42rem); transform:translateY(1.2dvh); }
+.bm-app-splash-stage { position:relative; width:min(88vw,74dvh,42rem); }
 .bm-splash-art { display:block; width:100%; height:auto; overflow:visible; }
 .bm-splash-symbol,.bm-splash-metal { opacity:0; }
-#bm-app-root { visibility:hidden; }
-html[data-bm-app-ready="true"] #bm-app-root { visibility:visible; }
-html[data-bm-splash-started="true"] .bm-app-splash { animation:bm-splash-exit 1000ms linear both; }
-html[data-bm-splash-started="true"] .bm-app-splash::before { animation:bm-splash-ambient 1000ms ease-out both; }
-html[data-bm-splash-started="true"] .bm-splash-symbol { animation:bm-splash-symbol 1000ms linear both; }
-html[data-bm-splash-started="true"] .bm-splash-metal { animation:bm-splash-metal 1000ms linear both; }
+.bm-app-splash::before { animation:bm-splash-ambient 1000ms ease-out both; }
+.bm-splash-symbol { animation:bm-splash-symbol 1000ms linear both; }
+.bm-splash-metal { animation:bm-splash-metal 1000ms linear both; }
 html[data-bm-splash-finished="true"] .bm-app-splash { display:none; }
 @keyframes bm-splash-symbol { 0% { opacity:0; clip-path:inset(0 100% 0 0); } 38%,100% { opacity:1; clip-path:inset(0 0 0 0); } }
 @keyframes bm-splash-metal { 0%,35% { opacity:0; transform:translateX(0); } 40% { opacity:1; } 75% { opacity:1; transform:translateX(2048px); } 80%,100% { opacity:0; transform:translateX(2048px); } }
 @keyframes bm-splash-ambient { 0% { opacity:0; } 35%,75% { opacity:1; } 100% { opacity:0; } }
 @keyframes bm-splash-exit { 0%,80% { opacity:1; } 100% { opacity:0; visibility:hidden; pointer-events:none; } }
-@media(prefers-reduced-motion:reduce) { html[data-bm-splash-started="true"] .bm-app-splash { display:none; } .bm-app-splash *,.bm-app-splash::before { animation:none!important; } }
+@media(prefers-reduced-motion:reduce) { .bm-app-splash { display:none; animation:none; } .bm-app-splash *,.bm-app-splash::before { animation:none!important; } }

@@ -1,0 +1,10 @@
+{
+  "shellBeforeHydration": true,
+  "headerStableAfterWhiteSettings": true,
+  "headerStableAfterAccentSettings": true,
+  "navigationAndResumeDoNotReplay": true,
+  "animationCount": 1,
+  "runtimeErrors": [],
+  "browserRecording": true,
+  "unauthenticatedRedirectPreserved": true
+}

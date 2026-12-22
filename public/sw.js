@@ -1,4 +1,4 @@
-self.__BM_TRAINING_SW_VERSION__ = "push-v10-offline-v5-arezges-v1";
+self.__BM_TRAINING_SW_VERSION__ = "push-v10-offline-v5-arezges-startup-v2";
 const OFFLINE_CACHE = "bm-public-offline-v1";
 const OFFLINE_SHELL = "/portal/offline";
 const IDENTITY_PUBLIC_ASSETS = ["/brand/arezges/ArezGES-logo-oscuro.svg", "/brand/arezges/ArezGES-logo-claro.svg", "/brand/arezges/ArezGES-simbolo-transparente.svg", "/avatars/bm-shield-v3.webp"];

@@ -49,7 +49,7 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataciÃ
   assert.match(bootReady, /useLayoutEffect/);
   assert.match(bootReady, /dataset\.bmAppReady = "true"/);
   assert.match(splashCss, /html\[data-bm-splash-finished="true"\] \.bm-app-splash/);
-  assert.match(splashCss, /html\[data-bm-app-ready="true"\] #bm-app-root/);
+  assert.doesNotMatch(splashCss, /#bm-app-root\s*\{\s*visibility:hidden/);
   assert.match(splash, /animationend/);
   assert.doesNotMatch(bootReady, /setTimeout|requestAnimationFrame/);
   assert.match(portalShell, /key=\{pathname\}/);
@@ -62,7 +62,7 @@ test("el puente de arranque existe en el HTML inicial y se retira por hidrataciÃ
 
 test("el splash conserva el arte original y termina sin bloquear la aplicaciÃ³n", () => {
   assert.match(splash, /viewBox="0 0 1024 1024"/);
-  assert.match(splash, /href=\{AREZGES.monogram\}/);
+  assert.match(splash, /href=\{AREZGES_STARTUP_SYMBOL\}/);
   assert.doesNotMatch(splash, /<video|<text/);
   assert.match(splashCss, /background:#000/);
   assert.match(splashCss, /bm-splash-exit 1000ms/);

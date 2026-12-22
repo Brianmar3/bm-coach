@@ -151,7 +151,7 @@ test("las cabeceras comparten el logo horizontal y mantienen las marcas propias"
   const logo = read("componentes/workspace-brand-logo.tsx");
   assert.match(identity, /<PlatformWordmark/);
   assert.match(read("componentes/platform-wordmark.tsx"), /src=\{AREZGES.horizontal\}/);
-  assert.match(identity, /name === AREZGES.name && branding.logoMode === "DEFAULT"/);
+  assert.match(identity, /name === AREZGES.name && branding.logoMode !== "CUSTOM"/);
   assert.match(read("componentes/admin-topbar.tsx"), /<AppBrandIdentity/);
   assert.match(read("componentes/portal-visuals.tsx"), /<AppBrandIdentity/);
   assert.ok(logo.indexOf('branding.logoMode === "CUSTOM"') < logo.indexOf("src={AREZGES.monogram}"));

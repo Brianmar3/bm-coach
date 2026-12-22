@@ -6,10 +6,10 @@ import styles from "./app-brand-identity.module.css";
 
 // Shared identity only: each shell retains its own navigation and system insets.
 export function AppBrandIdentity({ branding, cachedLogo }: { branding: WorkspaceBranding; cachedLogo?: string }) {
-  const name = branding.displayName === branding.platformFallbackName ? platformDisplayName(branding.displayName) : branding.displayName;
-  if (name === AREZGES.name && branding.logoMode === "DEFAULT") {
+  const name = platformDisplayName(branding.displayName);
+  if (name === AREZGES.name && branding.logoMode !== "CUSTOM") {
     return <span className={styles.wordmark}>
-      <PlatformWordmark />
+      <PlatformWordmark header />
     </span>;
   }
   return <span className={styles.identity}>

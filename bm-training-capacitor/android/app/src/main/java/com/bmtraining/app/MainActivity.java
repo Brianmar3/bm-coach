@@ -39,7 +39,10 @@ public class MainActivity extends BridgeActivity {
         bridgeBuilder.addWebViewListener(new WebViewListener() {
             @Override
             public void onPageCommitVisible(WebView view, String url) {
-                firstPageVisible = true;
+                // An initial about:blank/assets commit is not the remote app's first frame.
+                if (url != null && INTERNAL_HOST.equals(Uri.parse(url).getHost())) {
+                    firstPageVisible = true;
+                }
             }
 
             @Override

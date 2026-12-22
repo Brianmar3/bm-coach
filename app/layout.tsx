@@ -1,4 +1,5 @@
 import { AREZGES } from "@/lib/platform-brand";
+import { STARTUP_BOOTSTRAP } from "@/lib/startup-bootstrap";
 import type { Metadata } from "next";
 import { AppFrame } from "@/componentes/app-frame";
 import { BmTrainingSplash } from "@/componentes/bm-training-splash";
@@ -38,7 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="h-full" data-theme="dark" data-appearance="dark" suppressHydrationWarning>
-      <head><link rel="preload" as="image" href={AREZGES.monogram} /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: STARTUP_BOOTSTRAP }} /><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("bm-appearance-v1");p=p==="light"||p==="system"?p:"dark";var d=p==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d}catch(e){document.documentElement.dataset.theme="dark"}` }} /></head>
       <body className="min-h-full">
         <AppearanceRuntime />
         <MotionRuntime />
