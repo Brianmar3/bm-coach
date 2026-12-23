@@ -35,3 +35,13 @@
 .dashboard .studentRow{border-color:var(--dash-line)}
 .chart[data-empty="true"]{height:auto;min-height:3rem;align-items:center}.emptyChart{font-size:.8rem;line-height:1.5;color:var(--foreground-muted)}
 @media(max-width:479px){.eyebrow{display:none}}
+/* Welcome: keep weather in a compact right-hand column at every width. */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(4.5rem,20vw,6rem);gap:.75rem;padding:.85rem 1rem;align-items:center}
+.heroCopy{text-align:left}.hero h1{overflow-wrap:anywhere}
+.weather{flex-direction:column;justify-content:center;gap:.15rem;max-width:none;min-width:0;text-align:center}
+.weather>span{flex-direction:column;align-items:center;gap:.1rem;max-width:100%}
+.weatherIcon{width:2.25rem;height:2.25rem}.weather strong{font-size:1.5rem}
+.weather span>span{font-size:.65rem;overflow-wrap:anywhere}
+.weatherLoading,.weatherUnavailable{max-width:none;text-align:center;overflow-wrap:anywhere}
+.date{align-items:flex-start}.date svg{margin-top:.15rem}.date time{min-width:0}
+@media(max-width:479px){.hero{gap:.65rem;padding:.85rem .9rem}.hero h1{font-size:1.35rem}.date{margin-top:.5rem;font-size:.76rem}.weatherIcon{width:2rem;height:2rem}.weather strong{font-size:1.35rem}}
