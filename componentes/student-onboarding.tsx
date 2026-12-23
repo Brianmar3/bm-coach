@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType, type CSSProperties } from "react";
 import {
-  BmBackIcon, BmBarbellIcon, BmCalendarIcon, BmCheckIcon, BmEditIcon, BmFlameIcon,
+  BmBarbellIcon, BmCalendarIcon, BmCheckIcon, BmEditIcon, BmFlameIcon,
   BmHealthIcon, BmInfoIcon, BmMoreIcon, BmProfileIcon,
   BmHeightIcon, BmLevelIcon,
   BmProgressIcon, BmRankingIcon, BmWeightIcon, type BmIconProps,
@@ -12,6 +12,8 @@ import { EXPERIENCE_LEVELS, ONBOARDING_GOALS, TRAINING_EXPERIENCE, onboardingVal
 import { SELF_SERVICE_GOALS, selfServicePreferences, selfServicePreferencesError } from "@/lib/self-service";
 import { SelfServicePreferencesFields } from "@/componentes/self-service-preferences";
 import { DEFAULT_WORKSPACE_BRANDING, workspaceOnboardingVariables, type WorkspaceBranding } from "@/lib/workspace-branding";
+
+import { StudentGuideField as Field, StudentGuideProgress } from "@/componentes/student-guide";
 
 const goalIcons: Record<(typeof ONBOARDING_GOALS)[number], ComponentType<BmIconProps>> = {
   "Ganar masa muscular": BmBarbellIcon,
@@ -70,7 +72,7 @@ export function StudentOnboarding({ initial, selfService = false, branding = DEF
       <div className="onboarding-orbit" aria-label="Perfil, salud y progreso"><span /><span /><span /><div><OnboardingTargetIcon /></div><i className="onboarding-orbit-icon onboarding-orbit-icon-profile"><BmProfileIcon size={22} /></i><i className="onboarding-orbit-icon onboarding-orbit-icon-health"><BmHealthIcon size={22} /></i><i className="onboarding-orbit-icon onboarding-orbit-icon-progress"><BmProgressIcon size={22} /></i></div>
       <div className="w-full"><button type="button" onClick={() => setStep(1)} className="onboarding-primary">Empezar <span>→</span></button><small className="mt-3 block">Un mejor entrenamiento<br />comienza conociéndote.</small></div>
     </section> : <section className={step === 4 ? "onboarding-confirm onboarding-enter" : "onboarding-form onboarding-enter"}>
-      {step < 4 && <><header><button type="button" className="onboarding-back" onClick={() => setStep((step - 1) as 0 | 1 | 2)} aria-label="Volver"><BmBackIcon size={24} /></button><span>{step} de 4</span><i aria-hidden="true" /></header><div className="onboarding-progress" aria-label={`Paso ${step} de 4`}>{[1, 2, 3, 4].map((item) => <i key={item} className={item <= step ? "active" : ""} />)}</div></>}
+      {step < 4 && <StudentGuideProgress step={step} total={4} onBack={() => setStep((step - 1) as 0 | 1 | 2)} />}
       {step === 1 && <div className="onboarding-content"><h1>Datos físicos</h1><p>Contanos un poco sobre vos.</p><div className="onboarding-fields">
         <Field id="onboarding-birth-date" Icon={BmCalendarIcon} label="Fecha de nacimiento" error={physicalFieldError === "birthDate" ? error : ""}><input id="onboarding-birth-date" type="date" value={form.birthDate} aria-invalid={physicalFieldError === "birthDate"} aria-describedby={physicalFieldError === "birthDate" ? "onboarding-birth-date-error" : undefined} onChange={(event) => { setForm({ ...form, birthDate: event.target.value }); if (physicalFieldError === "birthDate") setError(""); }} /></Field>
         <Field id="onboarding-height" Icon={BmHeightIcon} label="Altura (opcional)" error={physicalFieldError === "height" ? error : ""}><input id="onboarding-height" type="number" inputMode="numeric" min="80" max="250" placeholder="Ej. 178" value={form.height ?? ""} aria-invalid={physicalFieldError === "height"} aria-describedby={physicalFieldError === "height" ? "onboarding-height-error" : undefined} onChange={(event) => { setForm({ ...form, height: event.target.value === "" ? null : Number(event.target.value) }); if (physicalFieldError === "height") setError(""); }} /><b>cm</b></Field>
@@ -92,5 +94,4 @@ export function StudentOnboarding({ initial, selfService = false, branding = DEF
   </div></main>;
 }
 
-function Field({ id, Icon, label, error, children }: { id: string; Icon: ComponentType<BmIconProps>; label: string; error?: string; children: React.ReactNode }) { return <label htmlFor={id} className={error ? "onboarding-field-error" : undefined}><span><Icon size={18} />{label}</span><div>{children}</div>{error && <small id={`${id}-error`} role="alert">{error}</small>}</label>; }
 function Summary({ Icon, label, value }: { Icon: ComponentType<BmIconProps>; label: string; value: string }) { return <div><Icon size={18} /><span>{label}</span><strong>{value}</strong></div>; }

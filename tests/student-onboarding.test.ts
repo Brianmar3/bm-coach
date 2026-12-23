@@ -17,7 +17,7 @@ test("alumno incompleto entra al onboarding y uno completo entra al portal", () 
   assert.equal(onboardingIsComplete({ ...base, onboardingCompleted: true } as Student), true);
   assert.match(layout, /redirect\("\/portal\/onboarding"\)/);
 });
-test("el flujo tiene bienvenida y progreso de cuatro pasos", () => { assert.match(page, /Completá tu/); assert.match(page, /\[1, 2, 3, 4\]/); assert.match(page, /\{step\} de 4/); });
+test("el flujo tiene bienvenida y progreso de cuatro pasos", () => { assert.match(page, /Completá tu/); assert.match(page, /\[1, 2, 3, 4\]/); assert.match(page, /StudentGuideProgress step=\{step\} total=\{4\}/); });
 test("no vuelve a pedir datos administrativos existentes", () => { assert.doesNotMatch(page, /Nombre|Teléfono|Plan|Días disponibles|Lugar de entrenamiento/); });
 test("peso y altura son opcionales; si se informan, se validan", () => {
   assert.equal(onboardingValidation(base, 1), "");
@@ -52,6 +52,6 @@ test("completar persiste la marca y evita mostrarlo nuevamente", () => { assert.
 test("el entrenador recibe el Perfil inicial desde la misma ficha", () => { assert.match(detail, /Perfil inicial/); assert.match(detail, /initialProfile/); });
 test("la edición posterior actualiza los mismos campos", () => { assert.match(profile, /experienceLevel/); assert.match(profile, /trainingExperience/); assert.match(profile, /trainingCurrently/); assert.match(profile, /onChange\(event\.target\.value === "" \? null/); assert.match(profile, /limitations/); });
 test("la primera pantalla conserva la ilustración sin logos ni bloque de marca", () => { assert.match(page, /onboarding-orbit/); assert.match(page, /BmProfileIcon/); assert.doesNotMatch(page, /WorkspaceBrandLogo|onboarding-brand|Gestión, entrenamiento/); });
-test("los pasos enfocan el formulario y muestran errores junto al campo", () => { assert.match(page, /grid-template-columns:2\.5rem 1fr 2\.5rem|aria-hidden="true"/); assert.match(page, /onboarding-field-error/); assert.match(page, /aria-invalid/); assert.match(page, /aria-describedby/); });
+test("los pasos enfocan el formulario y muestran errores junto al campo", () => { assert.match(readFileSync("componentes/student-guide.tsx", "utf8"), /aria-hidden="true"/); assert.match(readFileSync("componentes/student-guide.tsx", "utf8"), /onboarding-field-error/); assert.match(page, /aria-invalid/); assert.match(page, /aria-describedby/); });
 test("los estilos reales incluyen mobile, safe-area y reduced motion", () => { assert.match(styles, /100svh/); assert.match(styles, /safe-area-inset/); assert.match(styles, /prefers-reduced-motion/); assert.match(styles, /onboarding-summary/); });
 test("los datos existentes se normalizan sin crear un perfil paralelo", () => { assert.deepEqual(onboardingData(base as Student), base); assert.match(api, /studentRecord\.update/); });

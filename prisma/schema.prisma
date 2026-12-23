@@ -167,9 +167,28 @@ model StudentInvitation {
   createdAt       DateTime                @default(now())
   workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   inviter         User                    @relation("StudentInvitationInviter", fields: [inviterId], references: [id], onDelete: Restrict)
+  emailChallenges StudentSignupEmailChallenge[]
 
   @@index([workspaceId, status, expiresAt])
   @@map("student_invitations")
+}
+
+model StudentSignupEmailChallenge {
+  id           String @id
+  invitationId String
+  email        String
+  codeHash     String
+  generation   String
+  attempts     Int @default(0)
+  lastSentAt   DateTime
+  sentAt       DateTime?
+  expiresAt    DateTime
+  verifiedAt   DateTime?
+  consumedAt   DateTime?
+  invitation   StudentInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("student_signup_email_challenges")
 }
 
 model MasterEmailDigest {

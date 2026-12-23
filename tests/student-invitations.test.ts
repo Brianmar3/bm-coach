@@ -53,7 +53,7 @@ test("el alta usa el servicio guardado en el token y el alumno no puede cambiarl
   assert.match(consume, /serviceType: studentInput\.serviceType/);
   assert.equal(parseStudentInvitationRegistration({ ...validInput, serviceType: "MIXED" }).input, null);
   assert.doesNotMatch(read("componentes/student-invitation-form.tsx"), /name="serviceType"/);
-  assert.match(read("componentes/student-invitation-form.tsx"), /Nombre de usuario<input name="username"/);
+  assert.match(read("componentes/student-invitation-form.tsx"), /label="Nombre de usuario"/);
   assert.equal(invitationServiceType(null), "PERSONALIZED"); // Sólo enlaces anteriores a esta migración.
   assert.match(read("prisma/migrations/20260924180000_student_invitation_service_type/migration.sql"), /ADD COLUMN "serviceType" "StudentServiceType";/);
   assert.match(consume, /plan: "", planId: "", monthlyFee: 0/);
@@ -131,10 +131,10 @@ test("la invitación usa acceso explícito de alumno sin heredar la sesión trai
   assert.doesNotMatch(loginPage.slice(loginPage.indexOf("if (explicitStudentLogin)"), loginPage.indexOf("const experience = choosePortalExperience")), /redirect\("\/dashboard"\)/);
 });
 test("la invitación aplica branding del workspace en un contenedor público móvil", () => {
-  assert.match(publicForm, /workspace-brand min-h-\[100dvh\] overflow-x-hidden/);
+  assert.match(publicForm, /workspace-brand onboarding-shell signup-guide/);
   assert.match(publicForm, /<WorkspaceBrandLogo/);
-  assert.match(publicForm, /Powered by ArezGES/);
-  assert.match(publicForm, /workspaceBrandingVariables\(branding\.accentColor\)/);
+  assert.match(publicForm, /branding.displayName/);
+  assert.match(publicForm, /workspaceOnboardingVariables\(branding\.accentColor\)/);
 });
 test("username global duplicado se rechaza antes de crear el alumno", () => {
   assert.match(consume, /studentPortalCredential\.findUnique\(\{ where: \{ username: input\.username \}/);

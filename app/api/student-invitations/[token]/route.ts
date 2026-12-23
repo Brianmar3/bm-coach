@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { consumeSignupEmail, signupCookieName, signupCookieOptions, SignupEmailError } from "@/lib/student-signup-email";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, validRequestOrigin } from "@/lib/portal-auth";
@@ -29,6 +31,8 @@ export async function POST(request: Request, context: RouteContext<"/api/student
   const unavailable = invitationUnavailableMessage(initial);
   if (unavailable) return Response.json({ error: unavailable }, { status: 410 });
   try {
+    const store = await cookies();
+    const signupSecret = store.get(signupCookieName(token))?.value;
     const passwordHash = await hashPassword(input.password);
     await prisma.$transaction(async (tx) => {
       // Serializes invitation and capacity checks for this professional workspace.
@@ -37,6 +41,7 @@ export async function POST(request: Request, context: RouteContext<"/api/student
       const error = invitationUnavailableMessage(invitation);
       if (error) throw new RegistrationConflict(error);
       if (!await studentInvitationWorkspaceAccess(invitation!.workspaceId, invitation!.inviterId, tx)) throw new RegistrationConflict("Este espacio no está disponible para nuevas altas.");
+      await consumeSignupEmail(tx, invitation!.id, signupSecret, input.email);
       await assertTrainerCanAddStudent(invitation!.workspaceId, tx);
       if (await tx.studentPortalCredential.findUnique({ where: { username: input.username }, select: { studentId: true } })) throw new RegistrationConflict("Ese usuario ya existe. Elegí otro.");
       const phoneNormalized = normalizePhone(input.phone);
@@ -46,14 +51,16 @@ export async function POST(request: Request, context: RouteContext<"/api/student
       const joinedAt = new Date().toISOString().slice(0, 10);
       const studentInput: ParsedStudentInput = { firstName: input.firstName, lastName: input.lastName, phone: input.phone, birthDate: input.birthDate, email: "", weight: 0, height: 0, goal: "", plan: "", planId: "", monthlyFee: 0, joinedAt, dueDate: "", status: "activo", serviceType: invitationServiceType(invitation!.serviceType), notes: "", studentType: "Adulto", responsibleName: "", responsiblePhone: "", responsibleRelation: "", scheduleId: "", scheduleIds: [], flexibleSchedule: "" };
       const studentId = randomUUID();
-      await tx.studentRecord.create({ data: { id: studentId, workspaceId: invitation!.workspaceId, phoneNormalized, serviceType: studentInput.serviceType, data: { ...studentJsonData(studentInput), onboardingCompleted: false }, portalCredential: { create: { username: input.username, pendingRecoveryEmail: input.email, passwordHash, active: true, mustChangePassword: false } } } });
+      await tx.studentRecord.create({ data: { id: studentId, workspaceId: invitation!.workspaceId, phoneNormalized, serviceType: studentInput.serviceType, data: { ...studentJsonData(studentInput), onboardingCompleted: false }, portalCredential: { create: { username: input.username, recoveryEmail: input.email, passwordHash, active: true, mustChangePassword: false } } } });
       await recordInitialStudentHistory(tx, studentId, studentInput);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15000 });
-    return Response.json({ message: "Tu cuenta fue creada. Verificá el correo desde Perfil → Seguridad para habilitar la recuperación.", loginUrl: "/portal/login?mode=student" }, { status: 201 });
+    store.set(signupCookieName(token), "", { ...signupCookieOptions(), maxAge: 0 });
+    return Response.json({ message: "Tu cuenta fue creada con el correo verificado.", loginUrl: "/portal/login?mode=student" }, { status: 201 });
   } catch (error) {
+    if (error instanceof SignupEmailError) return Response.json({ error: error.message, code: "EMAIL_VERIFICATION_REQUIRED" }, { status: error.status });
     if (error instanceof TrainerStudentLimitError) return Response.json({ error: "Este espacio alcanzó el máximo de alumnos permitido por su plan." }, { status: 409 });
     if (error instanceof RegistrationConflict) return Response.json({ error: error.message }, { status: 409 });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "El usuario o el teléfono ya están registrados." }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "No se puede crear una cuenta con esos datos. Revisá usuario, teléfono y correo o ingresá con tu cuenta existente." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Hubo otra alta simultánea. Intentá nuevamente." }, { status: 409 });
     console.error("No se pudo completar invitación de alumno", error instanceof Error ? error.name : "Error");
     return Response.json({ error: "No se pudo crear la cuenta. Intentá nuevamente." }, { status: 500 });

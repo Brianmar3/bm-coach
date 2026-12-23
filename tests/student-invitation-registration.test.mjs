@@ -8,7 +8,7 @@ import * as onboarding from '../lib/student-onboarding.ts';
 const require=createRequire(import.meta.url), ts=require('typescript');
 const registration={firstName:'Ana',lastName:'Paz',phone:'3415551234',email:'ana@example.test',username:'Ana.Paz',password:'Password123',confirmPassword:'Password123'};
 
-function fixture(serviceType='CLASSES') {
+function fixture(serviceType='CLASSES', proof=true) {
   const students=[],credentials=[],sessions=[],cookieValues=new Map();
   const invitation={id:'invite-a',workspaceId:'workspace-a',inviterId:'coach-a',serviceType,status:'PENDING',usedAt:null,expiresAt:new Date(Date.now()+86400000),workspace:{type:'PROFESSIONAL',status:'ACTIVE'},inviter:{status:'ACTIVE'}};
   const prisma={
@@ -26,6 +26,7 @@ function fixture(serviceType='CLASSES') {
   const dependencies={
     'server-only':{},'node:crypto':require('node:crypto'),'@prisma/client':require('@prisma/client'),
     'next/headers':{cookies:async()=>({set:(key,value)=>cookieValues.set(key,value),get:key=>cookieValues.has(key)?{value:cookieValues.get(key)}:undefined})},'next/navigation':{},
+    '@/lib/student-signup-email':{SignupEmailError:class SignupEmailError extends Error {status=400;},signupCookieName:()=> 'signup-proof',signupCookieOptions:()=>({}),consumeSignupEmail:async(tx,id,_secret,email)=>{assert.equal(tx,prisma);assert.equal(id,invitation.id);assert.equal(email,registration.email);if(!proof){const e=new dependencies['@/lib/student-signup-email'].SignupEmailError('Verificá tu correo.');throw e;}}},
     '@/lib/prisma':{prisma},'@/lib/self-service':{isSelfService:()=>false},
     '@/lib/session-persistence':{authSessionExpiresAt:()=>new Date(Date.now()+86400000),persistentAuthCookieOptions:()=>({}),clearAuthCookieOptions:()=>({})},
     '@/lib/portal-student-identity':{resolvePortalStudentIdentity:session=>session.studentId===session.credential.student.id?{studentId:session.studentId,workspaceId:session.credential.student.workspaceId}:null},
@@ -50,7 +51,7 @@ for(const service of ['CLASSES','PERSONALIZED','MIXED']) test(`${service}: alta 
   assert.equal(f.students[0].data.birthDate,'');assert.equal(f.students[0].data.onboardingCompleted,false);
   assert.equal(f.students[0].workspaceId,'workspace-a');assert.equal(f.students[0].serviceType,service);
   assert.notEqual(f.credentials[0].passwordHash,registration.password);
-  assert.equal(f.credentials[0].pendingRecoveryEmail,registration.email);assert.equal(f.credentials[0].recoveryEmail,undefined);
+  assert.equal(f.credentials[0].recoveryEmail,registration.email);assert.equal(f.credentials[0].pendingRecoveryEmail,undefined);
   const logged=await f.login(request('/api/portal/login',{username:registration.username,password:registration.password}));assert.equal(logged.status,200);
   assert.equal((await logged.json()).offlineIdentity.workspaceId,'workspace-a');assert.ok(await f.auth.getPortalSession());
   const other={id:'student-b',workspaceId:'workspace-b',data:{birthDate:'1990-01-01'}};f.students.push(other);
@@ -72,16 +73,7 @@ test('contraseña válida cumple todo; login general conserva su política anter
   assert.equal(policy.INVITATION_PASSWORD_HELP,'Mínimo 10 caracteres, con una mayúscula, una minúscula y un número.');
   assert.deepEqual(policy.invitationPasswordRequirements('').map(item=>item.label),['10 caracteres mínimo','1 mayúscula','1 minúscula','1 número']);
 });
-test('formulario común tiene siete campos, checklist vinculado sin texto redundante y birthDate sólo en onboarding',()=>{
-  const form=readFileSync(new URL('../componentes/student-invitation-form.tsx',import.meta.url),'utf8');
-  assert.doesNotMatch(form,/birthDate|Fecha de nacimiento/);
-  assert.deepEqual([...form.matchAll(/<input name="([^"]+)"/g)].map(match=>match[1]),['firstName','lastName','phone','email','username','password','confirmPassword']);
-  assert.match(form,/invitationPasswordValidationError\(body.password\)/);assert.match(form,/body.password !== body.confirmPassword/);
-  assert.doesNotMatch(form,/INVITATION_PASSWORD_HELP|invitation-password-help/);assert.match(form,/invitationPasswordRequirements\(password\)/);assert.match(form,/aria-describedby="invitation-password-checklist"/);
-  assert.match(form,/Mostrar contraseña/);assert.match(form,/var\(--success\)/);
-  assert.match(readFileSync(new URL('../componentes/student-onboarding.tsx',import.meta.url),'utf8'),/label="Fecha de nacimiento"/);
-  assert.match(readFileSync(new URL('../lib/student-enrollment.ts',import.meta.url),'utf8'),/birthDate: stored.birthDate/);
-});
+test('alta sin prueba de correo confirmada no crea cuenta ni consume invitación',async()=>{const f=fixture('CLASSES',false);const r=await f.accept(request('/api/student-invitations/token',registration),context);assert.equal(r.status,400);assert.equal((await r.json()).code,'EMAIL_VERIFICATION_REQUIRED');assert.equal(f.students.length,0);assert.equal(f.invitation.status,'PENDING');});
 
 test('invitación consumida sigue siendo USED después de siete días y no permite otra cuenta',async()=>{
   const f=fixture();assert.equal((await f.accept(request('/api/student-invitations/token',registration),context)).status,201);

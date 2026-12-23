@@ -2,76 +2,138 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { FormEvent, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { WorkspaceBrandLogo } from "@/componentes/workspace-brand-logo";
-import { workspaceBrandingVariables, type WorkspaceBranding } from "@/lib/workspace-branding";
-import { invitationPasswordRequirements, invitationPasswordValidationError } from "@/lib/student-invitation-password";
+import { StudentGuideField as Field, StudentGuideProgress } from "@/componentes/student-guide";
+import { workspaceOnboardingVariables, type WorkspaceBranding } from "@/lib/workspace-branding";
+import { invitationPasswordRequirements } from "@/lib/student-invitation-password";
+import { initialSignupForm, signupStepError, type SignupForm } from "@/lib/student-signup-form";
 import { finishOfflineLogout, reconcileOfflineLogin } from "@/lib/offline-training-client";
 import { BmEyeIcon, BmEyeOffIcon } from "@/componentes/icons";
 
-const field = "mt-1 min-h-12 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-base text-white outline-none focus:border-yellow-400";
+type Verification = { email: string; expiresAt: number; verified: boolean };
+const titles = ["Tus datos", "Verificá tu correo", "Tu acceso"];
 
 export function StudentInvitationForm({ token, branding }: { token: string; branding: Pick<WorkspaceBranding, "accentColor" | "logoMode" | "displayName"> }) {
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState<SignupForm>(initialSignupForm);
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [code, setCode] = useState("");
+  const [attemptsLeft, setAttemptsLeft] = useState(5);
+  const [now, setNow] = useState(0);
+  const [retryAt, setRetryAt] = useState(0);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [password, setPassword] = useState("");
   const [logoFailed, setLogoFailed] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [loginUrl, setLoginUrl] = useState("/portal/login?mode=student");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (saving) return; setError("");
-    const form = new FormData(event.currentTarget);
-    const body = Object.fromEntries(["firstName", "lastName", "phone", "email", "username", "password", "confirmPassword"].map((key) => [key, String(form.get(key) ?? "")]));
-    const passwordError = invitationPasswordValidationError(body.password);
-    if (passwordError) { setError(passwordError); return; }
-    if (body.password !== body.confirmPassword) { setError("Las contraseñas no coinciden."); return; }
-    setSaving(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const email = form.email.trim().toLowerCase();
+  const verified = verification?.verified === true && verification.email === email && verification.expiresAt > now;
+  const waiting = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const expired = verification !== null && verification.expiresAt <= now;
+
+  useEffect(() => {
+    if (done || (!verification && !retryAt)) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [verification, retryAt, done]);
+  useEffect(() => { if (step > 1) heading.current?.focus({ preventScroll: true }); }, [step]);
+
+  function update(key: keyof SignupForm, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setError("");
+    if (key === "email") { setVerification(null); setCode(""); setAttemptsLeft(5); setMessage(""); }
+  }
+  function back() { if (step > 1 && !inFlight.current) { setStep(step - 1); setError(""); setMessage(""); } }
+  async function emailAction(action: "send" | "verify") {
+    if (inFlight.current) return;
+    const invalid = signupStepError(form, 2);
+    if (invalid) { setError(invalid); return; }
+    if (action === "verify" && !/^\d{6}$/.test(code)) { setError("Ingresá el código de 6 dígitos."); return; }
+    inFlight.current = true; setSaving(true); setError(""); setMessage("");
     try {
-      const response = await fetch(`/api/student-invitations/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const result = await response.json() as { error?: string; loginUrl?: string };
-      if (!response.ok) throw new Error(result.error || "No se pudo crear la cuenta.");
-      if (result.loginUrl === "/portal/login?mode=student") setLoginUrl(result.loginUrl);
-      // Account creation is complete: a login failure must never restart registration.
+      const response = await fetch(`/api/student-invitations/${token}/email`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email, ...(action === "verify" ? { code } : {}) }) });
+      const result = await response.json() as { error?: string; sent?: boolean; verified?: boolean; retryAfter?: number; expiresAt?: string; remainingAttempts?: number };
+      const at = Date.now(); setNow(at);
+      if (result.retryAfter) setRetryAt(at + Math.min(3600, Math.max(0, result.retryAfter)) * 1000);
+      if (!response.ok) {
+        if (typeof result.remainingAttempts === "number") setAttemptsLeft(result.remainingAttempts);
+        if (action === "send" && !result.retryAfter) setRetryAt(at + 60_000);
+        throw new Error(result.error ?? "No pudimos verificar el correo.");
+      }
+      const expiresAt = Date.parse(result.expiresAt ?? "");
+      if (!Number.isFinite(expiresAt) || (action === "send" ? result.sent !== true : result.verified !== true)) throw new Error("No pudimos confirmar la operación.");
+      setVerification({ email, expiresAt, verified: action === "verify" });
+      if (action === "send") { setCode(""); setAttemptsLeft(5); setMessage("El servicio de correo aceptó el código. Revisá tu bandeja y correo no deseado. Vence en 10 minutos."); }
+      else { setCode(""); setMessage("Correo verificado. Podés continuar con tu acceso."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "No pudimos verificar el correo."); }
+    finally { inFlight.current = false; setSaving(false); }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (inFlight.current) return;
+    const invalid = signupStepError(form, step);
+    if (invalid) { setError(invalid); return; }
+    if (step === 1) { setStep(2); setError(""); return; }
+    if (!verified) { setStep(2); setError("Confirmá un código vigente para este correo antes de continuar."); return; }
+    if (step === 2) { setStep(3); setError(""); setMessage(""); return; }
+    inFlight.current = true; setSaving(true); setError("");
+    try {
+      const response = await fetch(`/api/student-invitations/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const result = await response.json() as { error?: string; code?: string };
+      if (!response.ok) {
+        if (result.code === "EMAIL_VERIFICATION_REQUIRED") { setVerification(null); setStep(2); }
+        throw new Error(result.error || "No se pudo crear la cuenta.");
+      }
+      // A login failure must never restart a completed registration.
       try {
         await finishOfflineLogout();
-        const login = await fetch("/api/portal/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: body.username, password: body.password }) });
+        const login = await fetch("/api/portal/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.username, password: form.password }) });
         if (login.ok) {
           const session = await login.json() as { offlineIdentity?: { studentId: string; workspaceId: string | null } };
-          await reconcileOfflineLogin(session.offlineIdentity).catch(() => {});
-          setSignedIn(true);
+          await reconcileOfflineLogin(session.offlineIdentity).catch(() => {}); setSignedIn(true);
         }
-      } catch { /* The existing login remains available if automatic login fails. */ }
-      setPassword("");
-      setDone(true);
+      } catch { /* The normal login remains available. */ }
+      setForm((current) => ({ ...current, password: "", confirmPassword: "" })); setDone(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo crear la cuenta."); }
-    finally { setSaving(false); }
+    finally { inFlight.current = false; setSaving(false); }
   }
-  return <main className="workspace-brand min-h-[100dvh] overflow-x-hidden bg-black px-4 py-8 text-white" style={workspaceBrandingVariables(branding.accentColor) as React.CSSProperties}><div className="mx-auto w-full max-w-md">
-    <header className="mb-5 flex items-center gap-3">{branding.logoMode === "CUSTOM" && !logoFailed ? <Image unoptimized src={`/api/student-invitations/${token}/logo`} alt={`Logo de ${branding.displayName}`} width={44} height={44} className="h-11 w-11 object-contain" onError={() => setLogoFailed(true)} /> : <WorkspaceBrandLogo branding={{ ...branding, logoMode: logoFailed ? "DEFAULT" : branding.logoMode, customLogoUrl: "" }} className="h-11 w-11" />}<span className="text-lg font-black">{branding.displayName}</span></header>
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-xl sm:p-7">{done ? <><h1 className="text-2xl font-black">Tu cuenta está lista</h1><p className="mt-3 text-sm text-zinc-400">Verificá tu correo desde Perfil → Seguridad para poder recuperar tu contraseña. A partir de ahora ingresá a ArezGES con tu usuario y contraseña. Ya no necesitás el link de invitación.</p><p className="mt-3 text-sm text-zinc-400">{signedIn ? "Tu sesión está iniciada. Podés entrar a tu portal." : "Tu cuenta fue creada. Ingresá por el acceso normal para continuar."}</p><Link href={signedIn ? "/portal" : loginUrl} className="mt-6 block rounded-xl bg-yellow-400 px-4 py-3 text-center font-black text-zinc-950">Entrar a ArezGES</Link><p className="mt-4 break-words text-sm text-zinc-400">Guardá tu acceso permanente: <Link href="/portal/login?mode=student" className="text-yellow-300 underline">/portal/login?mode=student</Link></p></> : <><h1 className="text-2xl font-black">Completá tu registro</h1><p className="mt-2 text-sm text-zinc-400">Tu entrenador te invitó a {branding.displayName}.</p><form onSubmit={submit} className="mt-5 space-y-4">{error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}<div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Nombre<input name="firstName" required maxLength={80} autoComplete="given-name" className={field} /></label><label className="text-sm">Apellido<input name="lastName" required maxLength={80} autoComplete="family-name" className={field} /></label></div><label className="block text-sm">Teléfono<input name="phone" required type="tel" inputMode="tel" maxLength={40} autoComplete="tel" className={field} /></label><label className="block text-sm">Correo para recuperación<input name="email" type="email" required maxLength={254} autoComplete="email" className={field} /><span className="mt-1 block text-xs text-zinc-400">Ingresá un correo propio. Deberás verificarlo desde Perfil → Seguridad.</span></label><label className="block text-sm">Nombre de usuario<input name="username" required minLength={3} maxLength={80} autoCapitalize="none" autoComplete="username" className={field} /></label><div className="space-y-3">
-      <div>
-        <label htmlFor="invitation-password" className="block text-sm">Contraseña</label>
-        <div className="relative">
-          <input name="password" id="invitation-password" required type={showPassword ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="invitation-password-checklist" className={`${field} pr-14`} />
-          <button type="button" aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-controls="invitation-password" aria-pressed={showPassword} onMouseDown={(event) => event.preventDefault()} onClick={() => setShowPassword((value) => !value)} className="absolute bottom-0.5 right-1 grid size-11 place-items-center rounded-lg text-[var(--foreground-muted)] transition hover:text-[var(--brand-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bm-accent)]">
-            {showPassword ? <BmEyeOffIcon size={20} /> : <BmEyeIcon size={20} />}
-          </button>
-        </div>
-      </div>
-      <div>
-        <label htmlFor="invitation-confirm-password" className="block text-sm">Confirmar contraseña</label>
-        <div className="relative">
-          <input name="confirmPassword" id="invitation-confirm-password" required type={showConfirmPassword ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" className={`${field} pr-14`} />
-          <button type="button" aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-controls="invitation-confirm-password" aria-pressed={showConfirmPassword} onMouseDown={(event) => event.preventDefault()} onClick={() => setShowConfirmPassword((value) => !value)} className="absolute bottom-0.5 right-1 grid size-11 place-items-center rounded-lg text-[var(--foreground-muted)] transition hover:text-[var(--brand-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bm-accent)]">
-            {showConfirmPassword ? <BmEyeOffIcon size={20} /> : <BmEyeIcon size={20} />}
-          </button>
-        </div>
-      </div>
-      <ul id="invitation-password-checklist" aria-label="Requisitos de contraseña" className="flex flex-col gap-1 text-xs leading-relaxed">{invitationPasswordRequirements(password).map((requirement) => <li key={requirement.id} className={`${requirement.id === "lower" ? "order-last " : ""}${requirement.met ? "text-[var(--success)]" : "text-[var(--foreground-muted)]"}`}><span aria-hidden="true">{requirement.met ? "✓" : "○"}</span> <span className="sr-only">{requirement.met ? "Cumplido: " : "Pendiente: "}</span>{requirement.label}</li>)}</ul>
-    </div><button disabled={saving} className="min-h-12 w-full rounded-xl bg-yellow-400 px-4 font-black text-zinc-950 disabled:opacity-60">{saving ? "Creando cuenta…" : "Crear mi cuenta"}</button></form><Link href="/portal/login?mode=student" className="mt-4 flex min-h-11 items-center justify-center text-sm font-semibold text-yellow-300">Ingresar como alumno</Link></>}</section>
-    <p className="mt-5 text-center text-xs text-zinc-600">Powered by ArezGES</p>
+
+  const brand = <div className="signup-brand">{branding.logoMode === "CUSTOM" && !logoFailed ? <Image unoptimized src={`/api/student-invitations/${token}/logo`} alt={`Logo de ${branding.displayName}`} width={40} height={40} onError={() => setLogoFailed(true)} /> : <WorkspaceBrandLogo branding={{ ...branding, logoMode: logoFailed ? "DEFAULT" : branding.logoMode, customLogoUrl: "" }} className="h-10 w-10" />}<strong>{branding.displayName}</strong></div>;
+  return <main className="workspace-brand onboarding-shell signup-guide" style={workspaceOnboardingVariables(branding.accentColor) as CSSProperties}><div className="onboarding-aurora" /><div className="onboarding-phone">
+    {done ? <section className="onboarding-confirm"><h1>Tu cuenta está lista</h1><p>Tu correo ya está verificado para recuperar tu contraseña. {signedIn ? "Continuá con tu perfil inicial." : "Ingresá con tu usuario y contraseña para continuar."}</p><Link href={signedIn ? "/portal" : "/portal/login?mode=student"} className="onboarding-primary">Entrar a ArezGES</Link><small>Ya no necesitás el enlace de invitación.</small></section> : <form onSubmit={submit} className="onboarding-form" aria-busy={saving}>
+      <StudentGuideProgress step={step} total={3} onBack={back} disabled={saving || step === 1} />
+      {brand}
+      <div className="onboarding-content"><h1 ref={heading} tabIndex={-1}>{titles[step - 1]}</h1><p>{step === 1 ? `Tu entrenador te invitó a ${branding.displayName}.` : step === 2 ? "Confirmá que el correo es tuyo para poder recuperar tu cuenta." : "Elegí tu usuario y una contraseña segura."}</p>
+      <fieldset disabled={saving} className="onboarding-fields">
+        {step === 1 && <>
+          <Field id="signup-firstName" label="Nombre"><input id="signup-firstName" name="firstName" required maxLength={80} autoComplete="given-name" enterKeyHint="next" value={form.firstName} onChange={e => update("firstName", e.target.value)} /></Field>
+          <Field id="signup-lastName" label="Apellido"><input id="signup-lastName" name="lastName" required maxLength={80} autoComplete="family-name" enterKeyHint="next" value={form.lastName} onChange={e => update("lastName", e.target.value)} /></Field>
+          <Field id="signup-phone" label="Teléfono"><input id="signup-phone" name="phone" required type="tel" inputMode="tel" maxLength={40} autoComplete="tel" enterKeyHint="next" value={form.phone} onChange={e => update("phone", e.target.value)} /></Field>
+        </>}
+        {step === 2 && <>
+          <Field id="signup-email" label="Correo electrónico"><input id="signup-email" name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" value={form.email} onChange={e => update("email", e.target.value)} /></Field>
+          <button type="button" className="onboarding-secondary signup-code-action" disabled={saving || waiting > 0} onClick={() => void emailAction("send")}>{waiting > 0 ? `Reenviar en ${waiting} s` : verification ? "Reenviar código" : "Enviar código"}</button>
+          {verification && !verified && <>
+            <Field id="signup-code" label="Código de 6 dígitos"><input id="signup-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-describedby="signup-code-help" /></Field>
+            <p id="signup-code-help" className="signup-help">{expired ? "El código venció. Solicitá uno nuevo." : attemptsLeft === 0 ? "Se agotaron los intentos. Solicitá un código nuevo." : `Quedan ${attemptsLeft} intentos. Cada reenvío invalida el código anterior.`}</p>
+            <button type="button" className="onboarding-secondary signup-code-action" disabled={saving || expired || attemptsLeft === 0 || code.length !== 6} onClick={() => void emailAction("verify")}>Confirmar código</button>
+          </>}
+          {verified && <p role="status" className="signup-verified">Correo verificado</p>}
+        </>}
+        {step === 3 && <>
+          <Field id="signup-username" label="Nombre de usuario"><input id="signup-username" name="username" required minLength={3} maxLength={80} autoCapitalize="none" autoComplete="username" value={form.username} onChange={e => update("username", e.target.value)} /></Field>
+          <Field id="invitation-password" label="Contraseña"><input name="password" id="invitation-password" required type={showPassword ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" value={form.password} onChange={e => update("password", e.target.value)} aria-describedby="invitation-password-checklist" /><button type="button" className="signup-eye" aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} onMouseDown={e => e.preventDefault()} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <BmEyeOffIcon size={20} /> : <BmEyeIcon size={20} />}</button></Field>
+          <Field id="invitation-confirm-password" label="Confirmar contraseña"><input name="confirmPassword" id="invitation-confirm-password" required type={showConfirmPassword ? "text" : "password"} minLength={10} maxLength={128} autoComplete="new-password" value={form.confirmPassword} onChange={e => update("confirmPassword", e.target.value)} /><button type="button" className="signup-eye" aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showConfirmPassword} onMouseDown={e => e.preventDefault()} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>{showConfirmPassword ? <BmEyeOffIcon size={20} /> : <BmEyeIcon size={20} />}</button></Field>
+          <ul id="invitation-password-checklist" aria-label="Requisitos de contraseña" className="signup-help">{invitationPasswordRequirements(form.password).map(item => <li key={item.id} className={item.met ? "text-[var(--success)]" : "text-[var(--foreground-muted)]"}><span aria-hidden="true">{item.met ? "✓" : "○"}</span> <span className="sr-only">{item.met ? "Cumplido: " : "Pendiente: "}</span>{item.label}</li>)}</ul>
+        </>}
+      </fieldset></div>
+      <footer>{message && <p role="status" className="signup-help">{message}</p>}{error && <p role="alert" className="onboarding-error">{error}</p>}<div className="onboarding-actions"><button type="button" className="onboarding-secondary" disabled={saving || step === 1} onClick={back}>Atrás</button><button type="submit" className="onboarding-primary" disabled={saving || (step === 2 && !verified)}>{saving ? "Procesando…" : step === 3 ? "Crear mi cuenta" : "Continuar"}<span aria-hidden="true">→</span></button></div><Link href="/portal/login?mode=student" className="signup-login">Ingresar como alumno</Link></footer>
+    </form>}
   </div></main>;
 }
