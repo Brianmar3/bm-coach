@@ -26,6 +26,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
   const inFlight = useRef(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [accessRequired, setAccessRequired] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -47,6 +48,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
   function update(key: keyof SignupForm, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
+    setAccessRequired(false);
     if (key === "email") { setVerification(null); setCode(""); setAttemptsLeft(5); setMessage(""); }
   }
   function back() { if (step > 1 && !inFlight.current) { setStep(step - 1); setError(""); setMessage(""); } }
@@ -79,7 +81,20 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
     event.preventDefault(); if (inFlight.current) return;
     const invalid = signupStepError(form, step);
     if (invalid) { setError(invalid); return; }
-    if (step === 1) { setStep(2); setError(""); return; }
+    if (step === 1) {
+      inFlight.current = true; setSaving(true); setError(""); setAccessRequired(false);
+      try {
+        const response = await fetch(`/api/student-invitations/${token}/phone`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: form.phone }) });
+        const result = await response.json() as { error?: string; code?: string; available?: boolean };
+        if (!response.ok || result.available !== true) {
+          setAccessRequired(result.code === "ACCOUNT_ACCESS_REQUIRED");
+          throw new Error(result.error ?? "No pudimos comprobar los datos. Intentá nuevamente.");
+        }
+        setStep(2);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "No pudimos comprobar los datos."); }
+      finally { inFlight.current = false; setSaving(false); }
+      return;
+    }
     if (!verified) { setStep(2); setError("Confirmá un código vigente para este correo antes de continuar."); return; }
     if (step === 2) { setStep(3); setError(""); setMessage(""); return; }
     inFlight.current = true; setSaving(true); setError("");
@@ -87,6 +102,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
       const response = await fetch(`/api/student-invitations/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const result = await response.json() as { error?: string; code?: string };
       if (!response.ok) {
+        setAccessRequired(result.code === "ACCOUNT_ACCESS_REQUIRED");
         if (result.code === "EMAIL_VERIFICATION_REQUIRED") { setVerification(null); setStep(2); }
         throw new Error(result.error || "No se pudo crear la cuenta.");
       }
@@ -107,7 +123,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
   const brand = <div className="signup-brand">{branding.logoMode === "CUSTOM" && !logoFailed ? <Image unoptimized src={`/api/student-invitations/${token}/logo`} alt={`Logo de ${branding.displayName}`} width={40} height={40} onError={() => setLogoFailed(true)} /> : <WorkspaceBrandLogo branding={{ ...branding, logoMode: logoFailed ? "DEFAULT" : branding.logoMode, customLogoUrl: "" }} className="h-10 w-10" />}<strong>{branding.displayName}</strong></div>;
   return <main className="workspace-brand onboarding-shell signup-guide" style={workspaceOnboardingVariables(branding.accentColor) as CSSProperties}><div className="onboarding-aurora" /><div className="onboarding-phone">
     {done ? <section className="onboarding-confirm"><h1>Tu cuenta está lista</h1><p>Tu correo ya está verificado para recuperar tu contraseña. {signedIn ? "Continuá con tu perfil inicial." : "Ingresá con tu usuario y contraseña para continuar."}</p><Link href={signedIn ? "/portal" : "/portal/login?mode=student"} className="onboarding-primary">Entrar a ArezGES</Link><small>Ya no necesitás el enlace de invitación.</small></section> : <form onSubmit={submit} className="onboarding-form" aria-busy={saving}>
-      <StudentGuideProgress step={step} total={3} onBack={back} disabled={saving || step === 1} />
+      <StudentGuideProgress hideBack step={step} total={3} onBack={back} disabled={saving || step === 1} />
       {brand}
       <div className="onboarding-content"><h1 ref={heading} tabIndex={-1}>{titles[step - 1]}</h1><p>{step === 1 ? `Tu entrenador te invitó a ${branding.displayName}.` : step === 2 ? "Confirmá que el correo es tuyo para poder recuperar tu cuenta." : "Elegí tu usuario y una contraseña segura."}</p>
       <fieldset disabled={saving} className="onboarding-fields">
@@ -133,7 +149,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
           <ul id="invitation-password-checklist" aria-label="Requisitos de contraseña" className="signup-help">{invitationPasswordRequirements(form.password).map(item => <li key={item.id} className={item.met ? "text-[var(--success)]" : "text-[var(--foreground-muted)]"}><span aria-hidden="true">{item.met ? "✓" : "○"}</span> <span className="sr-only">{item.met ? "Cumplido: " : "Pendiente: "}</span>{item.label}</li>)}</ul>
         </>}
       </fieldset></div>
-      <footer>{message && <p role="status" className="signup-help">{message}</p>}{error && <p role="alert" className="onboarding-error">{error}</p>}<div className="onboarding-actions"><button type="button" className="onboarding-secondary" disabled={saving || step === 1} onClick={back}>Atrás</button><button type="submit" className="onboarding-primary" disabled={saving || (step === 2 && !verified)}>{saving ? "Procesando…" : step === 3 ? "Crear mi cuenta" : "Continuar"}<span aria-hidden="true">→</span></button></div><Link href="/portal/login?mode=student" className="signup-login">Ingresar como alumno</Link></footer>
+      <footer>{message && <p role="status" className="signup-help">{message}</p>}{error && <p role="alert" className="onboarding-error">{error}</p>}<div className="onboarding-actions">{step > 1 && <button type="button" className="onboarding-secondary" disabled={saving} onClick={back}>Atrás</button>}<button type="submit" className="onboarding-primary" disabled={saving || (step === 2 && !verified)}>{saving ? "Procesando…" : step === 3 ? "Crear mi cuenta" : "Continuar"}<span aria-hidden="true">→</span></button></div>{accessRequired && <nav className="signup-access" aria-label="Acceso existente"><Link href="/portal/login?mode=student">Ingresar a mi cuenta</Link><Link href="/portal/recuperar-contrasena">Recuperar contraseña</Link></nav>}</footer>
     </form>}
   </div></main>;
 }

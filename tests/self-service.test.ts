@@ -68,6 +68,7 @@ function registrationHarness(options: { duplicate?: boolean; fail?: boolean; rec
     studentPortalCredential: { findUnique: async () => null },
   };
   const route = load("app/api/portal/registro/route.ts", {
+    '@/lib/student-access-phone':{lockStudentAccessPhone:async()=>{},assertStudentAccessPhoneAvailable:async()=>{},StudentAccessPhoneConflict:class extends Error{},studentAccessPhoneResponse:()=>Response.json({error:'Conflict'},{status:409})},
     "next/headers": { cookies: async () => ({ set: (...args: unknown[]) => cookieWrites.push(args) }) },
     "@/lib/prisma": { prisma: { $transaction: async (callback: (value: typeof tx) => unknown) => callback(tx) } },
     "@/lib/portal-auth": { validRequestOrigin: () => options.origin !== false, passwordValidationError: () => options.weak ? "Contraseña insegura" : "", hashPassword: async () => "scrypt$hash", sessionTokenHash: () => "token-hash", portalSessionExpiresAt: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), portalCookieOptions: () => ({ httpOnly: true }), PORTAL_COOKIE: "portal" },

@@ -124,7 +124,7 @@ test("rutas públicas no dependen de sesión activa", () => {
 test("la invitación usa acceso explícito de alumno sin heredar la sesión trainer", () => {
   const loginPage = read("app/portal/login/page.tsx");
   assert.match(publicForm, /href="\/portal\/login\?mode=student"/);
-  assert.match(publicForm, /Ingresar como alumno/);
+  assert.doesNotMatch(publicForm, /Ingresar como alumno/);
   assert.match(consume, /loginUrl: "\/portal\/login\?mode=student"/);
   assert.match(loginPage, /explicitStudentLogin/);
   assert.ok(loginPage.indexOf("if (explicitStudentLogin)") < loginPage.indexOf("const experience = choosePortalExperience"));

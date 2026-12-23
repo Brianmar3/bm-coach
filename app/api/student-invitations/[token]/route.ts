@@ -10,6 +10,7 @@ import { recordInitialStudentHistory } from "@/lib/student-history";
 import { assertTrainerCanAddStudent, TrainerStudentLimitError } from "@/lib/trainer-plan-limits-server";
 import { activeStudentInvitation, invitationUnavailableMessage, studentInvitationWorkspaceAccess } from "@/lib/student-invitations-server";
 import { invitationServiceType, parseStudentInvitationRegistration, studentInvitationTokenHash } from "@/lib/student-invitations";
+import { assertStudentAccessPhoneAvailable, lockStudentAccessPhone, StudentAccessPhoneConflict, studentAccessPhoneResponse } from "@/lib/student-access-phone";
 
 export const runtime = "nodejs";
 
@@ -35,12 +36,15 @@ export async function POST(request: Request, context: RouteContext<"/api/student
     const signupSecret = store.get(signupCookieName(token))?.value;
     const passwordHash = await hashPassword(input.password);
     await prisma.$transaction(async (tx) => {
+      await lockStudentAccessPhone(tx, input.phone);
       // Serializes invitation and capacity checks for this professional workspace.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${initial!.workspaceId}, 0))`;
       const invitation = await activeStudentInvitation(token, tx);
       const error = invitationUnavailableMessage(invitation);
       if (error) throw new RegistrationConflict(error);
       if (!await studentInvitationWorkspaceAccess(invitation!.workspaceId, invitation!.inviterId, tx)) throw new RegistrationConflict("Este espacio no está disponible para nuevas altas.");
+      // Repeat after acquiring the shared phone lock; a preflight is never sufficient.
+      await assertStudentAccessPhoneAvailable(input.phone, invitation!.workspaceId, undefined, tx);
       await consumeSignupEmail(tx, invitation!.id, signupSecret, input.email);
       await assertTrainerCanAddStudent(invitation!.workspaceId, tx);
       if (await tx.studentPortalCredential.findUnique({ where: { username: input.username }, select: { studentId: true } })) throw new RegistrationConflict("Ese usuario ya existe. Elegí otro.");
@@ -57,6 +61,7 @@ export async function POST(request: Request, context: RouteContext<"/api/student
     store.set(signupCookieName(token), "", { ...signupCookieOptions(), maxAge: 0 });
     return Response.json({ message: "Tu cuenta fue creada con el correo verificado.", loginUrl: "/portal/login?mode=student" }, { status: 201 });
   } catch (error) {
+    if (error instanceof StudentAccessPhoneConflict) return studentAccessPhoneResponse();
     if (error instanceof SignupEmailError) return Response.json({ error: error.message, code: "EMAIL_VERIFICATION_REQUIRED" }, { status: error.status });
     if (error instanceof TrainerStudentLimitError) return Response.json({ error: "Este espacio alcanzó el máximo de alumnos permitido por su plan." }, { status: 409 });
     if (error instanceof RegistrationConflict) return Response.json({ error: error.message }, { status: 409 });

@@ -45,3 +45,12 @@ Migración aditiva pendiente: `20261223140000_student_signup_email_code`. Solo c
 Build de producción con Next.js 16.2.10/Turbopack y TypeScript aprobado, con 87 páginas estáticas. En el worktree anidado se indicó la raíz explícita temporalmente; `next.config.ts` se restauró sin cambios. ESLint de los archivos modificados aprobado.
 
 Pendiente antes de la publicación autorizada: comprobar la recepción del código real en el entorno de prueba y la experiencia física con teclado Android. Las pruebas de interfaz locales simulan navegación, respuestas del servidor y estados; no sustituyen esa comprobación física.
+
+## Ajustes locales: presentación y teléfono registrado
+
+- Se conserva el alta de tres pasos y el código de correo. Se elimina el enlace redundante del pie y la flecha superior solo en este formulario. Atrás aparece desde el segundo paso; los datos se conservan ante errores. Los campos tienen una sola superficie y siguen el flujo normal del documento para el teclado móvil.
+- La comparación de teléfonos acepta formatos argentinos nacionales, internacionales y prefijo local 15, espacios y guiones. No infiere códigos de área ni usa el teléfono como prueba de identidad. No se reescriben teléfonos guardados.
+- Una credencial existente impide crear otra con un teléfono equivalente, incluso desde otro espacio. Una ficha sin acceso se respeta dentro de su espacio: el entrenador debe habilitarla por el procedimiento existente. Las fichas ajenas sin acceso no se vinculan ni se exponen.
+- Se comprueba antes de pasar al correo y nuevamente al confirmar dentro de una transacción Serializable con bloqueo por teléfono normalizado. La habilitación manual utiliza la misma protección y excluye su propia ficha. Las respuestas no incluyen nombres, usuarios, correos ni espacios existentes.
+- Verificación local: pruebas del formulario, código, invitaciones, Seguridad, aviso único, altas manuales y registro público cerrado; SQL sobre datos ficticios y carrera real de dos altas en PostgreSQL local. Sin envíos de correo ni comprobaciones externas nuevas. Lint y build de producción aprobados. La prueba física anterior se conserva; no se ejecutó otra prueba física de estos retoques.
+- No hay migración nueva para estos ajustes. Sigue pendiente la migración del código de correo indicada arriba; no se consultó ni modificó producción. No se modificaron variables, ni se hizo commit, push, merge o despliegue en esta continuación.

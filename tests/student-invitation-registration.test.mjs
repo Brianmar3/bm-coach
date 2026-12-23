@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import * as invitations from '../lib/student-invitations.ts';
 import * as policy from '../lib/student-invitation-password.ts';
 import * as onboarding from '../lib/student-onboarding.ts';
+import * as phoneIdentity from '../lib/student-signup-phone.ts';
 const require=createRequire(import.meta.url), ts=require('typescript');
 const registration={firstName:'Ana',lastName:'Paz',phone:'3415551234',email:'ana@example.test',username:'Ana.Paz',password:'Password123',confirmPassword:'Password123'};
 
@@ -12,6 +13,7 @@ function fixture(serviceType='CLASSES', proof=true) {
   const students=[],credentials=[],sessions=[],cookieValues=new Map();
   const invitation={id:'invite-a',workspaceId:'workspace-a',inviterId:'coach-a',serviceType,status:'PENDING',usedAt:null,expiresAt:new Date(Date.now()+86400000),workspace:{type:'PROFESSIONAL',status:'ACTIVE'},inviter:{status:'ACTIVE'}};
   const prisma={
+    $queryRaw:async(_parts,exclude,workspace)=>students.filter(s=>s.id!==exclude&&(s.workspaceId===workspace||credentials.some(c=>c.studentId===s.id))).map(s=>({normalized:s.phoneNormalized,phone:s.data.phone})),
     $executeRaw:async()=>{}, $transaction:async callback=>callback(prisma),
     workspaceMembership:{findFirst:async()=>invitation.workspace.status==='ACTIVE'&&invitation.inviter.status==='ACTIVE'?({id:'membership',user:{trainerSubscription:{status:'ACTIVE'}}}):null},
     studentInvitation:{findUnique:async({where})=>where.tokenHash===invitations.studentInvitationTokenHash('a'.repeat(43))?invitation:null,updateMany:async()=>{if(invitation.status!=='PENDING'||invitation.usedAt||invitation.expiresAt<=new Date())return {count:0};invitation.status='USED';return {count:1};}},
@@ -24,7 +26,7 @@ function fixture(serviceType='CLASSES', proof=true) {
     studentPortalSession:{create:async({data})=>sessions.push(data),deleteMany:async()=>{},findUnique:async({where})=>{const session=sessions.find(s=>s.tokenHash===where.tokenHash);return session?{...session,credential:credentials.find(c=>c.studentId===session.studentId)}:null;}},
   };
   const dependencies={
-    'server-only':{},'node:crypto':require('node:crypto'),'@prisma/client':require('@prisma/client'),
+    '@/lib/student-access-phone':{lockStudentAccessPhone:async()=>{},assertStudentAccessPhoneAvailable:async()=>{},StudentAccessPhoneConflict:class extends Error{},studentAccessPhoneResponse:()=>Response.json({error:'Conflict'},{status:409})},'server-only':{},'node:crypto':require('node:crypto'),'@prisma/client':require('@prisma/client'),
     'next/headers':{cookies:async()=>({set:(key,value)=>cookieValues.set(key,value),get:key=>cookieValues.has(key)?{value:cookieValues.get(key)}:undefined})},'next/navigation':{},
     '@/lib/student-signup-email':{SignupEmailError:class SignupEmailError extends Error {status=400;},signupCookieName:()=> 'signup-proof',signupCookieOptions:()=>({}),consumeSignupEmail:async(tx,id,_secret,email)=>{assert.equal(tx,prisma);assert.equal(id,invitation.id);assert.equal(email,registration.email);if(!proof){const e=new dependencies['@/lib/student-signup-email'].SignupEmailError('Verificá tu correo.');throw e;}}},
     '@/lib/prisma':{prisma},'@/lib/self-service':{isSelfService:()=>false},
@@ -38,6 +40,8 @@ function fixture(serviceType='CLASSES', proof=true) {
     '@/lib/student-onboarding':onboarding,'@/lib/portal-experience':{LAST_PORTAL_COOKIE:'experience',portalExperienceCookieOptions:()=>({})},
   };
   const load=file=>{const code=ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const compiled={exports:{}};new Function('require','module','exports',code)(id=>{assert.ok(id in dependencies,`Unexpected dependency: ${id}`);return dependencies[id];},compiled,compiled.exports);return compiled.exports;};
+  dependencies['./student-signup-phone.ts']=phoneIdentity;
+  dependencies['@/lib/student-access-phone']=load('../lib/student-access-phone.ts');
   dependencies['@/lib/student-invitations-server']=load('../lib/student-invitations-server.ts');
   const auth=load('../lib/portal-auth.ts');dependencies['@/lib/portal-auth']=auth;
   return {students,credentials,sessions,cookieValues,invitation,auth,access:dependencies['@/lib/student-invitations-server'],accept:load('../app/api/student-invitations/[token]/route.ts').POST,login:load('../app/api/portal/login/route.ts').POST,saveOnboarding:load('../app/api/portal/onboarding/route.ts').PATCH};
@@ -124,3 +128,5 @@ test('token con formato válido pero desconocido no revela el workspace',async()
 test('workspace no disponible: bloquea el alta; usada conserva login genérico sin branding privado',async()=>{
  const f=fixture();f.invitation.workspace.status='SUSPENDED';assert.equal((await f.accept(request('/api/student-invitations/token',registration),context)).status,410);assert.equal(f.students.length,0);f.invitation.status='USED';const ui=publicInvitationPage(f);const html=require('react-dom/server').renderToStaticMarkup(await ui.page({params:Promise.resolve({token:'a'.repeat(43)})}));assert.match(html,/ya fue utilizada/);assert.match(html,/portal\/login\?mode=student/);assert.doesNotMatch(html,/Super fitness/);assert.deepEqual(ui.brandingCalls,[]);
 });
+
+test('comprobación final rechaza teléfono equivalente sin consumir prueba ni cambiar ficha',async()=>{const f=fixture();f.students.push({id:'legacy',workspaceId:'workspace-b',data:{phone:'+54 9 341 5551234'}});f.credentials.push({studentId:'legacy',username:'existing'});const r=await f.accept(request('/api/student-invitations/token',registration),context);assert.equal(r.status,409);assert.equal((await r.json()).code,'ACCOUNT_ACCESS_REQUIRED');assert.equal(f.students.length,1);assert.equal(f.credentials.length,1);assert.equal(f.invitation.status,'PENDING');assert.equal(f.students[0].data.phone,'+54 9 341 5551234');});

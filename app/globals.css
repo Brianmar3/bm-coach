@@ -2526,3 +2526,17 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
 .signup-guide .signup-eye{display:grid;flex-shrink:0;width:2.75rem;height:2.75rem;place-items:center;color:#d4d4d8}
 .signup-guide .signup-login{display:flex;min-height:2.75rem;align-items:center;justify-content:center;margin-top:.75rem;font-size:.85rem;color:var(--ob-readable)}
 @media(min-width:600px){.signup-guide .onboarding-phone,.signup-guide .onboarding-form{min-height:min(42rem,calc(100dvh - 4rem))}}
+
+/* Signup: integrated fields and normal document flow with mobile keyboards. */
+.signup-guide .onboarding-fields{gap:1rem}
+.signup-guide .onboarding-fields label{border:0;background:none;box-shadow:none;padding:0;border-radius:0}
+.signup-guide .onboarding-fields label>span{font-size:.875rem;font-weight:600;margin-bottom:.5rem}
+.signup-guide .onboarding-fields label>div{background:#111113;border-color:#343438;border-radius:.8rem}
+.signup-guide .onboarding-fields input{height:3rem;font-size:16px}
+.signup-guide .onboarding-content h1{font-size:1.8rem;letter-spacing:-.035em}
+.signup-guide .onboarding-content>p{font-size:.9rem;line-height:1.5}
+.signup-guide .onboarding-actions>.onboarding-primary{flex:1}
+.signup-guide .signup-access{display:flex;flex-wrap:wrap;gap:.65rem 1rem;margin-top:1rem;font-size:.875rem;color:var(--ob-readable)}
+.signup-guide .signup-access a{padding-block:.4rem;text-decoration:underline;text-underline-offset:4px}
+.signup-guide .onboarding-form>footer{position:static;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+@media(max-width:599px){.signup-guide .onboarding-phone{padding:1.1rem 1.25rem}.signup-guide .onboarding-content{margin-bottom:.5rem}.signup-guide .signup-brand{margin-bottom:.75rem}}

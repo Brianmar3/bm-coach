@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { assertStudentAccessPhoneAvailable, lockStudentAccessPhone, StudentAccessPhoneConflict, studentAccessPhoneResponse } from "@/lib/student-access-phone";
 import { assertStudentInWorkspace, requireTrainerWorkspace } from "@/lib/trainer-workspace";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, normalizeUsername, temporaryPassword, validRequestOrigin } from "@/lib/portal-auth";
@@ -50,9 +52,17 @@ export async function POST(request: Request, context: RouteContext<"/api/admin/a
     const username = await uniqueUsername(student, id);
     const password = temporaryPassword();
     const passwordHash = await hashPassword(password);
-    const credential = await prisma.studentPortalCredential.create({ data: { studentId: id, username, pendingRecoveryEmail: email, passwordHash, active: true, mustChangePassword: true } });
+    const credential = await prisma.$transaction(async tx => {
+      await lockStudentAccessPhone(tx, phone);
+      const current = await tx.studentRecord.findUnique({ where: { id } });
+      if (!current || current.workspaceId !== record.workspaceId || (current.data as unknown as Student).phone !== student.phone) throw new StudentAccessPhoneConflict();
+      await assertStudentAccessPhoneAvailable(phone, record.workspaceId, id, tx);
+      return tx.studentPortalCredential.create({ data: { studentId: id, username, pendingRecoveryEmail: email, passwordHash, active: true, mustChangePassword: true } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15000 });
     return Response.json({ ...accessResponse(credential), temporaryPassword: password }, { status: 201 });
   } catch (error) {
+    if (error instanceof StudentAccessPhoneConflict) return studentAccessPhoneResponse();
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) return studentAccessPhoneResponse();
     console.error("Error al crear acceso del alumno", error);
     return Response.json({ error: "No se pudo crear el acceso del alumno." }, { status: 500 });
   }

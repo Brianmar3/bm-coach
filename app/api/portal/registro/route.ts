@@ -6,6 +6,7 @@ import { hashPassword, passwordValidationError, portalCookieOptions, PORTAL_COOK
 import { LAST_PORTAL_COOKIE, portalExperienceCookieOptions } from "@/lib/portal-experience";
 import { parseRegistration, personalWorkspaceData } from "@/lib/self-service";
 import { SELF_SERVICE_SIGNUP_ENABLED } from "@/lib/self-service-signup";
+import { assertStudentAccessPhoneAvailable, lockStudentAccessPhone, StudentAccessPhoneConflict, studentAccessPhoneResponse } from "@/lib/student-access-phone";
 
 export const runtime = "nodejs";
 class AccountConflict extends Error {}
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
     const token = randomBytes(32).toString("base64url");
     const expiresAt = portalSessionExpiresAt();
     await prisma.$transaction(async (tx) => {
+      await lockStudentAccessPhone(tx, input.phone);
+      await assertStudentAccessPhoneAvailable(input.phone, null, undefined, tx);
       // Serialize registrations across instances; username uniquely reserves the normalized email.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(78341209)`;
       const recent = await tx.studentRecord.count({ where: { createdAt: { gte: new Date(Date.now() - 60000) }, data: { path: ["accountType"], equals: "SELF_SERVICE" } } });
@@ -51,12 +54,13 @@ export async function POST(request: Request) {
         data: { id, firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone, accountType: "SELF_SERVICE", trainerId: null, serviceType: "PERSONALIZED", status: "activo", studentType: "Adulto", birthDate: "", height: 0, weight: 0, goal: "", plan: "", monthlyFee: 0, dueDate: "", joinedAt: new Date().toISOString().slice(0, 10), notes: "", onboardingCompleted: false },
         portalCredential: { create: { username: input.email, pendingRecoveryEmail: input.email, passwordHash, active: true, mustChangePassword: false, sessions: { create: { tokenHash: sessionTokenHash(token), expiresAt } } } },
       } });
-    }, { timeout: 15000 });
+    }, { timeout: 15000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     const store = await cookies();
     store.set(PORTAL_COOKIE, token, portalCookieOptions(expiresAt));
     store.set(LAST_PORTAL_COOKIE, "student", portalExperienceCookieOptions());
     return Response.json({ next: "/portal/onboarding" }, { status: 201 });
   } catch (error) {
+    if (error instanceof StudentAccessPhoneConflict) return studentAccessPhoneResponse();
     if (error instanceof AccountConflict || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) return Response.json({ error: "No se puede crear una cuenta con esos datos. Si ya tenés acceso, iniciá sesión." }, { status: 409 });
     if (error instanceof Error && error.message === "REGISTRATION_LIMIT") return Response.json({ error: "Hay muchos registros en este momento. Intentá nuevamente en un minuto." }, { status: 429 });
     console.error("No se pudo crear la cuenta autogestionada", error instanceof Error ? error.name : "Error");
