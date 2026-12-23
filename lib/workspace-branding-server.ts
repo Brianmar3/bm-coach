@@ -28,7 +28,7 @@ export async function loadWorkspaceBranding(workspaceId: string) {
   ]);
   const data = workspace?.settings[0]?.data as { accentColor?: unknown; logoMode?: unknown; customLogoUrl?: unknown; systemName?: unknown } | null;
   const owner = workspace?.memberships[0]?.user;
-  const configuredName = normalizeWorkspaceName(data?.systemName);
+  const configuredName = typeof data?.systemName === "string" && !data.systemName.trim() ? "ArezGES" : normalizeWorkspaceName(data?.systemName);
   return getWorkspaceBranding({
   ...data,
   businessName: configuredName ?? owner?.brandName,

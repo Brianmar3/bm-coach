@@ -9,3 +9,5 @@
 :global(html[data-theme="light"]) .identity { --identity-gold:#a37a36; }
 @media(max-width:375px) { .logo { width:1.875rem; height:1.875rem; } }
 @media(min-width:640px) { .identity { gap:.625rem; } .logo { width:2.75rem; height:2.75rem; } }
+
+.subtitle { overflow-wrap:anywhere; }

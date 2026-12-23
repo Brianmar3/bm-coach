@@ -73,7 +73,7 @@ test("Configuración usa claves estables y guarda solo al enviar", () => {
   assert.doesNotMatch(source, /key=\{`\$\{method\}-\$\{index\}`\}/);
   assert.doesNotMatch(source, /key=\{`\$\{plan\.name\}-\$\{index\}`\}/);
   assert.match(source, /onSubmit=\{submit\}/);
-  assert.match(source, /await save\(\[value\]\)/);
+  assert.match(source, /await save\(\[value\],/);
 });
 
 test("Alumnos no reconstruye la lista fija de frecuencias", () => {

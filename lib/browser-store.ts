@@ -22,7 +22,13 @@ export function useBrowserStore<T>(key: string, initialValue: T[]) {
     return () => window.cancelAnimationFrame(frame);
   }, [key]);
 
-  async function save(next: T[]) {
+  async function save(next: T[], logo?: { file?: File | null; remove?: boolean }) {
+    let payload: FormData | string = JSON.stringify({ items: next });
+    if (logo?.file || logo?.remove) {
+      payload = new FormData(); payload.set("settings", JSON.stringify({ items: next }));
+      if (logo.file) payload.set("logo", logo.file);
+      if (logo.remove) payload.set("removeLogo", "true");
+    }
     const previous = items;
     setItems(next);
     const response = await fetch(`/api/store/${encodeURIComponent(key)}`, {

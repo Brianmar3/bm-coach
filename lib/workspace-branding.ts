@@ -4,7 +4,10 @@ export const BM_DEFAULT_ACCENT = "#D7B36D";
 export const WORKSPACE_LOGO_MODES = ["DEFAULT", "WHITE", "ACCENT", "CUSTOM"] as const;
 
 export type WorkspaceLogoMode = typeof WORKSPACE_LOGO_MODES[number];
+export type WorkspaceSubtitleMode = "DEFAULT" | "CUSTOM" | "HIDDEN";
 export type WorkspaceBranding = {
+  subtitleMode?: WorkspaceSubtitleMode;
+  customSubtitle?: string;
   accentColor: string;
   logoMode: WorkspaceLogoMode;
   customLogoUrl: string;
@@ -75,6 +78,8 @@ export function normalizeCustomLogoUrl(value: unknown) {
 
 export function getWorkspaceBranding(
   data: {
+    subtitleMode?: unknown;
+    customSubtitle?: unknown;
     accentColor?: unknown;
     logoMode?: unknown;
     customLogoUrl?: unknown;
@@ -91,7 +96,7 @@ export function getWorkspaceBranding(
   const logoMode = allowedLogoModes(plan).includes(requestedMode) && (requestedMode !== "CUSTOM" || customLogoUrl)
     ? requestedMode
     : "DEFAULT";
-  const systemName = normalizeWorkspaceName(data?.systemName);
+  const systemName = typeof data?.systemName === "string" && !data.systemName.trim() ? PLATFORM_FALLBACK_NAME : normalizeWorkspaceName(data?.systemName);
   // Keep explicit private-logo identities intact; translate only known defaults for display.
   const businessName = normalizeBrandIdentity(data?.businessName);
   const candidateName = isPremium
@@ -103,6 +108,8 @@ export function getWorkspaceBranding(
     : PLATFORM_FALLBACK_NAME;
   const displayName = logoMode === "CUSTOM" ? candidateName : platformDisplayName(candidateName);
   return {
+    subtitleMode: isPremium ? normalizeSubtitleMode(data?.subtitleMode) ?? "DEFAULT" : "DEFAULT",
+    customSubtitle: normalizeCustomSubtitle(data?.customSubtitle) ?? "",
     accentColor: workspaceAccentColor(data?.accentColor),
     logoMode,
     customLogoUrl,
@@ -153,4 +160,25 @@ export function workspaceOnboardingVariables(value: unknown) {
   const highlight = mix(accent, 255, 0.06);
   const buttonHighlight = contrast === "#FFFFFF" && relativeLuminance(highlight) > 0.183 ? accent : highlight;
   return { ...variables, "--ob-readable": readable, "--ob-contrast": contrast, "--ob-button-highlight": buttonHighlight };
+}
+
+export const MAX_WORKSPACE_SUBTITLE_LENGTH = 50;
+export function normalizeSubtitleMode(value: unknown): WorkspaceSubtitleMode | null {
+  return value === "DEFAULT" || value === "CUSTOM" || value === "HIDDEN" ? value : null;
+}
+export function normalizeCustomSubtitle(value: unknown) {
+  if (typeof value !== "string" || value.length > MAX_WORKSPACE_SUBTITLE_LENGTH || /[\r\n\x00-\x1f\x7f]/.test(value)) return null;
+  return value.trim();
+}
+export function subtitleSettingsForSave(requested: { subtitleMode?: unknown; customSubtitle?: unknown }, current: { subtitleMode?: unknown; customSubtitle?: unknown } | undefined, premium: boolean): { error: string; status: 400 | 403 } | { subtitleMode: WorkspaceSubtitleMode; customSubtitle: string } {
+  const previousMode = normalizeSubtitleMode(current?.subtitleMode) ?? "DEFAULT";
+  const previousText = normalizeCustomSubtitle(current?.customSubtitle) ?? "";
+  const mode = requested.subtitleMode === undefined ? previousMode : normalizeSubtitleMode(requested.subtitleMode);
+  const text = requested.customSubtitle === undefined ? previousText : normalizeCustomSubtitle(requested.customSubtitle);
+  if (!mode || text === null || (mode === "CUSTOM" && !text)) return { error: "Ingresá un subtítulo válido de hasta 50 caracteres.", status: 400 } as const;
+  if (!premium) {
+    if ((mode !== "DEFAULT" && mode !== previousMode) || text !== previousText) return { error: "Personalizar u ocultar el subtítulo requiere PREMIUM.", status: 403 } as const;
+    return { subtitleMode: previousMode, customSubtitle: previousText };
+  }
+  return { subtitleMode: mode, customSubtitle: text };
 }

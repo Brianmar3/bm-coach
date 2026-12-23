@@ -1,0 +1,34 @@
+.root{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-width:0;padding-bottom:6rem;--personalization-left:1rem;--personalization-width:calc(100% - 2rem)}
+.preview{position:sticky;top:calc(4.5rem + env(safe-area-inset-top) + .5rem);z-index:30;align-self:start;padding:.65rem .8rem;border:1px solid var(--border-soft);border-radius:1rem;background:var(--surface);box-shadow:0 8px 24px #0002;min-width:0}
+.preview>small{display:block;margin-bottom:.4rem;color:var(--foreground-muted);font-size:.65rem;letter-spacing:.06em}
+.previewIdentity{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+.previewIdentity>span:first-child{min-width:0;flex:1}
+.colorSample{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:.6rem;font-size:.75rem;font-weight:750}
+.controls{min-width:0;border:1px solid var(--border-soft);border-radius:1rem;background:var(--surface);padding:1rem}
+.controls section+section{border-top:1px solid var(--border-soft);margin-top:1.25rem;padding-top:1.25rem}
+.controls h2{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:1rem;font-weight:700;margin-bottom:.65rem}
+.controls h2 small{color:var(--brand-text);font-size:.65rem}
+.controls p,.controls small{color:var(--foreground-muted);font-size:.75rem;line-height:1.5}
+.controls label{display:block;font-size:.875rem;margin-top:.85rem;color:var(--foreground)}
+.controls label>input,.controls label>select{margin-top:.35rem}
+.controls small{display:block;margin-top:.35rem}
+.colorInputs{display:flex;gap:.65rem;margin-top:.35rem;align-items:center}
+.colorInputs input[type=color]{width:3rem;height:2.75rem;border:1px solid var(--border-soft);border-radius:.65rem;padding:.2rem;background:var(--input-bg);flex:none}
+.options,.upload{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;align-items:center}
+.options button,.logoOptions button,.upload button,.fileButton{border:1px solid var(--border-soft);border-radius:.75rem;padding:.55rem .7rem;min-height:2.75rem;font-size:.75rem;background:var(--input-bg);color:var(--foreground);font-weight:600}
+.options button{display:flex;align-items:center;gap:.4rem}
+.options i{width:.9rem;height:.9rem;border-radius:50%;border:1px solid #8885}
+.options button[aria-pressed=true],.logoOptions button[aria-pressed=true]{border-color:var(--bm-accent);box-shadow:0 0 0 1px var(--bm-accent);background:var(--bm-accent-soft)}
+.logoOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.root button:disabled{opacity:.5;cursor:not-allowed}
+.controls .fileButton{display:inline-flex;align-items:center;cursor:pointer;margin:0}
+.upload img{object-fit:contain;border:1px solid var(--border-soft);border-radius:.5rem;background:var(--input-bg)}
+.textButton{min-height:2.75rem;color:var(--brand-text);font-size:.8rem;font-weight:600;margin-top:.5rem}
+.saveBar{position:fixed;z-index:35;left:var(--personalization-left);width:var(--personalization-width);bottom:calc(4.9rem + env(safe-area-inset-bottom) + .5rem);display:flex;align-items:center;gap:.5rem;padding:.65rem;border:1px solid var(--border-soft);border-radius:1rem;background:var(--surface);box-shadow:0 -6px 24px #0002}
+.saveBar span{font-size:.7rem;color:var(--foreground-muted)}
+.saveBar button{margin-left:auto;min-height:2.75rem;border-radius:.7rem;padding:.5rem .8rem;font-size:.8rem;font-weight:700}
+.root input,.root select{scroll-margin-top:13rem;scroll-margin-bottom:12rem}
+@media(min-width:1280px){.root{grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);align-items:start}.controls{grid-column:1;grid-row:1}.preview{grid-column:2;grid-row:1;padding:1rem}.previewIdentity{flex-wrap:wrap}}
+@media(min-width:1024px){.saveBar{bottom:1rem}}
+@media(max-width:1023px){:global(html[data-trainer-keyboard="open"]) .preview{position:static}:global(html[data-trainer-keyboard="open"]) .saveBar{position:static;width:auto;grid-column:1;box-shadow:none}:global(html[data-trainer-keyboard="open"]) .root{padding-bottom:1rem}.root:focus-within .preview{scroll-margin-top:5rem}}
+@media(max-width:360px){.saveBar span{display:none}.saveBar button{width:100%}.controls{padding:.8rem}}

@@ -1,3 +1,5 @@
+import { validRequestOrigin } from "@/lib/portal-auth";
+import { saveWorkspaceLogoDraft, type WorkspaceLogoChange } from "@/lib/workspace-personalization-logo";
 import { requireTrainerWorkspace } from "@/lib/trainer-workspace";
 import { publicStudent } from "@/lib/student-media";
 import { coachedStudentsWhere } from "@/lib/coached-students";
@@ -10,7 +12,7 @@ import { Prisma } from "@prisma/client";
 import { assignedPlan, canonicalPlanName, isPersistentPlanId, plansWithIds, removedAssignedPlan, synchronizedStudentPlan, validateCoachPlans, validatePaymentMethods } from "@/lib/coach-plans";
 import type { CoachSettings, Student } from "@/types/gestion";
 import { normalizeTransferDetails, validateTransferDetails } from "@/lib/transfer-payment";
-import { allowedLogoModes, normalizeAccentColor, normalizeCustomLogoUrl, normalizeLogoMode, normalizeWorkspaceName, resolveWorkspaceBranding } from "@/lib/workspace-branding";
+import { allowedLogoModes, normalizeAccentColor, normalizeCustomLogoUrl, normalizeLogoMode, normalizeWorkspaceName, subtitleSettingsForSave, resolveWorkspaceBranding } from "@/lib/workspace-branding";
 import { loadWorkspaceBrandingPlan } from "@/lib/workspace-branding-server";
 import { assertTrainerCanReplaceStudents, TrainerStudentLimitError } from "@/lib/trainer-plan-limits-server";
 
@@ -54,10 +56,28 @@ export async function PUT(request: Request, context: RouteContext<"/api/store/[c
   const repository = getCollection(collection);
   if (!repository) return Response.json({ error: "Colección no disponible." }, { status: 404 });
   const { workspaceId } = await requireTrainerWorkspace();
-  const body = await request.json() as { items?: Array<{ id: string }> };
+  let file: File | null = null;
+  let removeLogo = false;
+  let body: { items?: Array<{ id: string }> };
+  if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    if (collection !== "bm-coach-settings" || !validRequestOrigin(request)) return Response.json({ error: "Solicitud no permitida." }, { status: 403 });
+    const form = await request.formData().catch(() => null);
+    if (!form) return Response.json({ error: "Formulario inválido." }, { status: 400 });
+    const upload = form.get("logo");
+    file = upload instanceof File ? upload : null;
+    removeLogo = form.get("removeLogo") === "true";
+    if (upload && !file || file && removeLogo) return Response.json({ error: "Logo inválido." }, { status: 400 });
+    try { body = JSON.parse(String(form.get("settings"))); } catch { return Response.json({ error: "Configuración inválida." }, { status: 400 }); }
+  } else {
+    try { body = await request.json(); } catch { return Response.json({ error: "Datos inválidos." }, { status: 400 }); }
+  }
+  if (!body || typeof body !== "object") return Response.json({ error: "Datos inválidos." }, { status: 400 });
   if (!Array.isArray(body.items) || body.items.some((item) => typeof item?.id !== "string" || !item.id)) return Response.json({ error: "Datos inválidos." }, { status: 400 });
   if (collection === "bm-coach-events" && body.items.some((item) => item.id.startsWith("account-deletion-audit-"))) return Response.json({ error: "Identificador reservado." }, { status: 400 });
-  if (collection === "bm-coach-settings") return saveCoachSettings(body.items, workspaceId);
+  if (collection === "bm-coach-settings") {
+    const items = body.items;
+    return file || removeLogo ? saveWorkspaceLogoDraft(workspaceId, file, removeLogo, change => saveCoachSettings(items, workspaceId, change)) : saveCoachSettings(items, workspaceId);
+  }
   if (collection === "bm-coach-students") {
     const items = body.items;
     if (items.some(isSelfService)) return Response.json({ error: "Las cuentas autogestionadas se administran por separado." }, { status: 400 });
@@ -88,7 +108,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/store/[c
   return Response.json({ ok: true });
 }
 
-async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: string) {
+async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: string, logoChange?: WorkspaceLogoChange) {
   if (items.length !== 1) return Response.json({ error: "La configuración principal no es válida." }, { status: 400 });
   const requested = items[0] as unknown as CoachSettings;
   if (!Array.isArray(requested.plans) || !Array.isArray(requested.paymentMethods)) {
@@ -112,11 +132,16 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
       ]);
       const current = currentRecord?.data as unknown as CoachSettings | undefined;
       const currentCustomLogoUrl = normalizeCustomLogoUrl(current?.customLogoUrl);
-      const systemName = brandingPlan === "PREMIUM" ? normalizeWorkspaceName(requested.systemName) : normalizeWorkspaceName(current?.systemName) ?? "ArezGES";
+      const systemName = brandingPlan === "PREMIUM" ? (typeof requested.systemName === "string" && requested.systemName.trim() === "" ? "ArezGES" : normalizeWorkspaceName(requested.systemName)) : normalizeWorkspaceName(current?.systemName) ?? "ArezGES";
+      const subtitle = subtitleSettingsForSave(requested, current, brandingPlan === "PREMIUM");
+      if ("error" in subtitle) return Response.json({ error: subtitle.error }, { status: subtitle.status });
+      if (logoChange && brandingPlan !== "PREMIUM") return Response.json({ error: "El logo propio requiere PREMIUM." }, { status: 403 });
+      const nextLogoUrl = logoChange ? logoChange.url : currentCustomLogoUrl;
+      if (logoChange) logoChange.previousUrl = currentCustomLogoUrl;
       if (!systemName) return Response.json({ error: "El nombre de tu espacio debe tener entre 1 y 36 caracteres." }, { status: 400 });
       if (!allowedLogoModes(brandingPlan).includes(logoMode)) return Response.json({ error: `El plan ${brandingPlan} no permite usar el estilo ${logoMode}.` }, { status: 403 });
-      if (normalizeCustomLogoUrl(requested.customLogoUrl) !== currentCustomLogoUrl) return Response.json({ error: "El logo personalizado sólo puede cambiarse mediante la carga segura de archivos." }, { status: 400 });
-      if (logoMode === "CUSTOM" && !currentCustomLogoUrl) return Response.json({ error: "Subí un logo válido antes de activar el estilo personalizado." }, { status: 400 });
+      if (!logoChange && normalizeCustomLogoUrl(requested.customLogoUrl) !== currentCustomLogoUrl) return Response.json({ error: "El logo personalizado sólo puede cambiarse mediante la carga segura de archivos." }, { status: 400 });
+      if (logoMode === "CUSTOM" && !nextLogoUrl) return Response.json({ error: "Subí un logo válido antes de activar el estilo personalizado." }, { status: 400 });
       const requestedPersistentPlans = plansWithIds(requested.plans);
       const currentPlans = plansWithIds(current?.plans).map((plan, index) => {
         if (plan.id) return plan;
@@ -150,7 +175,8 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
         ...persistedRequested,
         accentColor,
         logoMode,
-        customLogoUrl: currentCustomLogoUrl,
+        ...subtitle,
+        customLogoUrl: nextLogoUrl,
         systemName,
         plans: nextPlans,
         paymentMethods: requested.paymentMethods.map((method) => method.trim()),

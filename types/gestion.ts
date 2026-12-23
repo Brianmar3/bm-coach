@@ -154,6 +154,8 @@ export type AttendanceGeneralSummary = {
 export type CoachSettings = {
   id?: string;
   systemName: string;
+  subtitleMode?: "DEFAULT" | "CUSTOM" | "HIDDEN";
+  customSubtitle?: string;
   coachName: string;
   phone: string;
   email: string;

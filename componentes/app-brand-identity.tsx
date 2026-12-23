@@ -13,9 +13,9 @@ export function AppBrandIdentity({ branding, cachedLogo }: { branding: Workspace
       : <WorkspaceBrandLogo branding={branding} cachedSrc={cachedLogo} className={styles.logo} />}
     <span className={styles.copy}>
       <span className={styles.name} title={name}>{name === AREZGES.name ? <>Arez<span className={styles.gold}>GES</span></> : name}</span>
-      <span className={styles.subtitle} aria-label="Gestión · Entrenamiento · Seguimiento">
+      {branding.subtitleMode !== "HIDDEN" && (branding.subtitleMode === "CUSTOM" && branding.customSubtitle ? <span className={styles.subtitle}>{branding.customSubtitle}</span> : <span className={styles.subtitle} aria-label="Gestión · Entrenamiento · Seguimiento">
         <span><b>G</b>estión</span><span aria-hidden="true">·</span><span><b>E</b>ntrenamiento</span><span aria-hidden="true">·</span><span><b>S</b>eguimiento</span>
-      </span>
+      </span>)}
     </span>
   </span>;
 }

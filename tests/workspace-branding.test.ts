@@ -41,7 +41,8 @@ test("nombre comercial premium usa el campo existente y queda aislado por plan y
   assert.equal(resolveWorkspaceBranding({ businessName: " ", workspaceName: "Workspace Norte", trainerDisplayName: "Brian Martínez" }, "PREMIUM").displayName, "Workspace Norte");
   assert.equal(resolveWorkspaceBranding({ businessName: " ", workspaceName: " ", trainerDisplayName: "Brian Martínez" }, "PREMIUM").displayName, "Brian Martínez");
   const route = read("app/api/store/[collection]/route.ts");
-  assert.match(route, /systemName = brandingPlan === "PREMIUM" \? normalizeWorkspaceName\(requested\.systemName\) : normalizeWorkspaceName\(current\?\.systemName\)/);
+  assert.match(route, /systemName = brandingPlan === "PREMIUM"/);
+  assert.match(route, /requested\.systemName\.trim\(\) === "" \? "ArezGES"/);
   assert.match(read("componentes/admin-topbar.tsx"), /branding\.displayName/);
   assert.match(read("componentes/portal-visuals.tsx"), /branding\.displayName/);
   assert.match(read("componentes/portal-shell.tsx"), /current\.displayName === body\.displayName/);
@@ -130,13 +131,11 @@ test("upload rechaza tipo inválido, firma falsa y archivos mayores a 3 MB", () 
   assert.equal(validateWorkspaceLogoBytes(new Uint8Array([1, 2, 3]), "image/png"), null);
 });
 
-test("Configuración muestra progreso, éxito y error y aplica el branding sin refresh", () => {
+test("Configuración confirma el guardado y publica solo la respuesta persistida", () => {
   const settings = read("app/configuracion/page.tsx");
-  assert.match(settings, /Subiendo\.\.\./);
-  assert.match(settings, /Logo actualizado/);
-  assert.match(settings, /role=\{uploadStatus\.kind === "error" \? "alert" : "status"\}/);
-  assert.match(settings, /onPersistedLogo\(body\.branding\)/);
-  assert.match(settings, /publishWorkspaceBranding/);
+  assert.match(settings, /save\(\[value\], \{ file: logoFile, remove: removeLogo \}\)/);
+  assert.match(settings, /publishWorkspaceBranding\(\{ settings: result.settings \}\)/);
+  assert.match(read("componentes/workspace-personalization.tsx"), /Personalización guardada/);
 });
 
 test("logo roto o downgrade usan el logo ArezGES como fallback", () => {
@@ -178,18 +177,10 @@ test("Master conserva dorado BM y la personalización queda fuera de Plataforma"
 });
 
 test("Configuración ofrece presets, preview y controles de logo por plan", () => {
-  const settings = read("app/configuracion/page.tsx");
-  assert.match(settings, /label: "Personalización"/);
-  assert.match(settings, /type="color"/);
-  assert.match(settings, /Vista previa/);
-  assert.match(settings, /Restablecer color ArezGES/);
-  assert.match(settings, /update\("accentColor", BM_DEFAULT_ACCENT\)/);
-  assert.match(settings, /Estilo del logo/);
-  assert.match(settings, /Subir logo propio/);
-  assert.match(settings, /Reemplazar logo/);
-  assert.match(settings, /Eliminar logo/);
-  assert.match(settings, /Volver al logo ArezGES/);
-  assert.match(settings, /<AppBrandIdentity branding=\{resolveWorkspaceBranding\(value, value.brandingPlan\)\}/);
+  const settings = read("componentes/workspace-personalization.tsx");
+  for (const text of ["type=\"color\"", "Vista previa", "Restablecer color ArezGES", "Estilo del logo", "Subir logo propio", "Reemplazar logo", "Eliminar logo", "Volver al logo ArezGES"]) assert.ok(settings.includes(text));
+  assert.match(settings, /<AppBrandIdentity branding=\{preview\}/);
+  assert.match(read("app/configuracion/page.tsx"), /<WorkspacePersonalization/);
 });
 
 test("listado Master es compacto, conserva filtros y agrega búsqueda", () => {
