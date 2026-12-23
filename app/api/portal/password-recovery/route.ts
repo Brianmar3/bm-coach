@@ -18,7 +18,7 @@ function error(message: string, status: number) {
 export async function GET() {
   const session = await getPortalSession({ allowSelfService: true });
   if (!session) return error("Iniciá sesión para vincular el correo.", 401);
-  return Response.json({ email: session.credential.recoveryEmail, enabled: Boolean(recoveryMailConfig()) }, { headers });
+  return Response.json({ email: session.credential.recoveryEmail, pendingEmail: session.credential.pendingRecoveryEmail, enabled: Boolean(recoveryMailConfig()) }, { headers });
 }
 
 export async function POST(request: Request) {

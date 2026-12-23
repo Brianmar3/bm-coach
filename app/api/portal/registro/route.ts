@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         // Legacy compatibility only: this does not grant a paid service or an assignment.
         serviceType: "PERSONALIZED",
         data: { id, firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone, accountType: "SELF_SERVICE", trainerId: null, serviceType: "PERSONALIZED", status: "activo", studentType: "Adulto", birthDate: "", height: 0, weight: 0, goal: "", plan: "", monthlyFee: 0, dueDate: "", joinedAt: new Date().toISOString().slice(0, 10), notes: "", onboardingCompleted: false },
-        portalCredential: { create: { username: input.email, passwordHash, active: true, mustChangePassword: false, sessions: { create: { tokenHash: sessionTokenHash(token), expiresAt } } } },
+        portalCredential: { create: { username: input.email, pendingRecoveryEmail: input.email, passwordHash, active: true, mustChangePassword: false, sessions: { create: { tokenHash: sessionTokenHash(token), expiresAt } } } },
       } });
     }, { timeout: 15000 });
     const store = await cookies();

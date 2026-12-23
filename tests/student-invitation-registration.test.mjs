@@ -6,7 +6,7 @@ import * as invitations from '../lib/student-invitations.ts';
 import * as policy from '../lib/student-invitation-password.ts';
 import * as onboarding from '../lib/student-onboarding.ts';
 const require=createRequire(import.meta.url), ts=require('typescript');
-const registration={firstName:'Ana',lastName:'Paz',phone:'3415551234',username:'Ana.Paz',password:'Password123',confirmPassword:'Password123'};
+const registration={firstName:'Ana',lastName:'Paz',phone:'3415551234',email:'ana@example.test',username:'Ana.Paz',password:'Password123',confirmPassword:'Password123'};
 
 function fixture(serviceType='CLASSES') {
   const students=[],credentials=[],sessions=[],cookieValues=new Map();
@@ -50,6 +50,7 @@ for(const service of ['CLASSES','PERSONALIZED','MIXED']) test(`${service}: alta 
   assert.equal(f.students[0].data.birthDate,'');assert.equal(f.students[0].data.onboardingCompleted,false);
   assert.equal(f.students[0].workspaceId,'workspace-a');assert.equal(f.students[0].serviceType,service);
   assert.notEqual(f.credentials[0].passwordHash,registration.password);
+  assert.equal(f.credentials[0].pendingRecoveryEmail,registration.email);assert.equal(f.credentials[0].recoveryEmail,undefined);
   const logged=await f.login(request('/api/portal/login',{username:registration.username,password:registration.password}));assert.equal(logged.status,200);
   assert.equal((await logged.json()).offlineIdentity.workspaceId,'workspace-a');assert.ok(await f.auth.getPortalSession());
   const other={id:'student-b',workspaceId:'workspace-b',data:{birthDate:'1990-01-01'}};f.students.push(other);
@@ -71,10 +72,10 @@ test('contraseña válida cumple todo; login general conserva su política anter
   assert.equal(policy.INVITATION_PASSWORD_HELP,'Mínimo 10 caracteres, con una mayúscula, una minúscula y un número.');
   assert.deepEqual(policy.invitationPasswordRequirements('').map(item=>item.label),['10 caracteres mínimo','1 mayúscula','1 minúscula','1 número']);
 });
-test('formulario común tiene seis campos, checklist vinculado sin texto redundante y birthDate sólo en onboarding',()=>{
+test('formulario común tiene siete campos, checklist vinculado sin texto redundante y birthDate sólo en onboarding',()=>{
   const form=readFileSync(new URL('../componentes/student-invitation-form.tsx',import.meta.url),'utf8');
   assert.doesNotMatch(form,/birthDate|Fecha de nacimiento/);
-  assert.deepEqual([...form.matchAll(/<input name="([^"]+)"/g)].map(match=>match[1]),['firstName','lastName','phone','username','password','confirmPassword']);
+  assert.deepEqual([...form.matchAll(/<input name="([^"]+)"/g)].map(match=>match[1]),['firstName','lastName','phone','email','username','password','confirmPassword']);
   assert.match(form,/invitationPasswordValidationError\(body.password\)/);assert.match(form,/body.password !== body.confirmPassword/);
   assert.doesNotMatch(form,/INVITATION_PASSWORD_HELP|invitation-password-help/);assert.match(form,/invitationPasswordRequirements\(password\)/);assert.match(form,/aria-describedby="invitation-password-checklist"/);
   assert.match(form,/Mostrar contraseña/);assert.match(form,/var\(--success\)/);

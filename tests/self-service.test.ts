@@ -102,6 +102,8 @@ test("registro crea cuenta, credencial y sesión atómicamente y envía a onboar
   assert.equal(data.data.accountType, "SELF_SERVICE"); assert.equal(data.data.trainerId, null);
   assert.equal(data.data.monthlyFee, 0); assert.equal(data.data.plan, ""); assert.equal(data.data.onboardingCompleted, false);
   assert.equal(data.portalCredential.create.username, "ana@example.com");
+  assert.equal(data.portalCredential.create.pendingRecoveryEmail, "ana@example.com");
+  assert.equal(data.portalCredential.create.recoveryEmail, undefined);
   assert.equal(data.portalCredential.create.passwordHash, "scrypt$hash");
   assert.equal(data.portalCredential.create.sessions.create.tokenHash, "token-hash");
   assert.equal(h.cookieWrites.length, 2);

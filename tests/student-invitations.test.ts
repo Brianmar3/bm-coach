@@ -15,7 +15,7 @@ const publicPage = read("app/join/student/[token]/page.tsx");
 const publicForm = read("componentes/student-invitation-form.tsx");
 const manual = read("app/api/alumnos/route.ts");
 const proxy = read("proxy.ts");
-const validInput = { firstName: "Ana", lastName: "Paz", phone: "341 555 1234", birthDate: "2000-01-01", username: "AnA.Paz", password: "Password123", confirmPassword: "Password123" };
+const validInput = { firstName: "Ana", lastName: "Paz", phone: "341 555 1234", birthDate: "2000-01-01", email: "ana@example.test", username: "AnA.Paz", password: "Password123", confirmPassword: "Password123" };
 
 test("token aleatorio y hash irreversible, cifrado sólo para copiar enlace", () => {
   process.env.BM_COACH_ADMIN_TOKEN = "x".repeat(40);
