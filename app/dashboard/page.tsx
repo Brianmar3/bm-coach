@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StudentConsistencyCard } from "@/componentes/student-consistency-card";
 import { DashboardMotion, DashboardCounter, DashboardWeatherIcon } from "@/componentes/dashboard-motion";
 import { dashboardProgress } from "@/lib/dashboard-presentation";
 import styles from "@/componentes/trainer-dashboard.module.css";
@@ -136,7 +137,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
     </section>
 
     <section className="grid gap-3 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <RankingPanel items={data.ranking} />
+      <div className="min-w-0 space-y-3"><StudentConsistencyCard /><RankingPanel items={data.ranking} /></div>
       <EventsPanel events={data.upcomingEvents} />
     </section>
   </div>;

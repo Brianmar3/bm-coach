@@ -1,3 +1,4 @@
+import { consistencyWorkspaceAllowed } from "@/lib/student-consistency-policy";
 import { validRequestOrigin } from "@/lib/portal-auth";
 import { saveWorkspaceLogoDraft, type WorkspaceLogoChange } from "@/lib/workspace-personalization-logo";
 import { requireTrainerWorkspace } from "@/lib/trainer-workspace";
@@ -111,9 +112,11 @@ export async function PUT(request: Request, context: RouteContext<"/api/store/[c
 async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: string, logoChange?: WorkspaceLogoChange) {
   if (items.length !== 1) return Response.json({ error: "La configuración principal no es válida." }, { status: 400 });
   const requested = items[0] as unknown as CoachSettings;
+  if (requested.consistencyEnabled !== undefined && typeof requested.consistencyEnabled !== "boolean") return Response.json({error:"La opción de constancia no es válida."},{status:400});
   if (!Array.isArray(requested.plans) || !Array.isArray(requested.paymentMethods)) {
     return Response.json({ error: "Los planes y métodos de pago no son válidos." }, { status: 400 });
   }
+  if (requested.consistencyEnabled === true && !consistencyWorkspaceAllowed(workspaceId)) return Response.json({error:"Este espacio no está autorizado para el piloto de constancia."},{status:403});
   const planError = validateCoachPlans(requested.plans);
   const methodError = validatePaymentMethods(requested.paymentMethods);
   const transferError = validateTransferDetails(requested.transferDetails);
@@ -173,6 +176,7 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
       void _displayName;
       const settings: CoachSettings = {
         ...persistedRequested,
+        consistencyEnabled: requested.consistencyEnabled ?? current?.consistencyEnabled ?? false,
         accentColor,
         logoMode,
         ...subtitle,

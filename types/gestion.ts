@@ -152,6 +152,7 @@ export type AttendanceGeneralSummary = {
 };
 
 export type CoachSettings = {
+  consistencyEnabled?: boolean;
   id?: string;
   systemName: string;
   subtitleMode?: "DEFAULT" | "CUSTOM" | "HIDDEN";

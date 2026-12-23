@@ -1,0 +1,12 @@
+.card{min-width:0;padding:1.05rem;border:1px solid var(--border-soft);border-radius:1.15rem;background:var(--surface);color:var(--foreground);scroll-margin-top:6rem;box-shadow:0 4px 18px #00000008}
+.title{font-size:1rem;font-weight:700;letter-spacing:-.025em;line-height:1.3}
+.indicators{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.85rem}
+.indicator{--tone:var(--success);min-width:0;padding:.7rem .6rem;text-align:left;border:1px solid color-mix(in srgb,var(--tone) 20%,var(--border-soft));border-radius:.85rem;background:color-mix(in srgb,var(--tone) 5%,var(--surface));color:var(--foreground);cursor:pointer;touch-action:manipulation}
+.indicator[data-state="FOLLOW_UP"]{--tone:var(--warning)}.indicator[data-state="RISK"]{--tone:var(--danger)}
+.indicator[aria-pressed="true"]{border-color:color-mix(in srgb,var(--tone) 65%,var(--border-soft));background:color-mix(in srgb,var(--tone) 9%,var(--surface))}
+.value{display:block;font-size:1.7rem;font-weight:750;line-height:1.2;letter-spacing:-.045em;color:var(--tone);font-variant-numeric:tabular-nums}
+.label{display:block;margin-top:.25rem;font-size:.7rem;line-height:1.35;overflow-wrap:anywhere}
+.details{margin-top:.65rem}.details>summary{cursor:pointer;min-height:2.75rem;padding:.7rem 0;font-size:.75rem;font-weight:600;color:var(--brand-text)}
+.indicator:focus-visible,.details>summary:focus-visible{outline:2px solid var(--brand-text);outline-offset:3px}
+@media(min-width:1024px){.card{padding:1.2rem}.title{font-size:1.125rem}}
+@media(prefers-reduced-motion:no-preference){.indicator{transition:background-color 150ms,border-color 150ms,transform 120ms}.indicator:active{transform:scale(.98)}}

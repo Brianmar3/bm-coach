@@ -916,6 +916,7 @@ model AchievementNotification {
 }
 
 enum StudentNotificationType {
+  CONSISTENCY
   MESSAGE
   FEEDBACK
   ANNOUNCEMENT
@@ -944,6 +945,7 @@ model StudentNotification {
 }
 
 enum TrainerNotificationType {
+  CONSISTENCY
   CLASS_RESPONSE
   POINTS
   WORKOUT_COMPLETED
