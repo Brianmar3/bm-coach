@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TrainerModuleHeader } from "@/componentes/trainer-module-header";
 import { KeyboardResults } from "@/componentes/keyboard-results";
 
 export function ModuleShell({
@@ -8,6 +9,9 @@ export function ModuleShell({
   hideHeader = false,
   flushTop = false,
   unified = false,
+  compactHeader = false,
+  className = "",
+  headerClassName = "",
   children,
 }: {
   title: string;
@@ -16,12 +20,15 @@ export function ModuleShell({
   hideHeader?: boolean;
   flushTop?: boolean;
   unified?: boolean;
+  compactHeader?: boolean;
+  className?: string;
+  headerClassName?: string;
   children: ReactNode;
 }) {
   return (
-    <main className={`admin-page ${unified ? "trainer-unified" : ""} min-h-screen px-4 pb-8 text-[var(--foreground)] sm:px-6 md:px-8 md:pb-12 xl:px-10 ${flushTop ? "pt-5 md:pt-7" : "pt-6 md:pt-9"}`}>
+    <main className={`admin-page ${unified ? "trainer-unified" : ""} min-h-screen px-4 pb-8 text-[var(--foreground)] sm:px-6 md:px-8 md:pb-12 xl:px-10 ${compactHeader ? "pt-0" : flushTop ? "pt-5 md:pt-7" : "pt-6 md:pt-9"}${className ? ` ${className}` : ""}`}>
       <div className="mx-auto min-w-0 max-w-7xl">
-        {!hideHeader && (
+        {!hideHeader && (compactHeader ? <TrainerModuleHeader title={title} description={subtitle} action={action} className={headerClassName} /> : (
           <header className="bm-surface bm-card-pad admin-page-header mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[.24em] text-yellow-400">Gestión diaria</p>
@@ -30,7 +37,7 @@ export function ModuleShell({
             </div>
             {action && <div className="admin-module-action flex shrink-0 items-center">{action}</div>}
           </header>
-        )}
+        ))}
         <KeyboardResults>{children}</KeyboardResults>
       </div>
     </main>

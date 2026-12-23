@@ -182,9 +182,9 @@ export default function EventosPage() {
   }
 
   return (
-    <ModuleShell
+    <ModuleShell compactHeader
       title="Eventos"
-      subtitle="Organizá evaluaciones, reuniones, competencias y recordatorios."
+      subtitle=""
       action={<button onClick={() => begin()} className="rounded-xl bg-yellow-400 px-4 py-3 font-bold text-zinc-950 transition hover:bg-yellow-300">+ Crear evento</button>}
     >
       {error && !open && <p role="alert" className="mb-5 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}

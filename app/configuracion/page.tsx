@@ -1,4 +1,6 @@
 "use client";
+import { TrainerModuleHeader } from "@/componentes/trainer-module-header";
+import headerStyles from "@/componentes/trainer-module-header.module.css";
 import { preventImplicitSubmit } from "@/componentes/keyboard-dialog";
 
 
@@ -113,13 +115,13 @@ export default function ConfiguracionPage() {
   function addMethod() { setMethodKeys((current) => current.map((key, index) => index === value.paymentMethods.length ? crypto.randomUUID() : key)); update("paymentMethods", [...value.paymentMethods, "Nuevo método"]); }
   const currency = (amount: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: value.currency || "ARS", maximumFractionDigits: 2 }).format(amount);
 
-  return <ModuleShell title="Configuración" subtitle="Administrá los datos y preferencias de tu espacio." hideHeader>
+  return <ModuleShell compactHeader title="Configuración" subtitle="" className={headerStyles.settingsPage} headerClassName={headerStyles.settingsMainHeader}>
     <div className="settings-layout">
     <nav aria-label="Secciones de configuración" className={`settings-menu ${active ? "settings-menu-mobile-hidden" : ""}`}>
-      <h1 className="settings-menu-title">Configuración</h1>
+
       {groups.map((group) => <div key={group.label} className="settings-menu-group"><h2>{group.label}</h2><div className="settings-menu-items">{group.items.map((section) => <button key={section.id} type="button" onClick={() => navigate(section.id)} aria-current={active === section.id ? "page" : undefined} className="settings-menu-item"><span className="settings-menu-icon">{section.id === "notificaciones" ? <BmBellIcon className="size-5" /> : section.id === "cobros" ? <BmPaymentIcon className="size-5" /> : section.id === "general" ? <BmSettingsIcon className="size-5" /> : <BmSlidersIcon className="size-5" />}</span><span className="settings-menu-copy"><strong>{section.label}</strong><small>{section.description}</small></span><span aria-hidden="true" className="settings-menu-chevron">›</span></button>)}</div></div>)}
     </nav>
-    {active && <div className="settings-detail"><div className="settings-detail-heading"><button type="button" onClick={() => navigate(null)} aria-label="Volver a Configuración">←</button><h1>{sections.find((item) => item.id === active)?.label}</h1></div>
+    {active && <div className="settings-detail"><TrainerModuleHeader title={sections.find((item) => item.id === active)?.label ?? "Configuración"} level={2} className={headerStyles.settingsSubheader} leading={<button type="button" onClick={() => navigate(null)} aria-label="Volver a Configuración">←</button>} />
     <form onKeyDown={preventImplicitSubmit} id="settings-form" onSubmit={submit} className="min-w-0 space-y-4">
       {savedSection === active && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-200">Cambios de {sections.find((item) => item.id === active)?.label} guardados correctamente.</p>}
       {error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}

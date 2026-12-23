@@ -125,8 +125,6 @@ export function PointsRanking() {
     <section id={RANKING_SECTION_ID} tabIndex={-1} className="trainer-points-ranking scroll-mt-[calc(env(safe-area-inset-top)+6rem)] rounded-2xl border border-yellow-400/15 bg-gradient-to-br from-zinc-900 to-[#0b0b0b] p-4 shadow-[0_14px_35px_rgba(0,0,0,.22)] focus:outline-none sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.16em] text-yellow-400">Ranking por puntos</p>
-          <p className="mt-1 text-sm text-zinc-500">Compromiso, constancia y progreso registrado.</p>
           {openedFromAnchor && <button type="button" onClick={() => window.history.back()} className="mt-2 min-h-9 text-xs font-bold text-yellow-300">← Volver</button>}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1 rounded-xl bg-zinc-950 p-1">

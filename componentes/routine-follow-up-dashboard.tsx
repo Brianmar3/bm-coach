@@ -24,7 +24,7 @@ const showDate = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).t
 const valueOrDash = (value: number | null, suffix = "") => value === null ? "—" : `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format(value)}${suffix}`;
 const stateLabels: Record<AdminFollowUpState, string> = { on_track: "Al día", attention: "Necesita atención", no_data: "Sin datos" };
 
-export function RoutineFollowUpDashboard({ initialStudentId = "", initialSessionId = "", initialStudentIds = [], initialSessionIds = [] }: { initialStudentId?: string; initialSessionId?: string; initialStudentIds?: string[]; initialSessionIds?: string[] }) {
+export function RoutineFollowUpDashboard({ initialStudentId = "", initialSessionId = "", initialStudentIds = [], initialSessionIds = [], hideHeader = false }: { initialStudentId?: string; initialSessionId?: string; initialStudentIds?: string[]; initialSessionIds?: string[]; hideHeader?: boolean }) {
   const [students, setStudents] = useState<AdminStudentFollowUp[]>([]);
   const [summary, setSummary] = useState(emptySummary);
   const [loading, setLoading] = useState(true);
@@ -86,8 +86,8 @@ export function RoutineFollowUpDashboard({ initialStudentId = "", initialSession
   const hasFilters = Boolean(query) || status !== "all" || location !== "all";
   const retrySummary = () => { setError(""); setLoading(true); setReload((value) => value + 1); };
 
-  return <section aria-labelledby="follow-up-title">
-    <header className="mb-4"><p className="text-[11px] font-black uppercase tracking-[.2em] text-[var(--brand-text)]">Control de entrenamiento</p><div className="mt-1 flex flex-wrap items-end justify-between gap-2"><div><h2 id="follow-up-title" className="text-2xl font-black text-zinc-100">Seguimiento</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Adherencia, evolución y señales reales de cada plan activo.</p></div><p className="text-[11px] text-[var(--foreground-muted)]">Cumplimiento sobre semanas completas del plan</p></div></header>
+  return <section aria-labelledby={hideHeader ? undefined : "follow-up-title"} aria-label={hideHeader ? "Seguimiento de entrenamientos" : undefined}>
+    {!hideHeader && <header className="mb-4"><p className="text-[11px] font-black uppercase tracking-[.2em] text-[var(--brand-text)]">Control de entrenamiento</p><div className="mt-1 flex flex-wrap items-end justify-between gap-2"><div><h2 id="follow-up-title" className="text-2xl font-black text-zinc-100">Seguimiento</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Adherencia, evolución y señales reales de cada plan activo.</p></div><p className="text-[11px] text-[var(--foreground-muted)]">Cumplimiento sobre semanas completas del plan</p></div></header>}
     {initialSessionIds.length > 1 && !selectedStudent && <p role="status" className="mb-4 rounded-xl border border-yellow-400/20 bg-yellow-400/[.05] px-3 py-2 text-xs text-yellow-100">{initialSessionIds.length} entrenamientos completados hoy · mostrando los alumnos vinculados.</p>}
     {error && students.length > 0 && <div className="mb-4"><ErrorState compact title="No pudimos actualizar el seguimiento." retry={retrySummary} /></div>}
     {error && students.length === 0 ? null : loading && students.length === 0 ? <CardGridSkeleton /> : <div className="grid grid-cols-2 gap-2 lg:grid-cols-4"><Metric label="Alumnos en seguimiento" value={String(summary.trackedStudents)} helper="Con rutina activa" /><Metric label="Al día" value={`${summary.onTrackPercentage}%`} helper={`${summary.onTrack} alumnos`} tone="green" /><Metric label="Necesitan atención" value={`${summary.attentionPercentage}%`} helper={`${summary.attention} alumnos`} tone="red" /><Metric label="Promedio por alumno" value={String(summary.averageSessions)} helper="Sesiones completadas" /></div>}

@@ -261,8 +261,8 @@ export default function PagosPage() {
     setReload((value) => value + 1);
   }
   if (ready && loadError && data.students.length === 0)
-    return <ModuleShell title="Pagos" subtitle="Cuotas, cobros e historial." unified><ErrorState title="No pudimos cargar los pagos." description="Revisá la conexión e intentá nuevamente." retry={retryLoad}/></ModuleShell>;
-  return <ModuleShell title="Pagos" subtitle="Cuotas, cobros e historial." unified>
+    return <ModuleShell compactHeader title="Pagos" subtitle="" unified><ErrorState title="No pudimos cargar los pagos." description="Revisá la conexión e intentá nuevamente." retry={retryLoad}/></ModuleShell>;
+  return <ModuleShell compactHeader title="Pagos" subtitle="" unified>
     {(error || notice) && !form && <p role={error ? "alert" : "status"} className={`mb-4 rounded-xl border p-3 text-sm ${error ? "border-red-400/30 bg-red-400/10 text-red-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}>{error || notice}</p>}
     {loadError && <div className="mb-4"><ErrorState compact title="No pudimos actualizar los pagos." description="Seguís viendo la última información disponible." retry={retryLoad}/></div>}
 

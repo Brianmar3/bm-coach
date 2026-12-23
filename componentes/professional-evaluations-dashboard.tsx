@@ -200,9 +200,9 @@ export function ProfessionalEvaluationsDashboard() {
     setNewEvaluationOpen(true);
   }
 
-  if (loading) return <ModuleShell unified title="Evaluaciones" subtitle="Seguimiento y progreso de tus alumnos"><Card className="p-5"><p className="text-sm text-[var(--foreground-muted)]">Cargando fichas de alumnos…</p></Card></ModuleShell>;
+  if (loading) return <ModuleShell compactHeader unified title="Evaluaciones" subtitle=""><Card className="p-5"><p className="text-sm text-[var(--foreground-muted)]">Cargando fichas de alumnos…</p></Card></ModuleShell>;
 
-  return <ModuleShell unified title="Evaluaciones" subtitle="Seguimiento y progreso de tus alumnos">
+  return <ModuleShell compactHeader unified title="Evaluaciones" subtitle="">
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/25 bg-red-400/[.08] p-3 text-sm text-red-200">{error}</p>}
     {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[.06] p-3 text-sm text-emerald-200">{notice}</p>}
     {!studentId ? <StudentDirectory students={matches} schedules={classSchedules} query={query} service={service} studentStatus={studentStatus} scheduleId={scheduleId} status={status} onQuery={setQuery} onService={(value) => { setService(value); setScheduleId(""); }} onStudentStatus={setStudentStatus} onSchedule={setScheduleId} onStatus={setStatus} onChoose={chooseStudent} onCreate={(id) => { chooseStudent(id); window.setTimeout(() => void createEvaluation("", id), 0); }} /> : student ? <StudentWorkspace student={student} history={history} loading={detailLoading} tab={tab} setTab={setTab} latest={latest} initial={initial} latestComparison={latestComparison} fullComparison={fullComparison} interpretation={currentInterpretation} menuId={menuId} setMenuId={setMenuId} creating={creating} onBack={closeStudent} onCreate={() => void createEvaluation()} onView={(id) => { setSelectedEvaluationId(id); setMenuId(""); }} onEdit={(id) => void openEditor(id)} onDuplicate={(id) => void createEvaluation(id)} onDelete={(item) => { setDeleteTarget(item); setMenuId(""); }} /> : <Card className="p-5"><p className="text-sm text-[var(--foreground-muted)]">El alumno seleccionado ya no está disponible.</p><div className="mt-4"><ActionButton onClick={closeStudent}>Volver al listado</ActionButton></div></Card>}

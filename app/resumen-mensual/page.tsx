@@ -112,7 +112,7 @@ export default function MonthlySummaryPage() {
   const exportBase = `/api/resumen-mensual?year=${selection.year}&month=${selection.month}`;
   const selectedRow = visibleRows.find((row) => row.studentId === selectedStudentId) ?? null;
 
-  return <ModuleShell unified title="Resumen mensual" subtitle="Cobranza, actividad y asistencia respaldadas por registros históricos.">
+  return <ModuleShell compactHeader unified title="Resumen mensual" subtitle="Basado en registros históricos.">
     <section className="trainer-month-filters sticky top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-3 shadow-xl sm:p-4">
       <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_2.75rem] gap-2 sm:grid-cols-[auto_1fr_1fr_auto]">
         <button onClick={() => select(previous)} aria-label="Mes anterior" className="min-h-11 rounded-xl border border-zinc-700 px-2 text-sm"><span aria-hidden="true">←</span><span className="sr-only sm:not-sr-only sm:ml-1">Mes anterior</span></button>

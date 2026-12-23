@@ -316,10 +316,10 @@ export default function AlumnosPage() {
         }
     }
     if (!ready)
-        return <ModuleShell unified title="Alumnos" subtitle="Alta rápida, planes y seguimiento de tu cartera de alumnos."><ListSkeleton rows={6} cardHeight="h-20"/></ModuleShell>;
+        return <ModuleShell compactHeader unified title="Alumnos" subtitle=""><ListSkeleton rows={6} cardHeight="h-20"/></ModuleShell>;
     if (loadError && items.length === 0)
-        return <ModuleShell unified title="Alumnos" subtitle="Alta rápida, planes y seguimiento de tu cartera de alumnos."><ErrorState title="No pudimos cargar los alumnos." description="Revisá la conexión e intentá nuevamente." retry={retryLoad}/></ModuleShell>;
-    return <ModuleShell unified title="Alumnos" subtitle="Alta rápida, planes y seguimiento de tu cartera de alumnos.">
+        return <ModuleShell compactHeader unified title="Alumnos" subtitle=""><ErrorState title="No pudimos cargar los alumnos." description="Revisá la conexión e intentá nuevamente." retry={retryLoad}/></ModuleShell>;
+    return <ModuleShell compactHeader unified title="Alumnos" subtitle="">
     {!open && notice && <div role="status" aria-live="polite" className="student-edit-saved-toast"><span className="flex-1">{notice}</span><button type="button" aria-label="Cerrar notificación" onClick={() => setNotice("")} className="min-h-8 min-w-8 rounded-lg text-lg text-[var(--foreground-muted)]">×</button></div>}
     {loadError && items.length > 0 && <div className="mb-5"><ErrorState compact title="No pudimos actualizar la lista de alumnos." retry={retryLoad}/></div>}
     {error && !open && <p role="alert" className="mb-5 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}
