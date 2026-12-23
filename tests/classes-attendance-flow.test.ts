@@ -10,10 +10,10 @@ const api = readFileSync(new URL("../app/api/asistencias/route.ts", import.meta.
 const tabs = readFileSync(new URL("../componentes/classes-secondary-nav.tsx", import.meta.url), "utf8");
 
 test("Ver detalle y Tomar asistencia navegan a la clase seleccionada", () => {
-  assert.match(occurrences, /Ver detalle →/);
+  assert.match(occurrences, /Detalle y acciones de/);
   assert.match(occurrences, /scheduleId=.*date=/);
   assert.match(classes, /Tomar asistencia/);
-  assert.match(classes, /scheduleId=.*attendanceDate/);
+  assert.match(classes, /scheduleId=.*date=/);
   assert.match(attendance, /useState<string \| null>\(entryScheduleId \|\| null\)/);
 });
 
@@ -40,18 +40,17 @@ test("la UI revierte ante error y bloquea doble interacción mientras guarda", (
   assert.match(attendance, /disabled=\{saving\}/);
 });
 
-test("calendario, métricas y tabs usan estructura compacta mobile-first", () => {
-  assert.match(classes, /grid grid-cols-3 divide-x/);
-  assert.match(classes, /min-h-\[4\.75rem\]/);
-  assert.match(classes, /min-h-8 items-center justify-center/);
-  assert.match(classes, /min-\[390px\]:text-\[9px\]/);
-  assert.doesNotMatch(classes, /\+ Crear horario →/);
+test("agenda diaria y tabs reducen desplazamientos sin ocultar la gestión semanal", () => {
+  assert.ok(classes.indexOf("<ClassesWeekNavigation date") < classes.indexOf("<ClassOccurrenceAdmin key"));
+  assert.match(classes, /Horarios semanales/);
+  assert.doesNotMatch(classes, /<Metric/);
   assert.match(classes, /<TrainerFloatingActions/);
   assert.match(classes, /label: "Crear horario"/);
-  assert.doesNotMatch(classes, /<TrainerFloatingActions[^\n]+Tomar asistencia/);
-  assert.match(classes, /grid gap-2 sm:grid-cols-2/);
-  assert.match(tabs, /overflow-x-auto/);
-  assert.match(tabs, /shrink-0/);
-  const primaryCard = occurrences.slice(occurrences.indexOf("function OccurrenceCard"), occurrences.indexOf("function StudentGroup"));
+  assert.match(tabs, /Agenda/);
+  assert.match(tabs, /Planificación/);
+  assert.match(tabs, /Asistencias/);
+  assert.doesNotMatch(tabs, /overflow-x-auto/);
+  const primaryCard = occurrences.slice(occurrences.indexOf("export function OccurrenceCard"), occurrences.indexOf("function StudentGroup"));
+  assert.match(primaryCard, /Confirmaciones:/);
   assert.doesNotMatch(primaryCard, /Asistencia real/);
 });

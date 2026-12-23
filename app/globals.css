@@ -2540,3 +2540,10 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
 .signup-guide .signup-access a{padding-block:.4rem;text-decoration:underline;text-underline-offset:4px}
 .signup-guide .onboarding-form>footer{position:static;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
 @media(max-width:599px){.signup-guide .onboarding-phone{padding:1.1rem 1.25rem}.signup-guide .onboarding-content{margin-bottom:.5rem}.signup-guide .signup-brand{margin-bottom:.75rem}}
+
+/* Daily classes: keep controls below the existing two-level header. */
+.classes-attendance-links{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin-bottom:.65rem;color:var(--brand-text);font-size:.8rem}
+.classes-attendance-links>a{min-height:2.5rem;display:flex;align-items:center;font-weight:600}
+.classes-attendance-links>small{flex-basis:100%;font-size:.72rem;color:var(--foreground-muted)}
+.attendance-counts{top:calc(4.5rem + env(safe-area-inset-top) + 3.4rem);scroll-margin-top:9rem}
+.attendance-count[aria-pressed="true"]{outline:2px solid var(--bm-accent);outline-offset:2px}

@@ -6,6 +6,9 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
 import { TrainerFloatingActions } from "@/componentes/trainer-floating-actions";
+import { ClassesWeekNavigation } from "@/componentes/classes-week-navigation";
+import { classToday, classWeekStart, validClassDate } from "@/lib/classes-agenda";
+import agendaStyles from "@/componentes/classes-agenda.module.css";
 import { ClassOccurrenceAdmin } from "@/componentes/class-occurrence-admin";
 import { ClassOpinionsPanel } from "@/componentes/class-opinions-panel";
 import { EmptyState, ErrorState } from "@/componentes/async-states";
@@ -90,6 +93,10 @@ export default function ClasesPage() {
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
   const [weekStart, setWeekStart] = useState(currentWeekStart);
+  const [selectedDate, setSelectedDate] = useState(classToday);
+  const [occurrenceDetailOpen, setOccurrenceDetailOpen] = useState(false);
+  function selectDate(date: string) { if (!validClassDate(date)) return; setOccurrenceDetailOpen(false); setSelectedDate(date); setWeekStart(classWeekStart(date)); }
+  useEffect(() => { const date = new URLSearchParams(window.location.search).get("date"); if (validClassDate(date)) queueMicrotask(() => { setSelectedDate(date); setWeekStart(classWeekStart(date)); }); }, []);
   const [suspendedDates, setSuspendedDates] = useState<string[]>([]);
   const [suspensionError, setSuspensionError] = useState("");
   const [suspensionBusy, setSuspensionBusy] = useState(false);
@@ -272,19 +279,15 @@ setSuspensionError("");
       {suspensionError && <p role="alert" className="mb-5 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-[var(--foreground)]">{suspensionError} <button type="button" onClick={() => { setSuspensionError(""); setReload((value) => value + 1); }} className="underline">Reintentar</button></p>}
       {loadError && schedules.length > 0 && <div className="mb-5"><ErrorState compact title="No pudimos actualizar los horarios." retry={retryLoad}/></div>}
 
-      <section className="mb-5 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-3">
-        {!ready ? <div aria-hidden="true" className="grid grid-cols-3 gap-3">{Array.from({ length: 3 }, (_, index) => <div key={index} className="h-14 animate-pulse rounded-xl bg-zinc-800/70"/>)}</div> : <div className="grid grid-cols-3 divide-x divide-zinc-800"><Metric label="Horarios activos" value={activeCount} /><Metric label="Alumnos con horario" value={assignedCount} /><Metric label="Bloques semanales" value={schedules.length} /></div>}
-      </section>
-
-      <ClassOccurrenceAdmin />
-      <ClassOpinionsPanel />
-
+      <ClassesWeekNavigation date={selectedDate} onChange={selectDate} loading={!ready} suspended={suspendedDates} counts={Object.fromEntries(days.map((day,index)=>[shiftDate(weekStart,index),schedules.filter(schedule=>schedule.active&&schedule.dayOfWeek===day.value).length]))} />
+      <ClassOccurrenceAdmin key={selectedDate} date={selectedDate} onDateChange={selectDate} onDetailChange={setOccurrenceDetailOpen} />
+      <details className={agendaStyles.management}><summary>Horarios semanales <small>· {activeCount} activos · {assignedCount} alumnos</small></summary>
       <section className="rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] text-[var(--foreground)]">
         <div className="flex flex-col gap-3 border-b border-[var(--border-soft)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold">Calendario semanal</h2>
             <p className="mt-1 text-xs text-[var(--foreground-muted)]">Tocá cualquier bloque para ver alumnos y acciones.</p>
-            <div className="mt-2 flex items-center gap-2 text-xs"><button type="button" onClick={() => setWeekStart((value) => shiftDate(value, -7))} aria-label="Semana anterior" className="rounded-lg border border-[var(--border-soft)] px-2 py-1.5">←</button><span>{shortDate(weekStart)} – {shortDate(shiftDate(weekStart, 6))}</span><button type="button" onClick={() => setWeekStart((value) => shiftDate(value, 7))} aria-label="Semana siguiente" className="rounded-lg border border-[var(--border-soft)] px-2 py-1.5">→</button></div>
+            <p className="mt-2 text-xs text-[var(--foreground-muted)]">{shortDate(weekStart)} – {shortDate(shiftDate(weekStart, 6))}</p>
           </div>
           <select value={filter} onChange={(event) => setFilter(event.target.value as StatusFilter)} className={`${inputClass} sm:w-48`}>
             <option value="activos">Solo activos</option>
@@ -305,15 +308,13 @@ setSuspensionError("");
         )}
       </section>
 
+      </details>
+      <details className={agendaStyles.management}><summary>Opiniones de clases</summary><ClassOpinionsPanel /></details>
       {viewing && <ScheduleDetail schedule={viewing} close={() => setViewing(null)} edit={() => begin(viewing)} changeActive={() => changeActive(viewing)} remove={() => remove(viewing)} />}
       {editorOpen && <ScheduleEditor form={form} setForm={setForm} selectedDays={selectedDays} setSelectedDays={setSelectedDays} students={students} studentQuery={studentQuery} setStudentQuery={setStudentQuery} error={error} saving={saving} editing={Boolean(editing)} close={closeEditor} save={save} />}
-      <TrainerFloatingActions mode="direct" enabled={!editorOpen && !viewing} actions={[{ label: "Crear horario", symbol: "+", onSelect: () => begin() }]} />
+      <TrainerFloatingActions mode="direct" enabled={!editorOpen && !viewing && !occurrenceDetailOpen} actions={[{ label: "Crear horario", symbol: "+", onSelect: () => begin() }]} />
     </ModuleShell>
   );
-}
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return <div className="flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center px-1 py-1 text-center sm:min-h-0 sm:px-2"><p className="flex min-h-8 items-center justify-center text-[8px] uppercase leading-[1.2] tracking-[.08em] text-[var(--foreground-muted)] min-[390px]:text-[9px] sm:min-h-0 sm:text-[10px] sm:tracking-wide">{label}</p><p className="mt-1 text-xl font-bold leading-none text-[var(--brand-text)]">{value}</p></div>;
 }
 
 type ScheduleDrag = ReturnType<typeof useTouchClassCopy>;
