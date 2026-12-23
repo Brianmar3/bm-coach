@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import type { StudentServiceType } from "@/types/gestion";
 
+import { StudentRecoveryNotice } from "@/componentes/student-recovery-notice";
 import { StudentNotificationCenter } from "@/componentes/admin-notification-center";
 import { AchievementCelebration } from "@/componentes/achievement-celebration";
 import { QuickNoteButton } from "@/componentes/quick-log";
@@ -195,6 +196,7 @@ export function PortalShell({
 
       <main key={pathname} ref={main} className={`portal-nav-content ${navigationStyles.enter} mx-auto max-w-6xl p-2.5 pb-[calc(var(--portal-bottom-nav-height)+var(--portal-bottom-nav-offset)+var(--portal-bottom-nav-clearance)+env(safe-area-inset-bottom))] sm:p-6 md:pb-12`}>
         {(serviceType === "PERSONALIZED" || serviceType === "MIXED") && <OfflineTrainingBridge />}
+        {isHome && studentId && <StudentRecoveryNotice key={studentId} studentId={studentId} />}
         {children}
       </main>
 

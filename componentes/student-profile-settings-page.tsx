@@ -10,7 +10,7 @@ import { AppearanceSelector } from "@/componentes/appearance-selector";
 export function StudentProfileSettingsPage({ page }: { page: "security" | "privacy" | "preferences" | "help" }) {
   const reduced = useReducedMotion();
   const content = {
-    security: { eyebrow: "Seguridad", title: "Cambiar contraseña", body: <><ChangePasswordCard /><StudentRecoveryEmail /></> },
+    security: { eyebrow: "Seguridad", title: "Protegé tu cuenta", body: <><StudentRecoveryEmail /><ChangePasswordCard /></> },
     privacy: { eyebrow: "Privacidad", title: "Tus datos en ArezGES", body: <PrivacySettings /> },
     preferences: { eyebrow: "Preferencias", title: "Apariencia y accesibilidad", body: <div className="space-y-4"><Info><h2 className="font-semibold text-[var(--foreground)]">Apariencia</h2><AppearanceSelector /></Info><Info><p>ArezGES respeta las preferencias de movimiento configuradas en tu dispositivo.</p><p>Movimiento reducido: <strong className="text-zinc-100">{reduced ? "activado" : "desactivado"}</strong>.</p><p>Podés cambiar esta preferencia desde los ajustes de accesibilidad de tu dispositivo.</p></Info></div> },
     help: { eyebrow: "Ayuda", title: "¿Cómo podemos ayudarte?", body: <Info><p>Usá Inicio para ver tu próxima actividad, Rutina para registrar el entrenamiento y la campana para consultar novedades.</p><p>Para modificar datos administrativos o resolver una consulta sobre tu plan, contactá a tu entrenador.</p><Link href="/portal/comentarios" className="inline-flex min-h-11 items-center rounded-xl border border-yellow-400/45 px-4 font-bold text-yellow-300">Enviar un comentario</Link></Info> },

@@ -31,11 +31,24 @@ export async function issueRecoveryLink(config: RecoveryMailConfig, purpose: Rec
   const tokenHash = sessionTokenHash(token);
   const now = new Date();
   await prisma.studentRecoveryToken.deleteMany({ where: { studentId: credential.studentId, expiresAt: { lte: now } } });
-  await prisma.studentRecoveryToken.create({ data: {
+  const data = {
     tokenHash, purpose, email, studentId: credential.studentId,
     credentialProof: sessionTokenHash(credential.passwordHash),
     expiresAt: new Date(now.getTime() + RECOVERY_LINK_MINUTES * 60_000),
-  } });
+  };
+  if (purpose === "VERIFY") {
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "studentId" FROM "student_portal_credentials" WHERE "studentId" = ${credential.studentId} FOR UPDATE`;
+      const current = await tx.studentPortalCredential.findUnique({ where: { studentId: credential.studentId } });
+      if (!current?.active || current.mustChangePassword || current.passwordHash !== credential.passwordHash) throw new InvalidRecoveryLink();
+      // Correcting/resending invalidates earlier verification links, never the verified address.
+      await tx.studentRecoveryToken.deleteMany({ where: { studentId: credential.studentId, purpose: "VERIFY" } });
+      await tx.studentPortalCredential.update({ where: { studentId: credential.studentId }, data: { pendingRecoveryEmail: email } });
+      await tx.studentRecoveryToken.create({ data });
+    });
+  } else {
+    await prisma.studentRecoveryToken.create({ data });
+  }
   try {
     await sendRecoveryLink(config, email, purpose, token, tokenHash);
   } catch (error) {
@@ -57,7 +70,8 @@ export async function consumeRecoveryLink(token: string, action: { purpose: "VER
       || record.credentialProof !== sessionTokenHash(record.credential.passwordHash)) throw new InvalidRecoveryLink();
 
     if (action.purpose === "VERIFY") {
-      await tx.studentPortalCredential.update({ where: { studentId: owner.studentId }, data: { recoveryEmail: record.email } });
+      if (record.credential.pendingRecoveryEmail && record.credential.pendingRecoveryEmail !== record.email) throw new InvalidRecoveryLink();
+      await tx.studentPortalCredential.update({ where: { studentId: owner.studentId }, data: { recoveryEmail: record.email, pendingRecoveryEmail: null } });
     } else {
       if (record.email !== record.credential.recoveryEmail) throw new InvalidRecoveryLink();
       await tx.studentPortalCredential.update({ where: { studentId: owner.studentId }, data: {

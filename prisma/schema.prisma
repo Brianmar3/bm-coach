@@ -1112,6 +1112,8 @@ model StudentPortalCredential {
   student             StudentRecord          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   sessions            StudentPortalSession[]
   recoveryEmail       String?                @unique
+  pendingRecoveryEmail String?
+  recoveryNoticePresentedAt DateTime?
   recoveryTokens      StudentRecoveryToken[]
 
   @@map("student_portal_credentials")

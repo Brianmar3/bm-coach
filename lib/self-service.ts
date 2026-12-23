@@ -1,3 +1,5 @@
+import { recoveryEmail } from "./recovery-email.ts";
+
 /** Account ownership is independent of the legacy billing/service enum. */
 export function isSelfService(value: unknown): boolean {
   return Boolean(value && typeof value === "object" && !Array.isArray(value) && (value as Record<string, unknown>).accountType === "SELF_SERVICE");
@@ -44,7 +46,7 @@ export function parseRegistration(value: unknown): RegistrationInput | null {
   const keys = ["firstName", "lastName", "email", "phone", "password", "confirmPassword"];
   if (Object.keys(input).some((key) => !keys.includes(key)) || keys.some((key) => typeof input[key] !== "string")) return null;
   const { firstName, lastName, email, phone, password, confirmPassword } = input as RegistrationInput;
-  if (!firstName.trim() || firstName.length > 80 || !lastName.trim() || lastName.length > 80 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return null;
+  if (!firstName.trim() || firstName.length > 80 || !lastName.trim() || lastName.length > 80 || !recoveryEmail(email)) return null;
   const digits = phone.replace(/\D/g, "");
   if (phone.length > 40 || !/^[+\d\s().-]+$/.test(phone) || digits.length < 8 || digits.length > 15 || password !== confirmPassword) return null;
   return { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), password, confirmPassword };

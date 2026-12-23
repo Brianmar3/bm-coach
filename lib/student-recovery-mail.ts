@@ -1,12 +1,8 @@
 import "server-only";
 import { CURRENT_PUBLIC_ORIGIN } from "@/lib/platform-public-url";
 
-export function recoveryEmail(value: unknown) {
-  if (typeof value !== "string" || value.length > 254) return null;
-  const email = value.trim().toLowerCase();
-  return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(email)
-    && email.indexOf("@") <= 64 && !email.split("@")[0].split(".").some((part) => !part) ? email : null;
-}
+import { recoveryEmail } from "@/lib/recovery-email";
+export { recoveryEmail } from "@/lib/recovery-email";
 
 export function recoveryMailConfig(env = process.env) {
   const apiKey = env.STUDENT_RECOVERY_RESEND_API_KEY?.trim();

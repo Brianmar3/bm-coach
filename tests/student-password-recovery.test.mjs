@@ -8,17 +8,17 @@ import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 function load(path, mocks = {}, globals = {}) {
-  const module = { exports: {} };
+  const loaded = { exports: {} };
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   new Function("require", "module", "exports", ...Object.keys(globals), outputText)(
-    (key) => key in mocks ? mocks[key] : require(key), module, module.exports, ...Object.values(globals),
+    (key) => key in mocks ? mocks[key] : require(key), loaded, loaded.exports, ...Object.values(globals),
   );
-  return module.exports;
+  return loaded.exports;
 }
 const origin = "https://app.example.test";
 const hash = (value) => createHash("sha256").update(value).digest("hex");
-const mail = load("../lib/student-recovery-mail.ts", { "server-only": {}, "@/lib/platform-public-url": { CURRENT_PUBLIC_ORIGIN: origin } });
+const mail = load("../lib/student-recovery-mail.ts", { "server-only": {}, "@/lib/platform-public-url": { CURRENT_PUBLIC_ORIGIN: origin }, "@/lib/recovery-email": require("../lib/recovery-email.ts") });
 const config = { origin, apiKey: "fixture", from: "accounts@example.test" };
 
 test("Resend exige remitente explícito, origen válido y confirmación del proveedor", async () => {
@@ -70,6 +70,7 @@ test("migración real: correo único, verificación de la propia cuenta, expirac
   t.after(() => db.close());
   await db.exec(`CREATE TABLE "student_portal_credentials" ("studentId" TEXT PRIMARY KEY, "active" BOOLEAN DEFAULT true, "mustChangePassword" BOOLEAN DEFAULT false, "passwordHash" TEXT DEFAULT 'old', "failedLoginAttempts" INT DEFAULT 0, "lockedUntil" TIMESTAMP); CREATE TABLE sessions (student TEXT);`);
   await db.exec(readFileSync(new URL("../prisma/migrations/20261222130000_student_password_recovery/migration.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../prisma/migrations/20261223090000_student_recovery_enrollment/migration.sql", import.meta.url), "utf8"));
   await db.exec("INSERT INTO student_portal_credentials (\"studentId\") VALUES ('a'),('b'); INSERT INTO sessions VALUES ('a'),('a'),('b');");
   const service = load("../lib/student-recovery.ts", {
     "server-only": {}, "@/lib/prisma": { prisma: adapter(db) },

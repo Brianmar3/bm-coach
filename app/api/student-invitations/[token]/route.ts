@@ -46,10 +46,10 @@ export async function POST(request: Request, context: RouteContext<"/api/student
       const joinedAt = new Date().toISOString().slice(0, 10);
       const studentInput: ParsedStudentInput = { firstName: input.firstName, lastName: input.lastName, phone: input.phone, birthDate: input.birthDate, email: "", weight: 0, height: 0, goal: "", plan: "", planId: "", monthlyFee: 0, joinedAt, dueDate: "", status: "activo", serviceType: invitationServiceType(invitation!.serviceType), notes: "", studentType: "Adulto", responsibleName: "", responsiblePhone: "", responsibleRelation: "", scheduleId: "", scheduleIds: [], flexibleSchedule: "" };
       const studentId = randomUUID();
-      await tx.studentRecord.create({ data: { id: studentId, workspaceId: invitation!.workspaceId, phoneNormalized, serviceType: studentInput.serviceType, data: { ...studentJsonData(studentInput), onboardingCompleted: false }, portalCredential: { create: { username: input.username, passwordHash, active: true, mustChangePassword: false } } } });
+      await tx.studentRecord.create({ data: { id: studentId, workspaceId: invitation!.workspaceId, phoneNormalized, serviceType: studentInput.serviceType, data: { ...studentJsonData(studentInput), onboardingCompleted: false }, portalCredential: { create: { username: input.username, pendingRecoveryEmail: input.email, passwordHash, active: true, mustChangePassword: false } } } });
       await recordInitialStudentHistory(tx, studentId, studentInput);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15000 });
-    return Response.json({ message: "Tu cuenta fue creada.", loginUrl: "/portal/login?mode=student" }, { status: 201 });
+    return Response.json({ message: "Tu cuenta fue creada. Verificá el correo desde Perfil → Seguridad para habilitar la recuperación.", loginUrl: "/portal/login?mode=student" }, { status: 201 });
   } catch (error) {
     if (error instanceof TrainerStudentLimitError) return Response.json({ error: "Este espacio alcanzó el máximo de alumnos permitido por su plan." }, { status: 409 });
     if (error instanceof RegistrationConflict) return Response.json({ error: error.message }, { status: 409 });

@@ -1,6 +1,7 @@
 import { assertStudentInWorkspace, requireTrainerWorkspace } from "@/lib/trainer-workspace";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, normalizeUsername, temporaryPassword } from "@/lib/portal-auth";
+import { hashPassword, normalizeUsername, temporaryPassword, validRequestOrigin } from "@/lib/portal-auth";
+import { recoveryEmail } from "@/lib/recovery-email";
 import type { Student } from "@/types/gestion";
 
 export const runtime = "nodejs";
@@ -30,6 +31,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/admin/a
 }
 
 export async function POST(request: Request, context: RouteContext<"/api/admin/alumnos/[id]/acceso">) {
+  if (!validRequestOrigin(request)) return Response.json({ error: "Origen no permitido." }, { status: 403 });
   try {
     const { id } = await context.params;
   await assertStudentInWorkspace(id, (await requireTrainerWorkspace()).workspaceId);
@@ -42,10 +44,13 @@ export async function POST(request: Request, context: RouteContext<"/api/admin/a
     const phone = student.phone?.trim() ?? "";
     const hasPhone = Boolean(phone.replace(/\D/g, ""));
     if (studentType === "Kids" && !hasPhone) return Response.json({ error: "Los alumnos Kids sin teléfono no tienen acceso al portal." }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    const email = recoveryEmail(body?.email);
+    if (!email) return Response.json({ error: "Ingresá un correo válido para crear el acceso. El alumno deberá verificarlo desde su cuenta." }, { status: 400 });
     const username = await uniqueUsername(student, id);
     const password = temporaryPassword();
     const passwordHash = await hashPassword(password);
-    const credential = await prisma.studentPortalCredential.create({ data: { studentId: id, username, passwordHash, active: true, mustChangePassword: true } });
+    const credential = await prisma.studentPortalCredential.create({ data: { studentId: id, username, pendingRecoveryEmail: email, passwordHash, active: true, mustChangePassword: true } });
     return Response.json({ ...accessResponse(credential), temporaryPassword: password }, { status: 201 });
   } catch (error) {
     console.error("Error al crear acceso del alumno", error);
