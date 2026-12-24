@@ -3,6 +3,7 @@ import { useComboboxNavigation } from "@/componentes/use-combobox-navigation";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
 import { TrainerFilters } from "@/componentes/trainer-filters";
 import Link from "next/link";
+import visual from "./students-visual.module.css";
 import { FormEvent, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
@@ -324,7 +325,7 @@ export default function AlumnosPage() {
     {loadError && items.length > 0 && <div className="mb-5"><ErrorState compact title="No pudimos actualizar la lista de alumnos." retry={retryLoad}/></div>}
     {error && !open && <p role="alert" className="mb-5 rounded-xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-200">{error}</p>}
     {bulkNotice && <p role="status" className="mb-5 rounded-xl border border-[var(--success)]/40 p-4 text-sm text-[var(--success)]">{bulkNotice}</p>}
-    <section className="trainer-student-list bm-surface"><TrainerFilters action={{ label: "Selección múltiple", onClick: () => setSelectionMode(true) }} search={<label className="flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700/80 bg-black/45 px-3 text-[var(--foreground-muted)] shadow-inner shadow-black/20 focus-within:border-yellow-400/70 focus-within:ring-2 focus-within:ring-yellow-400/10"><BmSearchIcon size={17} className="shrink-0"/><input data-keyboard-results-search aria-busy={query !== appliedQuery} type="search" aria-label="Buscar alumnos" aria-controls="student-results" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") setAppliedQuery(query); }} placeholder="Buscar por nombre, apellido o teléfono" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"/></label>} filters={[
+    <section className={`trainer-student-list bm-surface ${visual.list}`}><TrainerFilters action={{ label: "Selección múltiple", onClick: () => setSelectionMode(true) }} search={<label className="flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700/80 bg-black/45 px-3 text-[var(--foreground-muted)] shadow-inner shadow-black/20 focus-within:border-yellow-400/70 focus-within:ring-2 focus-within:ring-yellow-400/10"><BmSearchIcon size={17} className="shrink-0"/><input data-keyboard-results-search aria-busy={query !== appliedQuery} type="search" aria-label="Buscar alumnos" aria-controls="student-results" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") setAppliedQuery(query); }} placeholder="Buscar por nombre, apellido o teléfono" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"/></label>} filters={[
  {label:"Estado",value:status,defaultValue:"todos",options:[["todos","Todos"],["activo","Activos"],["inactivo","Inactivos"]],change:setStatus},
  {label:"Plan",value:plan,defaultValue:"todos",options:[["todos","Todos"],...plans.map(item => [item,item] as const)],change:setPlan},
  {label:"Servicio",value:serviceType,defaultValue:"todos",options:[["todos","Todos"],...STUDENT_SERVICE_OPTIONS.map(option => [option.value,option.label] as const)],change:value=>setServiceType(value as "todos" | StudentServiceType)}
@@ -349,7 +350,7 @@ export default function AlumnosPage() {
 }
 
 function StudentMobileCard({ item, selectionMode, selected, select, view, edit, remove }: { item: Student; selectionMode: boolean; selected: boolean; select: (checked: boolean) => void; view: () => void; edit: () => void; remove: () => void }) {
-    return <article className="min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-[var(--surface-elevated)]">
+    return <article className={`${visual.mobileCard} min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-[var(--surface-elevated)]`}>
       <div className="p-3"><div className="flex items-start justify-between gap-3"><label className="flex min-w-0 flex-1 items-start gap-2">{selectionMode && <input type="checkbox" checked={selected} onChange={(event) => select(event.target.checked)} aria-label={`Seleccionar a ${item.firstName} ${item.lastName}`} className="mt-0.5"/>}<span className="min-w-0"><span className="block truncate text-sm font-bold text-[var(--foreground)]">{item.firstName} {item.lastName}</span><span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--foreground-muted)]"><span>{item.studentType}</span><span>IMC {bmi(item.weight, item.height)}</span><span>{age(item.birthDate)} años</span><ServiceBadge value={item.serviceType}/></span></span></label><span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold capitalize ${item.status === "activo" ? "bm-status bm-status-success" : "trainer-neutral-status bm-status bm-status-neutral"}`}>{item.status}</span></div>
       <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-zinc-800/80 pt-3"><MobileDatum icon={<BmWorkoutIcon size={14}/>} label="Plan" value={item.plan || "Sin definir"}/><MobileDatum icon={<BmCalendarIcon size={14}/>} label="Vencimiento" value={showDate(item.dueDate)}/></div></div>
       <div className="grid grid-cols-3 border-t border-zinc-800/80"><MobileAction icon={<BmEyeIcon size={15}/>} label="Ver ficha" action={view}/><MobileAction icon={<BmEditIcon size={15}/>} label="Editar" action={edit}/><MobileAction icon={<BmUserIcon size={15}/>} label="Dar de baja" action={remove} danger/></div>
@@ -601,10 +602,10 @@ function StudentDetail({ item, attendanceReturnTo, focus, close, edit, onRanking
         const timer = window.setTimeout(() => document.getElementById(`student-section-${focus.section}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
         return () => window.clearTimeout(timer);
     }, [focus]);
-    return <div className="fixed inset-0 z-50 overflow-y-auto bg-black/85 p-3 sm:p-4">
-        <KeyboardDialog as="section" onClose={close} aria-label={`Ficha de ${item.firstName} ${item.lastName}`} className="mx-auto my-3 w-full max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-white sm:my-8 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-                <div>
+    return <div className={visual.profileOverlay}>
+        <KeyboardDialog as="section" onClose={close} aria-label={`Ficha de ${item.firstName} ${item.lastName}`} className={visual.profile}>
+            <div className={visual.profileHeading}>
+                <div className={visual.identity}>
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-xl font-bold">{item.firstName} {item.lastName}</h2>
                         <ServiceBadge value={item.serviceType}/>
@@ -613,7 +614,8 @@ function StudentDetail({ item, attendanceReturnTo, focus, close, edit, onRanking
                 </div>
                 <button onClick={close} className="text-[var(--foreground-muted)]">Cerrar</button>
             </div>
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div id="student-section-attendance"><StudentQuickPanels student={item} attendanceReturnTo={attendanceReturnTo} initialPanel={focus?.section === "attendance" ? "attendance" : null}/></div>
+            <dl className={visual.details}>
                 <Detail label="Tipo de alumno" value={item.studentType}/>
                 <Detail label="Servicio" value={studentServiceLabel(item.serviceType)}/>
                 <Detail label="Último peso" value={<StudentLatestWeight studentId={item.id} profileWeight={item.weight} revision={weightRevision}/>}/>
@@ -629,11 +631,11 @@ function StudentDetail({ item, attendanceReturnTo, focus, close, edit, onRanking
             <StudentHealthObservations student={item}/>
             {item.serviceType !== "CLASSES" && <StudentEvaluations student={item} onMeasurementsChange={() => setWeightRevision(value => value + 1)}/>}
             {focus?.section === "achievements" && <section id="student-section-achievements" className="mt-5 scroll-mt-24 rounded-xl border border-yellow-300/50 bg-yellow-400/10 p-4 shadow-[0_0_24px_rgba(250,204,21,.08)]"><p className="text-xs font-bold uppercase tracking-wide text-[var(--brand-text)]">Logros</p><h3 className="mt-1 font-bold">Logro relacionado con la notificación</h3><p className="mt-1 text-sm text-zinc-300">La ficha corresponde a {item.firstName} {item.lastName}. {focus.entityId ? "El logro relacionado fue localizado desde su identificador histórico." : "La notificación no conserva un identificador de logro específico."}</p></section>}
-            <div id="student-section-attendance"><StudentQuickPanels student={item} attendanceReturnTo={attendanceReturnTo} initialPanel={focus?.section === "attendance" ? "attendance" : null}/></div>
+
             <AdminQuickLogSummary studentId={item.id} focusSection={focus?.section === "records" || focus?.section === "routines" ? focus.section : null} focusEntityId={focus?.entityId ?? null}/>
             <AdminNutritionSummary studentId={item.id}/>
             <StudentAccessControls studentId={item.id}/>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className={visual.profileActions}>
                 <button onClick={edit} className="bm-button bm-button-primary rounded-lg bg-yellow-400 px-3 py-2 text-sm font-bold text-zinc-950">Completar o editar ficha</button>
                 {item.serviceType !== "CLASSES" && <Link href="/evaluaciones" className="bm-button bm-button-secondary rounded-lg border border-zinc-700 px-3 py-2 text-sm text-[var(--brand-text)]">Ver evaluaciones anteriores</Link>}
             </div>
