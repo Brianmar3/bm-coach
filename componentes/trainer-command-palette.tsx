@@ -60,7 +60,7 @@ export function TrainerCommandPalette() {
     router.push(item.href);
   }
 
-  useEscapeLayer(open, close, { priority: 100 });
+  useEscapeLayer(open, close, { priority: 100, back: true });
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {

@@ -14,7 +14,7 @@ test("Ctrl K abre ArezGES Command y Escape lo cierra desde un único listener gl
   assert.match(appFrame, /<TrainerCommandPalette/);
   assert.match(palette, /event\.ctrlKey \|\| event\.metaKey/);
   assert.match(palette, /event\.key\.toLocaleLowerCase\("es"\) === "k"/);
-  assert.match(palette, /useEscapeLayer\(open, close, \{ priority: 100 \}\)/);
+  assert.match(palette, /useEscapeLayer\(open, close, \{ priority: 100, back: true \}\)/);
   assert.equal(palette.match(/document\.addEventListener\("keydown"/g)?.length, 1);
   assert.doesNotMatch(palette, /Buscar o ejecutar/);
 });

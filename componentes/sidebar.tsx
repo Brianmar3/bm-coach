@@ -54,7 +54,7 @@ export function Sidebar() {
     window.history.replaceState({ ...window.history.state, bmTrainerMore: false }, "");
     setOpen(false);
   }
-  const dialogKeyboard = useDialogKeyboard(dialogRef, open, closeMore, { priority: 70 });
+  const dialogKeyboard = useDialogKeyboard(dialogRef, open, closeMore, { priority: 70, history: false });
 
   useEffect(() => {
     if (!open) return;

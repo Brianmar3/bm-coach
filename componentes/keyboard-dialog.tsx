@@ -11,9 +11,9 @@ export function preventImplicitSubmit(event: KeyboardEvent<HTMLElement>) {
     ["text", "search", "email", "tel", "url", "password", "number"].includes(target.type)) event.preventDefault();
 }
 
-export function useDialogKeyboard(ref: RefObject<HTMLElement | null>, active: boolean, close: () => void, { priority = 80, dismissible = true, autoFocus = true, modal = true }: { priority?: number; dismissible?: boolean; autoFocus?: boolean; modal?: boolean } = {}) {
+export function useDialogKeyboard(ref: RefObject<HTMLElement | null>, active: boolean, close: () => void, { priority = 80, dismissible = true, autoFocus = true, modal = true, history = true }: { priority?: number; dismissible?: boolean; autoFocus?: boolean; modal?: boolean; history?: boolean } = {}) {
   // Keep a busy modal in the Escape stack, so Escape cannot dismiss the layer below it.
-  useEscapeLayer(active, () => { if (dismissible) close(); }, { priority, restoreFocus: false });
+  useEscapeLayer(active, () => { if (dismissible) close(); }, { priority, restoreFocus: false, back: modal && history, elementRef: ref });
   useEffect(() => {
     if (!active) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;

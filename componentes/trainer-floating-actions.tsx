@@ -34,7 +34,7 @@ export function TrainerFloatingActions({
     if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  useEscapeLayer(open, () => close(), { priority: 60, triggerRef });
+  useEscapeLayer(open, () => close(), { priority: 60, triggerRef, back: true });
 
   useEffect(() => {
     if (!open) return;

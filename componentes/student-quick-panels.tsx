@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEscapeLayer } from "@/componentes/use-trainer-keyboard-interactions";
 import { studentAttendanceHref } from "@/lib/student-attendance-history";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { inputClass } from "@/componentes/module-shell";
@@ -36,6 +37,7 @@ export function StudentQuickPanels({ student, initialPanel = null, attendanceRet
   const [data, setData] = useState<Partial<Record<Panel, PanelData>>>({});
   const [loading, setLoading] = useState<Panel | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Panel, string>>>({});
+  useEscapeLayer(Boolean(active), () => setActive(null), { priority: 85, back: true });
   const controllers = useRef<Partial<Record<Panel, AbortController>>>({});
 
   const load = useCallback(async (panel: Panel, refresh = false) => {
@@ -65,7 +67,7 @@ export function StudentQuickPanels({ student, initialPanel = null, attendanceRet
 
   function toggle(panel: Panel) { setActive((current) => current === panel ? null : panel); }
 
-  return <section className={`mt-6 scroll-mt-24 ${initialPanel === "attendance" ? "rounded-xl ring-2 ring-yellow-300/50" : ""}`}>
+  return <section data-student-quick-panels className={`mt-6 scroll-mt-24 ${initialPanel === "attendance" ? "rounded-xl ring-2 ring-yellow-300/50" : ""}`}>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {actions.map((action) => <button key={action.key} type="button" aria-expanded={active === action.key} onClick={() => toggle(action.key)} className={`rounded-xl border p-3 text-left transition ${active === action.key ? "border-yellow-400/60 bg-yellow-400/10" : "border-zinc-700 bg-zinc-950 hover:border-zinc-500"}`}><span className={`block text-sm font-bold ${active === action.key ? "text-yellow-300" : "text-zinc-100"}`}>{action.label}</span><span className="mt-1 hidden text-xs text-zinc-500 sm:block">{action.detail}</span></button>)}
     </div>

@@ -83,24 +83,24 @@ export function RoutineCreationDialog({ routines, blocks, suggestedBlocks, libra
   }
   function beginBlocks() { setBlockTab("suggested"); setReplaceIndex(null); goTo("blocks"); }
 
-  const dialogKeyboard = useDialogKeyboard(dialogRef, !hidden, requestClose, { priority: 90, dismissible: !busyId });
+  const dialogKeyboard = useDialogKeyboard(dialogRef, !hidden, requestClose, { priority: 90, dismissible: !busyId, history: false });
   const resultKeyboard = useResultNavigation(dialogRef, searchRef);
 
   useEffect(() => { requestAnimationFrame(() => step === "origin" ? firstActionRef.current?.focus() : searchRef.current?.focus()); }, [step]);
   useEffect(() => {
     if (hidden) return;
     if (navigatingBack.current) { navigatingBack.current = false; return; }
-    window.history.pushState({ bmRoutineStage: step }, "");
+    window.history.pushState({ ...window.history.state, bmRoutineStage: step }, "");
   }, [step, hidden]);
   useEffect(() => {
     if (hidden) return;
     const back = () => {
-      if (preview) { setPreview(null); window.history.pushState({ bmRoutineStage: step }, ""); return; }
+      if (preview) { setPreview(null); window.history.pushState({ ...window.history.state, bmRoutineStage: step }, ""); return; }
       if (confirmExit || recovery) return;
       navigatingBack.current = true;
       const previous = previousRoutineCreationStep(step);
       if (previous) setStep(previous);
-      else { navigatingBack.current = false; requestClose(); window.history.pushState({ bmRoutineStage: "origin" }, ""); }
+      else { navigatingBack.current = false; requestClose(); window.history.pushState({ ...window.history.state, bmRoutineStage: "origin" }, ""); }
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

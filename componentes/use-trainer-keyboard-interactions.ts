@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { shouldEnterAdvance } from "@/lib/trainer-keyboard-interactions";
+import { registerTrainerBackLayer } from "@/lib/trainer-back-layers";
 import { registerEscapeLayer } from "@/lib/trainer-escape-layers";
 
 const enterFieldSelector = 'input:not([disabled]):not([data-enter-next="false"]), select:not([disabled]):not([data-enter-next="false"])';
@@ -32,12 +33,15 @@ export function useEnterFieldNavigation() {
   }, []);
 }
 
-export function useEscapeLayer(active: boolean, dismiss: () => void, { priority = 0, triggerRef, restoreFocus = true }: { priority?: number; triggerRef?: RefObject<HTMLElement | null>; restoreFocus?: boolean } = {}) {
+export function useEscapeLayer(active: boolean, dismiss: () => void, { priority = 0, triggerRef, restoreFocus = true, back = false, elementRef }: { priority?: number; triggerRef?: RefObject<HTMLElement | null>; restoreFocus?: boolean; back?: boolean; elementRef?: RefObject<HTMLElement | null> } = {}) {
   const dismissRef = useRef(dismiss);
   useEffect(() => { dismissRef.current = dismiss; }, [dismiss]);
   useEffect(() => {
     if (!active) return;
     const focusTarget = restoreFocus ? triggerRef?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null) : null;
-    return registerEscapeLayer({ dismiss: () => dismissRef.current(), priority, restoreFocus: focusTarget });
-  }, [active, priority, triggerRef, restoreFocus]);
+    const dismiss = () => dismissRef.current();
+    const escape = registerEscapeLayer({ dismiss, priority, restoreFocus: focusTarget });
+    const history = back ? registerTrainerBackLayer({ dismiss, priority, element: elementRef?.current }) : () => {};
+    return () => { escape(); history(); };
+  }, [active, priority, triggerRef, restoreFocus, back, elementRef]);
 }

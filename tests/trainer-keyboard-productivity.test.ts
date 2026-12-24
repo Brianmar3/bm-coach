@@ -23,8 +23,8 @@ test("Escape usa una pila priorizada y consume una sola capa", () => {
   assert.match(escapeStack, /right\.priority - left\.priority \|\| right\.sequence - left\.sequence/);
   assert.match(escapeStack, /event\.stopImmediatePropagation\(\)/);
   assert.match(escapeStack, /requestAnimationFrame\(\(\) => layer\.restoreFocus/);
-  assert.match(palette, /useEscapeLayer\(open, close, \{ priority: 100 \}\)/);
-  assert.match(quickAdd, /useEscapeLayer\(open, \(\) => close\(\), \{ priority: 60, triggerRef \}\)/);
+  assert.match(palette, /useEscapeLayer\(open, close, \{ priority: 100, back: true \}\)/);
+  assert.match(quickAdd, /useEscapeLayer\(open, \(\) => close\(\), \{ priority: 60, triggerRef, back: true \}\)/);
 });
 
 test("Pago rápido enfoca alumno o importe y Enter no hace submit", () => {
