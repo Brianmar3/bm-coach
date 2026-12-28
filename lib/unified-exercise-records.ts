@@ -198,7 +198,7 @@ async function loadExerciseCandidates(studentId: string, workspaceId?: string) {
       })),
       context: "Registro rápido",
       originLabel: "Registro rápido",
-      recordedByLabel: "Registrado por el alumno",
+      recordedByLabel: "Registrado por el cliente",
       feedback: feedback(log.feedback),
     });
   }
@@ -209,13 +209,13 @@ async function loadExerciseCandidates(studentId: string, workspaceId?: string) {
       if (!result) continue;
       const recordedByLabel =
         session.createdBy === "STUDENT"
-          ? "Registrado por el alumno"
+          ? "Registrado por el cliente"
           : session.createdBy === "TRAINER"
             ? "Cargado por el entrenador"
             : session.lastEditedBy === "TRAINER"
               ? "Cargado en clase · editado por el entrenador"
               : session.lastEditedBy === "STUDENT"
-                ? "Cargado en clase · editado por el alumno"
+                ? "Cargado en clase · editado por el cliente"
                 : "Cargado en clase";
       candidates.push({
         source: "CLASS",
@@ -263,7 +263,7 @@ async function loadExerciseCandidates(studentId: string, workspaceId?: string) {
         setDetails: result.valid,
         context: session.routineNameSnapshot,
         originLabel: "Rutina personalizada",
-        recordedByLabel: "Registrado por el alumno",
+        recordedByLabel: "Registrado por el cliente",
         feedback: null,
       });
     }

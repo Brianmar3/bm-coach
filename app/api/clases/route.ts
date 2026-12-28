@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Error al crear horario semanal", error);
     if (error instanceof SyntaxError) return Response.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
-    if (error instanceof UnknownStudentError) return Response.json({ error: "Uno o más alumnos seleccionados ya no existen." }, { status: 400 });
+    if (error instanceof UnknownStudentError) return Response.json({ error: "Uno o más clientes seleccionados ya no existen." }, { status: 400 });
     if (error instanceof DuplicateScheduleError) return Response.json({ error: error.message }, { status: 409 });
     return Response.json({ error: databaseError(error) ? "Neon no está disponible temporalmente." : "No se pudo crear el horario semanal." }, { status: databaseError(error) ? 503 : 500 });
   }

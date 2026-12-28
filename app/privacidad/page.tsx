@@ -46,7 +46,7 @@ export default function PrivacyPage() {
             <p className="text-xs font-black uppercase tracking-[0.24em] text-yellow-400">ArezGES</p>
             <h1 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-5xl">Política de Privacidad de ArezGES</h1>
             <p className="mt-5 text-sm font-semibold text-yellow-200">Última actualización: 30 de septiembre de 2026</p>
-            <p className={paragraphClass}>ArezGES es una plataforma de gestión, entrenamiento y seguimiento destinada a entrenadores, gimnasios y alumnos.</p>
+            <p className={paragraphClass}>ArezGES es una plataforma de gestión, entrenamiento y seguimiento destinada a entrenadores, gimnasios y clientes.</p>
             <p className={paragraphClass}>Esta Política de Privacidad explica qué información puede recopilarse, cómo se utiliza, cómo se protege y qué opciones tienen los usuarios respecto de sus datos.</p>
           </div>
 
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
                 <li>nombre de usuario</li>
                 <li>datos de cuenta y acceso</li>
                 <li>datos del entrenador, gimnasio, marca o servicio</li>
-                <li>información relacionada con alumnos</li>
+                <li>información relacionada con clientes</li>
                 <li>rutinas, ejercicios, clases y planificación de entrenamiento</li>
                 <li>asistencia y reservas</li>
                 <li>evaluaciones y seguimiento del progreso</li>
@@ -79,7 +79,7 @@ export default function PrivacyPage() {
               <h2 className={headingClass}>2. Uso de la información</h2>
               <p className={paragraphClass}>La información se utiliza para permitir el funcionamiento de ArezGES y brindar funciones como:</p>
               <ul className={listClass}>
-                <li>gestión de alumnos</li>
+                <li>gestión de clientes</li>
                 <li>administración de clases y servicios</li>
                 <li>creación y seguimiento de rutinas</li>
                 <li>registro de entrenamientos</li>
@@ -96,11 +96,11 @@ export default function PrivacyPage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={headingClass}>3. Entrenadores y alumnos</h2>
-              <p className={paragraphClass}>ArezGES permite que entrenadores administren información relacionada con sus propios alumnos.</p>
+              <h2 className={headingClass}>3. Entrenadores y clientes</h2>
+              <p className={paragraphClass}>ArezGES permite que entrenadores administren información relacionada con sus propios clientes.</p>
               <p className={paragraphClass}>Cada entrenador trabaja dentro de un espacio de trabajo independiente.</p>
               <p className={paragraphClass}>Los datos de un workspace no deben utilizarse para brindar información a otros entrenadores o espacios de trabajo ajenos.</p>
-              <p className={paragraphClass}>Los entrenadores son responsables de utilizar la información de sus alumnos de manera adecuada dentro de los servicios que ofrecen.</p>
+              <p className={paragraphClass}>Los entrenadores son responsables de utilizar la información de sus clientes de manera adecuada dentro de los servicios que ofrecen.</p>
             </section>
 
             <section className={sectionClass}>
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
 
             <section className={sectionClass}>
               <h2 className={headingClass}>5. Fotografías y archivos</h2>
-              <p className={paragraphClass}>Algunas funciones de ArezGES pueden permitir que entrenadores o alumnos carguen imágenes o archivos relacionados con el seguimiento de su servicio.</p>
+              <p className={paragraphClass}>Algunas funciones de ArezGES pueden permitir que entrenadores o clientes carguen imágenes o archivos relacionados con el seguimiento de su servicio.</p>
               <p className={paragraphClass}>Estos archivos se utilizan únicamente para prestar las funciones correspondientes dentro de la plataforma y están asociados al usuario o espacio de trabajo correspondiente.</p>
               <p className={paragraphClass}>ArezGES no utiliza estas fotografías para publicidad de terceros.</p>
             </section>
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
             <section className={sectionClass}>
               <h2 className={headingClass}>6. Datos de entrenamiento y progreso</h2>
               <p className={paragraphClass}>ArezGES puede almacenar información sobre entrenamientos, rutinas, evaluaciones y progreso.</p>
-              <p className={paragraphClass}>Estos datos tienen como finalidad permitir que entrenadores y alumnos hagan seguimiento de la actividad realizada y de la evolución dentro del servicio.</p>
+              <p className={paragraphClass}>Estos datos tienen como finalidad permitir que entrenadores y clientes hagan seguimiento de la actividad realizada y de la evolución dentro del servicio.</p>
               <p className={paragraphClass}>ArezGES no sustituye asesoramiento médico ni realiza diagnósticos clínicos.</p>
             </section>
 

@@ -36,6 +36,6 @@ export async function loadAttendanceReport(db: Pick<PrismaClient, "studentRecord
   const ids = [...new Set([...ranking, ...lowRanking].map(([id]) => id))];
   const students = ids.length ? await db.studentRecord.findMany({ where: { workspaceId, id: { in: ids }, AND: [coachedStudentsWhere] }, select: { id: true, data: true } }) : [];
   const names = new Map(students.map(student => [student.id, studentName(student.data)]));
-  const rows = (values: typeof ranked) => values.map(([studentId, count]) => ({ studentId, name: names.get(studentId) ?? "Alumno", attended: count }));
+  const rows = (values: typeof ranked) => values.map(([studentId, count]) => ({ studentId, name: names.get(studentId) ?? "Cliente", attended: count }));
   return { report: "stats", history: [], total: ranked.length, page, pages, summary: { records, attended, distinctStudents: ranked.filter(([, count]) => count > 0).length }, students: rows(ranking), lowFrequency: rows(lowRanking), lowTotal: low.length, lowPage, lowPages, perfectAttendance: { evaluable: false, reason: PERFECT_ATTENDANCE_LIMITATION } };
 }

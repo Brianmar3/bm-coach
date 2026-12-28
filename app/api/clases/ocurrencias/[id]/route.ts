@@ -33,7 +33,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       );
     }
     if (input.action === "remove-response") {
-      if (typeof input.studentId !== "string") return Response.json({ error: "El alumno no es válido." }, { status: 400 });
+      if (typeof input.studentId !== "string") return Response.json({ error: "El cliente no es válido." }, { status: 400 });
       await assertStudentInWorkspace(input.studentId, workspaceId);
       await prisma.classOccurrenceAttendance.updateMany({ where: { occurrenceId: id, studentId: input.studentId }, data: { response: null, respondedAt: null } });
       return Response.json({ message: "Confirmación quitada." });

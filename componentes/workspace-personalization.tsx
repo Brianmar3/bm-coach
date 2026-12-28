@@ -31,7 +31,7 @@ export function WorkspacePersonalization({ value, onChange, file, onFile, onRemo
       <div className={styles.previewIdentity}><AppBrandIdentity branding={preview} cachedLogo={file ? localLogo : undefined} /><span className={styles.colorSample} style={{ backgroundColor: workspaceAccentColor(value.accentColor), color: workspaceBrandingVariables(value.accentColor)["--bm-accent-contrast"] }}>Aa</span></div>
     </aside>
     <div className={styles.controls}>
-      <section><h2>Identidad del espacio</h2><p>Tu marca se muestra en tu cabecera y en el portal de tus alumnos.</p>
+      <section><h2>Identidad del espacio</h2><p>Tu marca se muestra en tu cabecera y en el portal de tus clientes.</p>
         <label>Nombre de tu espacio<input className={inputClass} value={value.systemName} placeholder="ArezGES" maxLength={MAX_WORKSPACE_NAME_LENGTH} disabled={!premium} onChange={e => onChange({ systemName: e.target.value })} /></label>
         <small>{premium ? "Máximo 36 caracteres. Si lo dejás vacío, se usará ArezGES." : "Nombre personalizado disponible en PREMIUM."}</small>
         <label>Subtítulo<select className={inputClass} value={premium ? subtitleMode : "DEFAULT"} onChange={e => onChange({ subtitleMode: e.target.value as WorkspaceSubtitleMode })}><option value="DEFAULT">Original de ArezGES</option><option value="CUSTOM" disabled={!premium}>Personalizado · PREMIUM</option><option value="HIDDEN" disabled={!premium}>Sin subtítulo · PREMIUM</option></select></label>

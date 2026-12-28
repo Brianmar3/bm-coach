@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       month: dateValue.slice(0, 7),
       today: { present: count(todayRecords, "PRESENT"), absent: count(todayRecords, "ABSENT"), justified: count(todayRecords, "JUSTIFIED"), total: todayRecords.reduce((total, record) => total + record._count._all, 0) },
       monthlyPercentage: monthTotal ? Math.round((monthPresent / monthTotal) * 1000) / 10 : 0,
-      recentAbsences: absenceGroups.map((group) => ({ studentId: group.studentId, studentName: nameById.get(group.studentId) ?? "Alumno", count: group._count._all })),
+      recentAbsences: absenceGroups.map((group) => ({ studentId: group.studentId, studentName: nameById.get(group.studentId) ?? "Cliente", count: group._count._all })),
     };
     return Response.json(summary);
   } catch (error) {

@@ -92,8 +92,8 @@ export async function GET() {
                   ]
                     .filter(Boolean)
                     .join(" ")
-                    .trim() || "Alumno"
-                : "Alumno",
+                    .trim() || "Cliente"
+                : "Cliente",
             }
           : null;
       return {

@@ -53,7 +53,7 @@ export function PortalLoginForm() {
       setLoading(false);
     }
   }
-  return <LoginCard title="Acceso alumno" onSubmit={submit} busy={loading} action="Iniciar sesión" error={error} footer={<>
+  return <LoginCard title="Acceso cliente" onSubmit={submit} busy={loading} action="Iniciar sesión" error={error} footer={<>
     {SELF_SERVICE_SIGNUP_ENABLED && <Link href="/portal/crear-cuenta">Crear una cuenta nueva</Link>}
     <Link href={CHANGE_ACCESS_PROFILE} prefetch={false}>Cambiar perfil</Link>
   </>}>

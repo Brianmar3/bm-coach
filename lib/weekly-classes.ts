@@ -16,7 +16,7 @@ function studentSummary(id: string, value: Prisma.JsonValue): WeeklyClassStudent
   const student = value as unknown as Student;
   return {
     id,
-    name: `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Alumno sin nombre",
+    name: `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Cliente sin nombre",
     status: student.status === "inactivo" ? "inactivo" : "activo",
   };
 }
@@ -58,8 +58,8 @@ export function parseWeeklyClassInput(value: unknown): { data: WeeklyClassInput;
   if (endTime <= startTime) return { data: null, error: "La hora de finalización debe ser posterior al inicio." };
   if (!classType || classType.length > 120) return { data: null, error: "Ingresá un tipo de clase de hasta 120 caracteres." };
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 500)) return { data: null, error: "El cupo debe ser un número entero entre 1 y 500, o quedar vacío." };
-  if (!studentIds) return { data: null, error: "La lista de alumnos no es válida." };
-  if (capacity !== null && studentIds.length > capacity) return { data: null, error: "La cantidad de alumnos supera el cupo configurado." };
+  if (!studentIds) return { data: null, error: "La lista de clientes no es válida." };
+  if (capacity !== null && studentIds.length > capacity) return { data: null, error: "La cantidad de clientes supera el cupo configurado." };
 
   return { data: { dayOfWeek: dayOfWeek as WeeklyClassDay, startTime, endTime, classType, capacity, active, studentIds }, error: null };
 }

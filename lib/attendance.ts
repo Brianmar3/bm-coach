@@ -34,7 +34,7 @@ export function apiAttendanceStatus(value: PrismaAttendanceStatus) {
 
 export function studentName(value: Prisma.JsonValue) {
   const student = value as unknown as Partial<Student>;
-  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Alumno sin nombre";
+  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Cliente sin nombre";
 }
 
 export function serializeAttendance(record: AttendanceWithStudent, assigned = true): AttendanceEntry {

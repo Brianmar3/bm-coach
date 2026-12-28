@@ -47,10 +47,10 @@ export async function POST(request: Request) {
   const unauthorized = await requireAdminApiResponse(); if (unauthorized) return unauthorized;
   const { workspaceId } = await requireTrainerWorkspace();
   const input = await request.json().catch(() => null) as { action?: string; studentId?: string; requestKey?: string; constraints?: unknown; exerciseName?: string; objective?: string; level?: string } | null;
-  if (!input?.studentId?.trim()) return Response.json({ error: "Seleccioná un alumno." }, { status: 400 });
+  if (!input?.studentId?.trim()) return Response.json({ error: "Seleccioná un cliente." }, { status: 400 });
   const student = await prisma.studentRecord.findUnique({ where: { id: input.studentId, workspaceId }, select: { id: true, serviceType: true, data: true } });
-  if (!student) return Response.json({ error: "El alumno no existe." }, { status: 404 });
-  if (student.serviceType === "CLASSES") return Response.json({ error: "La propuesta está disponible para alumnos Personalizados o Mixtos." }, { status: 403 });
+  if (!student) return Response.json({ error: "El cliente no existe." }, { status: 404 });
+  if (student.serviceType === "CLASSES") return Response.json({ error: "La propuesta está disponible para clientes Personalizados o Mixtos." }, { status: 403 });
   const exerciseCatalog = await catalog(workspaceId);
   if (input.action === "alternatives") return Response.json({ alternatives: exerciseAlternatives(input.exerciseName ?? "", exerciseCatalog) });
   const parsedConstraints = constraints(input.constraints); if (!parsedConstraints || !input.requestKey?.trim()) return Response.json({ error: "Las restricciones de la propuesta no son válidas." }, { status: 400 });

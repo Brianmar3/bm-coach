@@ -39,7 +39,7 @@ function validUrl(value: string | undefined) {
 }
 
 export function validateEvaluation(input: EvaluationInput) {
-  if (!input.studentId?.trim()) return "Seleccioná un alumno real.";
+  if (!input.studentId?.trim()) return "Seleccioná un cliente real.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? "")) return "Ingresá una fecha válida.";
   const parsedDate = new Date(`${input.date}T12:00:00.000Z`);
   if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.date) return "Ingresá una fecha válida.";

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 function name(data: Prisma.JsonValue) {
   const value = data as unknown as Student;
-  return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Alumno";
+  return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Cliente";
 }
 function decimal(value: Prisma.Decimal | null) { return value === null ? null : Number(value); }
 
@@ -143,7 +143,7 @@ export async function GET(request: Request) {
       })[0] ?? "";
       return {
         studentId: id,
-        studentName: student ? name(student.data) : latestSession?.studentName ?? "Alumno",
+        studentName: student ? name(student.data) : latestSession?.studentName ?? "Cliente",
         profileImageUrl: studentProfilePhoto(id, studentData?.profileImageUrl, false, studentData?.avatarPresetId),
         activeRoutine: assignment ? {
           id: assignment.routine.id,
@@ -368,7 +368,7 @@ export async function DELETE(request: Request) {
       );
     }
     if (input?.deleteAll) {
-      if (!input.studentId?.trim() || !input.routineId?.trim()) return Response.json({ error: "Alumno y rutina son obligatorios." }, { status: 400 });
+      if (!input.studentId?.trim() || !input.routineId?.trim()) return Response.json({ error: "Cliente y rutina son obligatorios." }, { status: 400 });
       await Promise.all([
         assertStudentInWorkspace(input.studentId, workspaceId),
         assertRoutineInWorkspace(input.routineId, workspaceId),

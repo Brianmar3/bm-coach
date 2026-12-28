@@ -115,9 +115,9 @@ function DashboardContent({ data, layout = null }: { data: DashboardData; layout
   const metrics = data.metrics;
   const visibility = useMoneyVisibility();
   return <div className="space-y-3">
-    {metrics.activeStudents === 0 && <section className={styles.onboarding}><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--brand-text)]">Primeros pasos</p><h2 className="mt-2 text-xl font-black">Tu espacio está listo</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Agregá tu primer alumno para empezar a gestionar entrenamientos y seguimiento.</p><Link href="/alumnos?accion=nuevo" className="bm-button bm-button-primary mt-4 inline-flex min-h-11 items-center rounded-xl bg-yellow-400 px-4 font-black text-zinc-950">Agregar primer alumno</Link></section>}
+    {metrics.activeStudents === 0 && <section className={styles.onboarding}><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--brand-text)]">Primeros pasos</p><h2 className="mt-2 text-xl font-black">Tu espacio está listo</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Agregá tu primer cliente para empezar a gestionar entrenamientos y seguimiento.</p><Link href="/alumnos?accion=nuevo" className="bm-button bm-button-primary mt-4 inline-flex min-h-11 items-center rounded-xl bg-yellow-400 px-4 font-black text-zinc-950">Agregar primer cliente</Link></section>}
     <section aria-label="Resumen general" className="grid grid-cols-2 gap-2.5">
-      <MetricCard label="Alumnos activos" value={<DashboardCounter value={metrics.activeStudents} />} href="/alumnos?estado=activo" icon={<DashboardIcon name="students" />} />
+      <MetricCard label="Clientes activos" value={<DashboardCounter value={metrics.activeStudents} />} href="/alumnos?estado=activo" icon={<DashboardIcon name="students" />} />
       <MetricCard
         label="Asistencia hoy"
         value={<><DashboardCounter value={metrics.attendanceToday} /><span className={styles.metricDenominator}> / {metrics.attendanceExpectedToday}</span></>}
@@ -187,7 +187,7 @@ function AttentionToday({ data, visibility }: { data: DashboardData["attentionTo
   const rows = [
     opinions?.total ? { id: "opinions", title: `${opinions.total} opiniones recibidas hoy`, subtitle: "Ver opiniones de clases", href: "/clases?opiniones=hoy#opiniones", tone: "warning", icon: <span aria-hidden>💬</span> } : null,
     quotaCount ? { id: "quotas", title: quotaTitle, subtitle: quotaSubtitle, href: "/pagos", tone: data.overdueCount ? "danger" : "warning", icon: <BmPaymentIcon size={18}/> } : null,
-    data.lowActivityStudentCount ? { id: "activity", title: `${data.lowActivityStudentCount} ${data.lowActivityStudentCount === 1 ? "alumno con baja actividad" : "alumnos con baja actividad"}`, subtitle: "Sin asistencias en los últimos 7 días", href: "/asistencias?view=low-activity", tone: "warning", icon: <BmProgressIcon size={18}/> } : null,
+    data.lowActivityStudentCount ? { id: "activity", title: `${data.lowActivityStudentCount} ${data.lowActivityStudentCount === 1 ? "cliente con baja actividad" : "clientes con baja actividad"}`, subtitle: "Sin asistencias en los últimos 7 días", href: "/asistencias?view=low-activity", tone: "warning", icon: <BmProgressIcon size={18}/> } : null,
     data.completedWorkoutCount ? { id: "workouts", title: `${data.completedWorkoutCount} ${data.completedWorkoutCount === 1 ? "entrenamiento completado" : "entrenamientos completados"}`, subtitle: completedWorkoutPrioritySubtitle(data.completedWorkouts), href: completedWorkoutPriorityHref(data.completedWorkouts), tone: "gold", icon: <BmRoutineIcon size={18}/> } : null,
     data.registeredPaymentCount ? { id: "payments", title: `${visibility.amount(money(data.registeredPaymentTotal))} registrados hoy`, subtitle: `${data.registeredPaymentCount} ${data.registeredPaymentCount === 1 ? "pago" : "pagos"}`, href: "/resumen-mensual", tone: "positive", icon: <BmCheckIcon size={18}/> } : null,
     ...data.birthdays.map((birthday) => ({ id: `birthday-${birthday.studentId}`, title: `Cumpleaños de ${birthday.studentName}`, subtitle: `${birthday.studentName} cumple años hoy.`, href: `/alumnos?studentId=${encodeURIComponent(birthday.studentId)}`, tone: "gold", icon: <span aria-hidden>🎂</span> })),
@@ -242,10 +242,10 @@ function RankingPanel({ items }: { items: DashboardData["ranking"] }) {
 }
 
 function RecentStudents({ items }: { items: DashboardData["recentStudents"] }) {
-  return <Panel title="Alumnos recientes" subtitle="Últimas altas activas" action={<div className="flex items-center gap-2 sm:gap-3"><SectionLink href="/alumnos">Ver todos</SectionLink><Link href="/alumnos?accion=nuevo" aria-label="Agregar alumno" className="inline-flex min-h-10 items-center text-xs font-semibold text-[var(--foreground-muted)] transition hover:text-[var(--brand-text)]">+ Agregar</Link></div>}>
+  return <Panel title="Clientes recientes" subtitle="Últimas altas activas" action={<div className="flex items-center gap-2 sm:gap-3"><SectionLink href="/alumnos">Ver todos</SectionLink><Link href="/alumnos?accion=nuevo" aria-label="Agregar cliente" className="inline-flex min-h-10 items-center text-xs font-semibold text-[var(--foreground-muted)] transition hover:text-[var(--brand-text)]">+ Agregar</Link></div>}>
     <div className="mt-3 divide-y divide-zinc-800">{items.length ? items.map((item) => <Link href="/alumnos" key={item.id} className={`${styles.studentRow} flex items-center gap-3 py-2.5 first:pt-0 last:pb-0`}>
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-yellow-400/10 text-xs font-bold text-[var(--brand-text)]">{initials(item.studentName)}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.studentName}</strong><span className="block truncate text-xs text-[var(--foreground-muted)]">{item.plan || "Plan sin configurar"}</span></span><span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-bold ${accountStyle[item.status].className}`}>{accountStyle[item.status].label}</span><span className="text-[var(--foreground-muted)]"><BmChevronRightIcon size={16} /></span>
-    </Link>) : <p className="py-4 text-sm text-[var(--foreground-muted)]">Todavía no hay alumnos activos.</p>}</div>
+    </Link>) : <p className="py-4 text-sm text-[var(--foreground-muted)]">Todavía no hay clientes activos.</p>}</div>
   </Panel>;
 }
 

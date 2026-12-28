@@ -91,7 +91,7 @@ export async function GET(
     }),
   ]);
   if (!studentRecord) {
-    return Response.json({ error: "El alumno no existe." }, { status: 404 });
+    return Response.json({ error: "El cliente no existe." }, { status: 404 });
   }
   const student = studentRecord.data as unknown as Student;
   const serializedCheckins = checkins.map(serializeNutritionCheckin);
@@ -158,7 +158,7 @@ export async function POST(
     select: { id: true },
   });
   if (!student) {
-    return Response.json({ error: "El alumno no existe." }, { status: 404 });
+    return Response.json({ error: "El cliente no existe." }, { status: 404 });
   }
   const note = await prisma.$transaction(async (transaction) => {
     const saved = await transaction.trainerNutritionNote.create({

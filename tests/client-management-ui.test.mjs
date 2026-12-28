@@ -1,8 +1,10 @@
 import test,{afterEach} from 'node:test';import assert from 'node:assert/strict';import{createRequire}from'node:module';import{readFileSync,existsSync}from'node:fs';import{JSDOM}from'jsdom';
 const require=createRequire(import.meta.url),renderer=createRequire(require.resolve('@testing-library/react')),React=renderer('react'),ts=require('typescript');
 const dom=new JSDOM('<html><body></body></html>',{url:'https://qa.test/alumnos',pretendToBeVisual:true});for(const name of ['window','document','navigator','location','HTMLElement','Element','Node','Event','MouseEvent'])Object.defineProperty(globalThis,name,{configurable:true,value:dom.window[name]});globalThis.IS_REACT_ACT_ENVIRONMENT=true;globalThis.requestAnimationFrame=window.requestAnimationFrame.bind(window);globalThis.cancelAnimationFrame=window.cancelAnimationFrame.bind(window);window.scrollTo=()=>{};
-const{render,screen,fireEvent,waitFor,within,cleanup}=renderer('@testing-library/react'),originalFetch=globalThis.fetch;let rows,followCalls,failFollow;const cache=new Map();
+const{render,screen,fireEvent,waitFor,within,cleanup}=renderer('@testing-library/react'),originalFetch=globalThis.fetch;let rows,followCalls,failFollow; const replacements=[];const cache=new Map();
 const stub=()=>null;const mocks={
+ 'next/navigation':{useRouter:()=>({replace:href=>replacements.push(href)})},
+ '@/lib/trainer-back-layers':{afterTrainerLayersClose:action=>action()},
  'react':React,'react/jsx-runtime':renderer('react/jsx-runtime'),'react-dom':renderer('react-dom'),
  'next/link':{default:({children,href,...props})=>React.createElement('a',{href,...props},children)},
  '@/componentes/module-shell':{ModuleShell:({children,title})=>React.createElement('main',null,React.createElement('h1',null,title),children),inputClass:''},
@@ -20,9 +22,10 @@ function load(file){if(cache.has(file))return cache.get(file);const m={exports:{
  if(id.startsWith('@/')){const base=id.slice(2);return load([base+'.ts',base+'.tsx',base+'/index.ts'].find(existsSync));}return require(id);
 },m,m.exports);cache.set(file,m.exports);return m.exports;}
 const Page=load('app/alumnos/page.tsx').default;
-function setup(){window.history.replaceState(null,'','/alumnos');followCalls=0;failFollow=false;window.confirm=()=>true;const base={phone:'1123456789',email:'',birthDate:'',weight:0,height:0,goal:'',plan:'Plan A',planId:'p',monthlyFee:100,joinedAt:'2026-12-01',dueDate:'2026-12-30',serviceType:'CLASSES',notes:'',studentType:'Adulto'};rows=[{...base,id:'a',firstName:'Ana',lastName:'Ficticia',status:'activo'},{...base,id:'b',firstName:'Beto',lastName:'Ficticio',status:'activo',serviceType:'PERSONALIZED'},{...base,id:'c',firstName:'Caro',lastName:'Ficticia',status:'inactivo'}];globalThis.fetch=async(url,options={})=>{
+function setup(){replacements.length=0;window.history.replaceState(null,'','/alumnos');followCalls=0;failFollow=false;window.confirm=()=>true;const base={phone:'1123456789',email:'',birthDate:'',weight:0,height:0,goal:'',plan:'Plan A',planId:'p',monthlyFee:100,joinedAt:'2026-12-01',dueDate:'2026-12-30',serviceType:'CLASSES',notes:'',studentType:'Adulto'};rows=[{...base,id:'a',firstName:'Ana',lastName:'Ficticia',status:'activo'},{...base,id:'b',firstName:'Beto',lastName:'Ficticio',status:'activo',serviceType:'PERSONALIZED'},{...base,id:'c',firstName:'Caro',lastName:'Ficticia',status:'inactivo'}];globalThis.fetch=async(url,options={})=>{
  if(url==='/api/admin/client-followup'){followCalls++;if(failFollow)return Response.json({error:'ficticio'},{status:503});return Response.json({today:'2026-12-28',newStudentIds:rows.filter(s=>s.id==='new'||s.id==='a').map(s=>s.id),dueSoonStudentIds:rows.filter(s=>s.status==='activo'&&s.id==='a').map(s=>s.id),lowActivityStudentIds:rows.filter(s=>s.status==='activo'&&s.serviceType==='CLASSES').map(s=>s.id)});}
  if(url==='/api/alumnos/opciones')return Response.json({plans:[{id:'p',name:'Plan A',price:100,frequencyDays:2,selectionKey:'id:p'}],schedules:[]});
+ if(options.method==='PUT'){const id=url.split('/').pop();rows=rows.map(row=>row.id===id?{...row,...JSON.parse(options.body)}:row);return Response.json(rows.find(row=>row.id===id));}
  if(options.method==='DELETE'){const id=url.split('/').pop();rows=rows.map(s=>s.id===id?{...s,status:'inactivo'}:s);return Response.json({student:rows.find(s=>s.id===id)});}
  if(url==='/api/alumnos')return Response.json(rows);return Response.json([]);
 };}
@@ -49,4 +52,10 @@ test('deactivation, quick creation and bulk reactivation refresh indicators thro
 test('followup failure offers retry and does not claim a zero count',async()=>{
  setup();failFollow=true;render(React.createElement(Page));await screen.findByRole('alert');assert.match(screen.getByRole('alert').textContent,/No se pudieron actualizar/);assert.equal(summary().getByRole('button',{name:/Nuevos este mes/}).disabled,true);
  failFollow=false;fireEvent.click(screen.getByRole('button',{name:'Reintentar'}));await waitFor(()=>assert.equal(summary().getByRole('button',{name:/Nuevos este mes/}).disabled,false));assert.equal(screen.queryByRole('alert'),null);
+});
+test('profile opened from low activity closes to the validated origin with scroll',async()=>{
+ setup();window.history.replaceState(null,'','/alumnos?studentId=a&returnTo='+encodeURIComponent('/asistencias?view=low-activity&scroll=420'));render(React.createElement(Page));await screen.findByLabelText('Ficha de Ana Ficticia');fireEvent.click(screen.getByRole('button',{name:'Cerrar',exact:true}));assert.deepEqual(replacements,['/asistencias?view=low-activity&scroll=420']);
+});
+test('direct editing retains unsaved guard and returns only after confirmed save',async()=>{
+ setup();window.history.replaceState(null,'','/alumnos?studentId=a&editar=datos&returnTo='+encodeURIComponent('/asistencias?view=low-activity&scroll=210'));render(React.createElement(Page));await screen.findByRole('heading',{name:'Editar cliente'});fireEvent.click(screen.getByRole('button',{name:/Datos personales/}));const name=screen.getByLabelText('Nombre *');fireEvent.change(name,{target:{value:'Ana modificada'}});window.confirm=()=>false;fireEvent.click(screen.getByRole('button',{name:'Volver',exact:true}));assert.equal(replacements.length,0);fireEvent.click(screen.getByRole('button',{name:'Guardar cambios',exact:true}));await waitFor(()=>assert.deepEqual(replacements,['/asistencias?view=low-activity&scroll=210']));assert.equal(rows[0].firstName,'Ana modificada');
 });

@@ -129,7 +129,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/pagos/
             });
           }
         } else {
-          warning = "El pago es anterior al sistema de auditoría. Se anuló correctamente, pero el próximo vencimiento no se modificó porque no existe una referencia segura. Revisalo manualmente en la ficha del alumno.";
+          warning = "El pago es anterior al sistema de auditoría. Se anuló correctamente, pero el próximo vencimiento no se modificó porque no existe una referencia segura. Revisalo manualmente en la ficha del cliente.";
         }
       }
       const record = await transaction.studentPayment.update({

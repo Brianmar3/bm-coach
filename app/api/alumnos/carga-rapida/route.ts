@@ -45,10 +45,10 @@ export async function POST(request: Request) {
       return Response.json({ error: "El modo de incorporación no es válido." }, { status: 400 });
     }
     if (!Array.isArray(body.rows) || body.rows.length < 1 || body.rows.length > 50) {
-      return Response.json({ error: "Seleccioná entre 1 y 50 alumnos." }, { status: 400 });
+      return Response.json({ error: "Seleccioná entre 1 y 50 clientes." }, { status: 400 });
     }
     if (body.rows.some((row) => !row || typeof row.firstName !== "string" || typeof row.lastName !== "string" || typeof row.phone !== "string")) {
-      return Response.json({ error: "Revisá los datos de los alumnos." }, { status: 400 });
+      return Response.json({ error: "Revisá los datos de los clientes." }, { status: 400 });
     }
     const rows = body.rows.map((row) => ({
       firstName: row.firstName.trim(),
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         throw new QuickEnrollmentError("El plan seleccionado ya no está disponible. Actualizá la lista.");
       }
       if (selectedPlan && selectedPlan.price > 0 && body.confirmFinancial !== true) {
-        throw new QuickEnrollmentError("Confirmá la cuota del plan antes de incorporar alumnos.");
+        throw new QuickEnrollmentError("Confirmá la cuota del plan antes de incorporar clientes.");
       }
 
       const today = argentinaDateKey();
@@ -170,9 +170,9 @@ export async function POST(request: Request) {
       return Response.json({ error: "Los datos enviados no son válidos." }, { status: 400 });
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
-      return Response.json({ error: "Los alumnos cambiaron mientras guardabas. Revisá la lista e intentá nuevamente." }, { status: 409 });
+      return Response.json({ error: "Los clientes cambiaron mientras guardabas. Revisá la lista e intentá nuevamente." }, { status: 409 });
     }
     console.error("Error en carga rápida de alumnos", error);
-    return Response.json({ error: "No se pudieron guardar los alumnos." }, { status: 500 });
+    return Response.json({ error: "No se pudieron guardar los clientes." }, { status: 500 });
   }
 }

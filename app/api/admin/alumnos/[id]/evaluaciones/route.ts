@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/admin/a
   const { id: studentId } = await context.params;
   await assertStudentInWorkspace(studentId, (await requireTrainerWorkspace()).workspaceId);
   const student = await prisma.studentRecord.findUnique({ where: { id: studentId }, select: { id: true } });
-  if (!student) return Response.json({ error: "El alumno no existe." }, { status: 404 });
+  if (!student) return Response.json({ error: "El cliente no existe." }, { status: 404 });
   const records = await prisma.physicalEvaluation.findMany({ where: { studentId }, include: evaluationInclude, orderBy: [{ date: "desc" }, { version: "desc" }] });
   return Response.json(records.map(workflowSummary));
 }
@@ -71,10 +71,10 @@ export async function POST(request: Request, context: RouteContext<"/api/admin/a
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return Response.json(serializeWorkflowEvaluation(record), { status: record.creationKey === creationKey ? 201 : 200 });
   } catch (error) {
-    if (error instanceof Error && error.message === "STUDENT_NOT_FOUND") return Response.json({ error: "El alumno no existe." }, { status: 404 });
+    if (error instanceof Error && error.message === "STUDENT_NOT_FOUND") return Response.json({ error: "El cliente no existe." }, { status: 404 });
     if (error instanceof Error && error.message === "CREATION_KEY_CONFLICT") return Response.json({ error: "La clave de creación ya fue utilizada." }, { status: 409 });
     if (error instanceof Error && error.message === "IN_PROGRESS_EXISTS") return Response.json({ error: "Ya existe una evaluación en curso. Completala o eliminá el borrador antes de usar otra como base." }, { status: 409 });
-    if (error instanceof Error && error.message === "BASE_EVALUATION_NOT_FOUND") return Response.json({ error: "La evaluación base no existe o no pertenece al alumno indicado." }, { status: 404 });
+    if (error instanceof Error && error.message === "BASE_EVALUATION_NOT_FOUND") return Response.json({ error: "La evaluación base no existe o no pertenece al cliente indicado." }, { status: 404 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) return Response.json({ error: "La evaluación cambió durante la creación. Volvé a intentarlo." }, { status: 409 });
     console.error("No se pudo crear la evaluación por pasos", error instanceof Error ? error.message : "Error desconocido");
     return Response.json({ error: "No se pudo crear la evaluación." }, { status: 500 });

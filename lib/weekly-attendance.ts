@@ -222,7 +222,7 @@ const CSV_STATUS: Record<WeeklyAttendanceState, string> = {
 };
 
 export function weeklyAttendanceCsv(data: WeeklyAttendanceResponse, students = data.students) {
-  const header = ["Semana", "Alumno", "Disciplina", "Fecha", "Horario", "Estado", "Observación", "Servicio", "Porcentaje semanal"];
+  const header = ["Semana", "Cliente", "Disciplina", "Fecha", "Horario", "Estado", "Observación", "Servicio", "Porcentaje semanal"];
   const rows = students.flatMap((student) => [
     ...student.entries.map((entry) => [
       data.metadata.label,

@@ -20,7 +20,7 @@ function storedStudent(value: Prisma.JsonValue) {
 
 function studentName(value: Prisma.JsonValue) {
   const student = storedStudent(value);
-  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Alumno sin nombre";
+  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Cliente sin nombre";
 }
 
 function paymentLabel(status: MonthlyObligationStatus | null, hasPayments: boolean, onlyVoided: boolean): MonthlyDetailRow["paymentStatus"] {
@@ -77,7 +77,7 @@ export async function generateMonthlyObligations(selection: MonthSelection, work
         expectedAmount: expected,
         paidAmount: paid,
         balance: Math.max(expected - paid, 0),
-        studentNameSnapshot: studentRecord ? studentName(studentRecord.data) : "Alumno",
+        studentNameSnapshot: studentRecord ? studentName(studentRecord.data) : "Cliente",
         planNameSnapshot: membership.planName,
         serviceSnapshot: membership.serviceType,
         frequencySnapshot: membership.frequencyDays,
@@ -226,7 +226,7 @@ export async function buildMonthlySummary(selection: MonthSelection, workspaceId
     .map((item) => ({
       membershipId: item.id,
       studentId: item.studentId,
-      studentName: studentNames.get(item.studentId) ?? "Alumno",
+      studentName: studentNames.get(item.studentId) ?? "Cliente",
       serviceType: item.serviceType,
       planName: item.planName,
       frequencyDays: item.frequencyDays,
@@ -244,7 +244,7 @@ export async function buildMonthlySummary(selection: MonthSelection, workspaceId
     const cause = missingObligationCause(membership ? { status: membership.status, monthlyAmount: membership.monthlyAmount === null ? null : Number(membership.monthlyAmount) } : null);
     return {
       studentId,
-      studentName: studentNames.get(studentId) ?? "Alumno",
+      studentName: studentNames.get(studentId) ?? "Cliente",
       serviceType: membership?.serviceType ?? student?.serviceType ?? null,
       studentStatus: student ? storedStudent(student.data).status ?? null : null,
       membershipStatus: membership?.status ?? null,
@@ -256,7 +256,7 @@ export async function buildMonthlySummary(selection: MonthSelection, workspaceId
       reason: cause.label,
     };
   }).sort((left, right) => left.studentName.localeCompare(right.studentName, "es"));
-  if (historicalCoverage && activityWithoutObligation.length) warnings.add(`${activityWithoutObligation.length} alumnos con actividad no tienen obligación para el período.`);
+  if (historicalCoverage && activityWithoutObligation.length) warnings.add(`${activityWithoutObligation.length} clientes con actividad no tienen obligación para el período.`);
   const causeLabels = new Map(activityWithoutObligation.map((item) => [item.cause, item.reason]));
   const missingObligationCauses = [...causeLabels].map(([cause, label]) => ({ cause, label, count: activityWithoutObligation.filter((item) => item.cause === cause).length }));
   const rows: MonthlyDetailRow[] = [...activityIds].map((studentId) => {
@@ -278,7 +278,7 @@ export async function buildMonthlySummary(selection: MonthSelection, workspaceId
     const liveStatus = obligation ? obligationStatus(Number(obligation.expectedAmount), settledAmount, databaseDateKey(obligation.dueDate), argentinaDateKey()) as MonthlyObligationStatus : null;
     return {
       studentId,
-      studentName: obligation?.studentNameSnapshot ?? (student ? studentName(student.data) : "Alumno"),
+      studentName: obligation?.studentNameSnapshot ?? (student ? studentName(student.data) : "Cliente"),
       collectedAmount,
       expectedAmount,
       balance: expectedAmount === null ? null : Math.max(expectedAmount - settledAmount, 0),

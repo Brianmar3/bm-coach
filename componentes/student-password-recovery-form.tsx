@@ -16,7 +16,7 @@ export function PasswordRecoveryForm({ enabled }: { enabled: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const footer = <Link href="/portal/login?mode=student">Volver al acceso alumno</Link>;
+  const footer = <Link href="/portal/login?mode=student">Volver al acceso cliente</Link>;
   const title = link?.action === "verify" ? "Verificar correo" : link?.action === "reset" ? "Elegir contraseña nueva" : "Recuperar contraseña";
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function PasswordRecoveryForm({ enabled }: { enabled: boolean }) {
   }
 
   return <LoginCard title={title} footer={footer} action={link?.action === "verify" ? "Confirmar correo" : link?.action === "reset" ? "Guardar contraseña" : "Solicitar enlace"} busy={busy} busyLabel="Procesando…" error={error} onSubmit={submit}>
-    {link?.action === "verify" ? <p>Confirmá este correo para usarlo al recuperar tu cuenta de alumno.</p> :
+    {link?.action === "verify" ? <p>Confirmá este correo para usarlo al recuperar tu cuenta de cliente.</p> :
       link?.action === "reset" ? <>
         <PasswordField id="reset-new-password" label="Contraseña nueva" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
         <PasswordField id="reset-confirm-password" label="Confirmá la contraseña" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />

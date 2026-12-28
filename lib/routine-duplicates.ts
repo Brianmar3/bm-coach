@@ -134,10 +134,10 @@ function hasOnlyCreationVersion(source: DuplicateRoutineAuditSource) {
 export function routineDeletionRisk(source: DuplicateRoutineAuditSource) {
   const reasons: string[] = [];
   if (source.status === "ACTIVA") reasons.push("La rutina está activa.");
-  if (source.assignmentCount > 0) reasons.push(`Tiene ${source.assignmentCount} asignación${source.assignmentCount === 1 ? "" : "es"} de alumno.`);
+  if (source.assignmentCount > 0) reasons.push(`Tiene ${source.assignmentCount} asignación${source.assignmentCount === 1 ? "" : "es"} de cliente.`);
   if (source.sessionCount > 0) reasons.push(`Tiene ${source.sessionCount} sesión${source.sessionCount === 1 ? "" : "es"} registrada${source.sessionCount === 1 ? "" : "s"}.`);
   if (source.versionCount > 1) reasons.push("Tiene historial de versiones.");
-  else if (source.versionCount === 1 && !hasOnlyCreationVersion(source)) reasons.push("Su única versión no es una versión inicial sin alumnos.");
+  else if (source.versionCount === 1 && !hasOnlyCreationVersion(source)) reasons.push("Su única versión no es una versión inicial sin clientes.");
   if (source.exerciseLogCount > 0) reasons.push("Tiene progreso de ejercicios asociado.");
   if (source.blockLogCount > 0) reasons.push("Tiene progreso de bloques asociado.");
   if (source.followUpCount > 0) reasons.push("Tiene comentarios de seguimiento asociados.");

@@ -12,14 +12,14 @@ export const dynamic = "force-dynamic";
 
 const blockLabels: Record<string, string> = { STRENGTH: "Fuerza", ROUNDS: "Circuito", INTERVAL: "Intervalos", EMOM: "EMOM", AMRAP: "AMRAP", FOR_TIME: "Por tiempo", FREE: "Libre", MOBILITY: "Movilidad" };
 const decimal = (value: Prisma.Decimal | null) => value === null ? null : Number(value);
-function studentName(data: Prisma.JsonValue) { const value = data as unknown as Student; return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Alumno"; }
+function studentName(data: Prisma.JsonValue) { const value = data as unknown as Student; return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Cliente"; }
 
 export async function GET(request: Request) {
   try {
     const unauthorized = await requireAdminApiResponse();
     if (unauthorized) return unauthorized;
     const studentId = new URL(request.url).searchParams.get("studentId")?.trim();
-    if (!studentId) return Response.json({ error: "Alumno requerido." }, { status: 400 });
+    if (!studentId) return Response.json({ error: "Cliente requerido." }, { status: 400 });
     const { workspaceId } = await requireTrainerWorkspace();
     await assertStudentInWorkspace(studentId, workspaceId);
     const [sessions, evaluations, studentRecord] = await Promise.all([
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       prisma.physicalEvaluation.findMany({ where: { studentId, student: { workspaceId } }, select: { id: true, date: true, weight: true, bodyFatPercentage: true, muscleMass: true }, orderBy: { date: "asc" }, take: 24 }),
       prisma.studentRecord.findUnique({ where: { id: studentId, workspaceId }, select: { data: true } }),
     ]);
-    if (!studentRecord) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (!studentRecord) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     const studentProfile = studentRecord.data as unknown as Student;
     const exerciseIds = [...new Set(sessions.flatMap((session) => session.exercises.map((log) => log.exerciseReferenceId ?? log.exerciseId).filter((id): id is string => Boolean(id))))];
     const previousLogs = exerciseIds.length ? await prisma.workoutExerciseLog.findMany({
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
     };
     return Response.json(detail);
   } catch (error) {
-    if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     console.error("Error al cargar el detalle de seguimiento", error);
     return Response.json({ error: "No se pudo cargar el detalle." }, { status: 500 });
   }

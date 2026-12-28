@@ -70,7 +70,7 @@ export function ClassOccurrenceAdmin({ date: selectedDate, onDateChange, onDetai
       <section className="mt-5 rounded-xl border border-yellow-400/20 bg-yellow-400/5 p-4">
         <h3 className="font-bold">Asistencia real</h3>
         <p className="mt-1 text-sm leading-relaxed text-zinc-400">
-          Las respuestas de los alumnos son informativas. La presencia real se
+          Las respuestas de los clientes son informativas. La presencia real se
           registra únicamente desde la vista rápida de Asistencias.
         </p>
         {selected.scheduleId ? (

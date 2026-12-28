@@ -3,11 +3,15 @@ import { useComboboxNavigation } from "@/componentes/use-combobox-navigation";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
 import { TrainerFilters } from "@/componentes/trainer-filters";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { afterTrainerLayersClose } from "@/lib/trainer-back-layers";
+import { lowActivityReturn } from "@/lib/low-activity-navigation";
+import { deactivateClient } from "@/lib/client-deactivation";
 import { ClientIndicators, ClientFollowupLinks } from "@/componentes/client-indicators";
 import { useClientFollowup } from "@/componentes/use-client-followup";
 import { clientFocus, clientFocusIds, clientIndicators, type ClientFocus } from "@/lib/client-management";
 import visual from "./students-visual.module.css";
-import { FormEvent, type ReactNode, useEffect, useState } from "react";
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
 import { ErrorState, ListSkeleton } from "@/componentes/async-states";
@@ -77,6 +81,9 @@ function editValue(student: Student, options: EnrollmentOptions): StudentFormVal
     return { firstName: student.firstName, lastName: student.lastName, phone: student.phone, email: student.email, birthDate: student.birthDate, weight: student.weight, height: student.height, goal: student.goal, ...plan, joinedAt: student.joinedAt, firstDueDate: student.firstDueDate ?? null, dueDate: student.dueDate, status: student.status, serviceType: student.serviceType, notes: student.notes, studentType: student.studentType ?? "Adulto", responsibleName: student.responsibleName ?? "", responsiblePhone: student.responsiblePhone ?? "", responsibleRelation: student.responsibleRelation ?? "", scheduleId: student.scheduleIds?.[0] ?? student.scheduleId ?? "", scheduleIds: student.scheduleIds ?? (student.scheduleId ? [student.scheduleId] : []), flexibleSchedule: student.flexibleSchedule ?? "" };
 }
 export default function AlumnosPage() {
+    const router = useRouter();
+    const returnTo = useRef<string | null>(null);
+    function returnToActivity() { if (returnTo.current) { const href = returnTo.current; afterTrainerLayersClose(() => router.replace(href)); } }
     const [items, setItems] = useState<Student[]>([]);
     const [options, setOptions] = useState<EnrollmentOptions>({ plans: [], schedules: [] });
     const [ready, setReady] = useState(false);
@@ -124,6 +131,7 @@ export default function AlumnosPage() {
             setOptions(enrollmentOptions);
             setLoadError("");
             const params = new URLSearchParams(window.location.search);
+            returnTo.current = lowActivityReturn(params.get("returnTo"));
             if (["activo", "inactivo", "todos"].includes(params.get("estado") ?? ""))
                 setStatus(params.get("estado")!);
             setPlan(params.get("plan") ?? "todos");
@@ -137,10 +145,10 @@ export default function AlumnosPage() {
             if (params.get("studentId")) {
                 const selectedStudent = students.find((student) => student.id === params.get("studentId"));
                 if (selectedStudent) {
-                    if (params.get("editar") === "pago") {
+                    if (params.get("editar") === "pago" || params.get("editar") === "datos") {
                         setEditing(selectedStudent);
                         setForm(editValue(selectedStudent, enrollmentOptions));
-                        setEditSection("payment");
+                        setEditSection(params.get("editar") === "pago" ? "payment" : null);
                         setOpen(true);
                     } else setViewing(selectedStudent);
                     const section = params.get("section");
@@ -295,6 +303,7 @@ export default function AlumnosPage() {
                 setOpen(false);
                 setEditing(null);
                 setNotice(`${saved.firstName} ${saved.lastName}: cambios guardados.`);
+                returnToActivity();
             }
             else if (addAnother) {
                 setForm(blank(options, form));
@@ -311,15 +320,11 @@ export default function AlumnosPage() {
         }
     }
     async function remove(item: Student) {
-        if (!window.confirm(`¿Dar de baja a ${item.firstName} ${item.lastName}?\n\nDejará de aparecer en la gestión activa y no recibirá nueva planificación. Su historial se conservará y podrás reactivarlo editando su estado.`))
-            return;
         setError("");
         try {
-            const response = await fetch(`/api/alumnos/${item.id}`, { method: "DELETE" });
-            if (!response.ok)
-                throw new Error(await responseError(response, "No se pudo dar de baja al cliente."));
-            const result = await response.json() as { student: Student };
-            setItems((current) => current.map((student) => student.id === item.id ? result.student : student));
+            const saved = await deactivateClient(item.id, item.firstName + " " + item.lastName);
+            if (!saved) return;
+            setItems(current => current.map(student => student.id === item.id ? saved : student));
             if (viewing?.id === item.id)
                 setViewing(null);
         }
@@ -355,11 +360,11 @@ export default function AlumnosPage() {
     {quickOpen && <QuickStudentEnrollment existing={items} plans={options.plans} close={() => setQuickOpen(false)} created={(students) => { setItems((current) => [...students, ...current]); }} updated={(students) => { const byId = new Map(students.map((student) => [student.id, student])); setItems((current) => current.map((student) => byId.get(student.id) ?? student)); }} />}
     {bulkOpen && <StudentBulkPlan students={selectedStudents} plans={options.plans} close={() => setBulkOpen(false)} applied={(students) => { const byId = new Map(students.map((student) => [student.id, student])); setItems((current) => current.map((student) => byId.get(student.id) ?? student)); setSelectedIds([]); setSelectionMode(false); setBulkOpen(false); setBulkNotice(`${students.length} clientes activados con plan.`); }}/>}
     {chooseEnrollment && <div className="fixed inset-0 z-[120] flex items-end bg-black/85 p-0 sm:grid sm:place-items-center sm:p-4"><KeyboardDialog as="section" onClose={() => setChooseEnrollment(false)} role="dialog" aria-modal="true" aria-label="Nuevo cliente" className="w-full max-w-md rounded-t-2xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] text-[var(--foreground)] sm:rounded-2xl sm:pb-5"><div className="flex items-center justify-between"><h2 className="text-xl font-black">Nuevo cliente</h2><button type="button" onClick={() => setChooseEnrollment(false)} className="p-2 text-[var(--foreground-muted)]">Cerrar</button></div><div className="mt-5 grid gap-3"><button type="button" onClick={() => { setChooseEnrollment(false); setInviteOpen(true); }} className="rounded-xl border border-yellow-400/50 bg-yellow-400/10 p-4 text-left"><strong className="block text-[var(--brand-text)]">Invitar cliente</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">El cliente completa sus datos desde un enlace.</span></button><button type="button" onClick={() => { setChooseEnrollment(false); void begin(); }} className="rounded-xl border border-zinc-700 p-4 text-left"><strong className="block">Cargar manualmente</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">Completá vos los datos del cliente.</span></button><button type="button" onClick={() => { setChooseEnrollment(false); setQuickOpen(true); }} className="rounded-xl border border-[var(--border-soft)] p-4 text-left"><strong className="block">Carga rápida</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">Pegá varios nombres y revisalos antes de guardar.</span></button></div></KeyboardDialog></div>}
-    {open && <><StudentForm form={form} setForm={setForm} options={options} error={error} notice={notice} close={() => { if (editing && JSON.stringify(form) !== JSON.stringify(editValue(editing, options)) && !window.confirm("Hay cambios sin guardar. ¿Descartarlos y cerrar?")) return; setOpen(false); }} submit={submit} editing={Boolean(editing)} student={editing} initialSection={editSection} saving={saving}/>{!editing && <StudentFormSections form={form} setForm={setForm} schedules={options.schedules}/>}</>}
+    {open && <><StudentForm form={form} setForm={setForm} options={options} error={error} notice={notice} close={() => { if (editing && JSON.stringify(form) !== JSON.stringify(editValue(editing, options)) && !window.confirm("Hay cambios sin guardar. ¿Descartarlos y cerrar?")) return; setOpen(false); returnToActivity(); }} submit={submit} editing={Boolean(editing)} student={editing} initialSection={editSection} saving={saving}/>{!editing && <StudentFormSections form={form} setForm={setForm} schedules={options.schedules}/>}</>}
     {viewing && <StudentDetail item={viewing} onRankingChange={(rankingParticipation) => {
         setItems((current) => current.map((item) => item.id === viewing.id ? { ...item, rankingParticipation } : item));
         setViewing((current) => current?.id === viewing.id ? { ...current, rankingParticipation } : current);
-    }} attendanceReturnTo={attendanceReturnTo} focus={notificationFocus} close={() => { setViewing(null); setNotificationFocus(null); }} edit={() => begin(viewing)}/>}
+    }} attendanceReturnTo={attendanceReturnTo} focus={notificationFocus} close={() => { setViewing(null); setNotificationFocus(null); returnToActivity(); }} edit={() => begin(viewing)}/>}
     <TrainerFloatingActions mode="direct" enabled={!open && !viewing && !chooseEnrollment && !inviteOpen && !quickOpen} actions={[{ label: "Nuevo cliente", symbol: "+", onSelect: () => setChooseEnrollment(true) }]} />
   </ModuleShell>;
 }

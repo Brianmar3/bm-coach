@@ -557,7 +557,7 @@ export function PushNotificationsCard({
       : "Notificaciones";
   const description =
     audience === "trainer"
-      ? "Recibí un aviso cuando un alumno confirme o rechace su asistencia."
+      ? "Recibí un aviso cuando un cliente confirme o rechace su asistencia."
       : "Recibí avisos de pagos, vencimientos, logros y novedades de tu entrenamiento.";
   const contextualMessage = message || (
     state === "iphone-browser"

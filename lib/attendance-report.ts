@@ -1,7 +1,7 @@
 import { parseAttendanceHistoryFilter, type AttendanceHistoryFilter } from "./student-attendance-history";
 import type { AttendanceEntry } from "../types/gestion";
 
-export const PERFECT_ATTENDANCE_LIMITATION = "No evaluable: las clases se generan desde el día actual y las asignaciones no conservan todos sus cambios históricos. No se puede garantizar qué clases correspondían a cada alumno, incluidas altas, cambios y cancelaciones del período.";
+export const PERFECT_ATTENDANCE_LIMITATION = "No evaluable: las clases se generan desde el día actual y las asignaciones no conservan todos sus cambios históricos. No se puede garantizar qué clases correspondían a cada cliente, incluidas altas, cambios y cancelaciones del período.";
 export type AttendanceReportFilter = AttendanceHistoryFilter & { report: "history" | "stats"; q: string; status: "all" | "PRESENT" | "ABSENT" | "JUSTIFIED"; lowPage: number };
 export type AttendanceReportStudent = { studentId: string; name: string; attended: number };
 export type AttendanceReport = {

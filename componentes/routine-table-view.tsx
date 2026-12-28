@@ -128,7 +128,7 @@ export function RoutineTableView({
               <p className="mt-3 text-xs text-zinc-500">
                 {routine.students.length
                   ? `Asignada a ${routine.students.map((student) => student.name).join(" · ")}`
-                  : "Sin alumnos asignados"}
+                  : "Sin clientes asignados"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 lg:max-w-md lg:justify-end">

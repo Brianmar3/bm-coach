@@ -45,7 +45,7 @@ export function buildSuggestedTrainingBlocks(catalog: BMExercise[]): SuggestedTr
       content: { type, name: definition.name, order: 1, rounds: null,
         durationSeconds: mobility ? 300 : null, workSeconds: null, restSeconds: null,
         restBetweenRoundsSeconds: null, targetRounds: null,
-        instructions: "Punto de partida editable. Ajustá volumen, esfuerzo y ejercicios según cada alumno.", exercises },
+        instructions: "Punto de partida editable. Ajustá volumen, esfuerzo y ejercicios según cada cliente.", exercises },
       folder: null, tags: [definition.category, definition.level], status: "active" as const,
       isFavorite: false, lastUsedAt: "", archivedAt: "", createdAt: "", updatedAt: "",
       category: definition.category, level: definition.level, icon: definition.icon,

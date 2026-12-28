@@ -22,7 +22,7 @@ export async function GET() {
     return Response.json(records.map(serializeStudent));
   } catch (error) {
     console.error("Error al consultar alumnos", error);
-    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudieron cargar los alumnos." }, { status: databaseUnavailable(error) ? 503 : 500 });
+    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudieron cargar los clientes." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const normalizedPhone = normalizePhone(input.phone);
     const record = await prisma.$transaction(async (transaction) => {
       await assertTrainerCanAddStudent(workspaceId, transaction);
-      if (normalizedPhone && await duplicatePhone(transaction, workspaceId, normalizedPhone)) throw new EnrollmentError("Ya existe un alumno registrado con ese teléfono.");
+      if (normalizedPhone && await duplicatePhone(transaction, workspaceId, normalizedPhone)) throw new EnrollmentError("Ya existe un cliente registrado con ese teléfono.");
       const schedules = input.scheduleIds.length ? await transaction.weeklyClassSchedule.findMany({
         where: { workspaceId, id: { in: input.scheduleIds } },
         select: { id: true, active: true, capacity: true, _count: { select: { assignments: { where: { active: true } } } } },
@@ -54,11 +54,11 @@ export async function POST(request: Request) {
     return Response.json(serializeStudent(record), { status: 201 });
   } catch (error) {
     console.error("Error al crear alumno", error);
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Los cupos o datos del alumno cambiaron mientras guardabas. Actualizá e intentá nuevamente." }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Los cupos o datos del cliente cambiaron mientras guardabas. Actualizá e intentá nuevamente." }, { status: 409 });
     if (error instanceof SyntaxError) return Response.json({ error: "Los datos enviados no son válidos." }, { status: 400 });
     if (error instanceof EnrollmentError) return Response.json({ error: error.message }, { status: error.message.includes("teléfono") ? 409 : 400 });
     if (error instanceof TrainerStudentLimitError) return Response.json({ error: error.message, code: "TRAINER_STUDENT_LIMIT_REACHED", action: "Ver planes" }, { status: error.status });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe un alumno registrado con ese teléfono." }, { status: 409 });
-    return Response.json({ error: databaseUnavailable(error) ? "La base de datos no está disponible temporalmente." : "No se pudo guardar el alumno." }, { status: databaseUnavailable(error) ? 503 : 500 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe un cliente registrado con ese teléfono." }, { status: 409 });
+    return Response.json({ error: databaseUnavailable(error) ? "La base de datos no está disponible temporalmente." : "No se pudo guardar el cliente." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }

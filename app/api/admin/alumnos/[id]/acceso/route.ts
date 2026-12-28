@@ -14,7 +14,7 @@ function accessResponse(credential: { username: string; active: boolean; mustCha
 }
 
 async function uniqueUsername(student: Student, studentId: string) {
-  const source = student.email?.trim() || student.phone?.replace(/\D/g, "") || `alumno-${studentId.slice(0, 8)}`;
+  const source = student.email?.trim() || student.phone?.replace(/\D/g, "") || `cliente-${studentId.slice(0, 8)}`;
   const base = normalizeUsername(source).slice(0, 80);
   let candidate = base;
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -38,17 +38,17 @@ export async function POST(request: Request, context: RouteContext<"/api/admin/a
     const { id } = await context.params;
   await assertStudentInWorkspace(id, (await requireTrainerWorkspace()).workspaceId);
     const existing = await prisma.studentPortalCredential.findUnique({ where: { studentId: id } });
-    if (existing) return Response.json({ error: "El alumno ya tiene acceso. Usá Restablecer contraseña." }, { status: 409 });
+    if (existing) return Response.json({ error: "El cliente ya tiene acceso. Usá Restablecer contraseña." }, { status: 409 });
     const record = await prisma.studentRecord.findUnique({ where: { id } });
-    if (!record) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (!record) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     const student = record.data as unknown as Student;
     const studentType = student.studentType ?? "Adulto";
     const phone = student.phone?.trim() ?? "";
     const hasPhone = Boolean(phone.replace(/\D/g, ""));
-    if (studentType === "Kids" && !hasPhone) return Response.json({ error: "Los alumnos Kids sin teléfono no tienen acceso al portal." }, { status: 400 });
+    if (studentType === "Kids" && !hasPhone) return Response.json({ error: "Los clientes Kids sin teléfono no tienen acceso al portal." }, { status: 400 });
     const body = await request.json().catch(() => null);
     const email = recoveryEmail(body?.email);
-    if (!email) return Response.json({ error: "Ingresá un correo válido para crear el acceso. El alumno deberá verificarlo desde su cuenta." }, { status: 400 });
+    if (!email) return Response.json({ error: "Ingresá un correo válido para crear el acceso. El cliente deberá verificarlo desde su cuenta." }, { status: 400 });
     const username = await uniqueUsername(student, id);
     const password = temporaryPassword();
     const passwordHash = await hashPassword(password);
@@ -64,7 +64,7 @@ export async function POST(request: Request, context: RouteContext<"/api/admin/a
     if (error instanceof StudentAccessPhoneConflict) return studentAccessPhoneResponse();
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) return studentAccessPhoneResponse();
     console.error("Error al crear acceso del alumno", error);
-    return Response.json({ error: "No se pudo crear el acceso del alumno." }, { status: 500 });
+    return Response.json({ error: "No se pudo crear el acceso del cliente." }, { status: 500 });
   }
 }
 
@@ -74,7 +74,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/admin/
   await assertStudentInWorkspace(id, (await requireTrainerWorkspace()).workspaceId);
     const body = (await request.json()) as { action?: "reset" | "activate" | "deactivate" };
     const existing = await prisma.studentPortalCredential.findUnique({ where: { studentId: id } });
-    if (!existing) return Response.json({ error: "El alumno todavía no tiene acceso." }, { status: 404 });
+    if (!existing) return Response.json({ error: "El cliente todavía no tiene acceso." }, { status: 404 });
     if (body.action === "reset") {
       const password = temporaryPassword();
       const passwordHash = await hashPassword(password);
@@ -98,7 +98,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/admin/
     return Response.json({ error: "Acción no válida." }, { status: 400 });
   } catch (error) {
     console.error("Error al actualizar acceso del alumno", error);
-    return Response.json({ error: "No se pudo actualizar el acceso del alumno." }, { status: 500 });
+    return Response.json({ error: "No se pudo actualizar el acceso del cliente." }, { status: 500 });
   }
 }
 

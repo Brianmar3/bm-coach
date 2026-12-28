@@ -32,7 +32,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!panel || !PANELS.includes(panel)) return Response.json({ error: "El panel solicitado no es válido." }, { status: 400 });
 
   const studentRecord = await prisma.studentRecord.findUnique({ where: { id }, select: { id: true, data: true } });
-  if (!studentRecord) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+  if (!studentRecord) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
 
   if (panel === "attendance") {
     const month = argentinaDateKey().slice(0, 7);

@@ -6,7 +6,7 @@ export function isSelfService(value: unknown): boolean {
 }
 
 export function personalWorkspaceData(studentId: string) {
-  if (!studentId.trim()) throw new Error("Falta el alumno del workspace PERSONAL.");
+  if (!studentId.trim()) throw new Error("Falta el cliente del workspace PERSONAL.");
   return {
     name: "Mi entrenamiento",
     slug: `personal-${studentId}`,

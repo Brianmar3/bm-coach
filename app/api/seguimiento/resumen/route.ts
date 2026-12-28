@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 function studentName(data: Prisma.JsonValue) {
   const value = data as unknown as Student;
-  return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Alumno";
+  return `${value.firstName ?? ""} ${value.lastName ?? ""}`.trim() || "Cliente";
 }
 
 export async function GET() {

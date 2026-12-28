@@ -36,6 +36,6 @@ export function AppearanceSelector() {
         <span className="mt-1 block text-sm text-[var(--foreground-muted)]">{choice.description}</span>
       </label>)}
     </div>
-    <p className="mt-3 text-xs text-[var(--foreground-muted)]">Se aplica ahora y se guarda sólo en este dispositivo. No cambia la marca ni las preferencias de tus alumnos.</p>
+    <p className="mt-3 text-xs text-[var(--foreground-muted)]">Se aplica ahora y se guarda sólo en este dispositivo. No cambia la marca ni las preferencias de tus clientes.</p>
   </fieldset>;
 }

@@ -18,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/admin/a
   const { id: studentId, evaluationId } = await context.params;
   await assertStudentInWorkspace(studentId, (await requireTrainerWorkspace()).workspaceId);
   const record = await findEvaluation(studentId, evaluationId);
-  if (!record) return Response.json({ error: "La evaluación no existe o no pertenece al alumno indicado." }, { status: 404 });
+  if (!record) return Response.json({ error: "La evaluación no existe o no pertenece al cliente indicado." }, { status: 404 });
   return Response.json(serializeWorkflowEvaluation(record));
 }
 
@@ -28,11 +28,11 @@ export async function PUT(request: Request, context: RouteContext<"/api/admin/al
   const { id: studentId, evaluationId } = await context.params;
   await assertStudentInWorkspace(studentId, (await requireTrainerWorkspace()).workspaceId);
   const input = await request.json().catch(() => null) as EvaluationDraftInput | null;
-  if (!input || input.studentId !== studentId) return Response.json({ error: "Los datos no corresponden al alumno indicado." }, { status: 400 });
+  if (!input || input.studentId !== studentId) return Response.json({ error: "Los datos no corresponden al cliente indicado." }, { status: 400 });
   const parsed = workflowUpdateData(input);
   if (parsed.error || !parsed.data) return Response.json({ error: parsed.error ?? "Los datos no son válidos." }, { status: 400 });
   const existing = await prisma.physicalEvaluation.findFirst({ where: { id: evaluationId, studentId }, select: { id: true, status: true } });
-  if (!existing) return Response.json({ error: "La evaluación no existe o no pertenece al alumno indicado." }, { status: 404 });
+  if (!existing) return Response.json({ error: "La evaluación no existe o no pertenece al cliente indicado." }, { status: 404 });
   try {
     const record = await prisma.physicalEvaluation.update({ where: { id: evaluationId }, data: parsed.data, include: evaluationInclude });
     return Response.json(serializeWorkflowEvaluation(record));
@@ -77,7 +77,7 @@ export async function DELETE(_request: Request, context: RouteContext<"/api/admi
     console.error("No se pudo eliminar la evaluación", error instanceof Error ? error.message : "Error desconocido");
     return Response.json({ error: "No se pudo eliminar la evaluación. Intentá nuevamente." }, { status: 500 });
   }
-  if (!result) return Response.json({ error: "La evaluación no existe o no pertenece al alumno indicado." }, { status: 404 });
+  if (!result) return Response.json({ error: "La evaluación no existe o no pertenece al cliente indicado." }, { status: 404 });
   await reconcileStudentPointsAfterMutation(studentId).catch((error) => console.error("No se pudieron reconciliar los puntos después de eliminar la evaluación", error instanceof Error ? error.message : "Error desconocido"));
   return Response.json(result);
 }

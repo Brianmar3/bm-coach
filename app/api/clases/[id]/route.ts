@@ -81,7 +81,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/clases/[
   } catch (error) {
     console.error("Error al actualizar horario semanal", error);
     if (error instanceof SyntaxError) return Response.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
-    if (error instanceof UnknownStudentError) return Response.json({ error: "Uno o más alumnos seleccionados ya no existen." }, { status: 400 });
+    if (error instanceof UnknownStudentError) return Response.json({ error: "Uno o más clientes seleccionados ya no existen." }, { status: 400 });
     if (error instanceof ArchivedScheduleError) return Response.json({ error: "Horario semanal no encontrado." }, { status: 404 });
     if (notFound(error)) return Response.json({ error: "Horario semanal no encontrado." }, { status: 404 });
     return Response.json({ error: databaseError(error) ? "Neon no está disponible temporalmente." : "No se pudo actualizar el horario semanal." }, { status: databaseError(error) ? 503 : 500 });

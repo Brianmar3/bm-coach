@@ -167,8 +167,8 @@ export async function PUT(request: Request) {
     const date = attendanceDate(body.date ?? "");
     if (!date || !Array.isArray(body.records) || body.records.length === 0) return Response.json({ error: "Seleccioná fecha y al menos una asistencia." }, { status: 400 });
     const parsedRecords = body.records.map((record) => ({ studentId: record.studentId?.trim() ?? "", status: record.status === null ? null : attendanceStatus(record.status), clear: record.status === null }));
-    if (parsedRecords.some((record) => !record.studentId || (!record.clear && !record.status))) return Response.json({ error: "Todos los registros deben tener alumno y estado válido." }, { status: 400 });
-    if (new Set(parsedRecords.map((record) => record.studentId)).size !== parsedRecords.length) return Response.json({ error: "Un alumno no puede repetirse en la misma clase y fecha." }, { status: 400 });
+    if (parsedRecords.some((record) => !record.studentId || (!record.clear && !record.status))) return Response.json({ error: "Todos los registros deben tener cliente y estado válido." }, { status: 400 });
+    if (new Set(parsedRecords.map((record) => record.studentId)).size !== parsedRecords.length) return Response.json({ error: "Un cliente no puede repetirse en la misma clase y fecha." }, { status: 400 });
 
     const result = await prisma.$transaction(async (transaction) => {
       if (parsedRecords.some((record) => record.status !== null)) {
@@ -280,8 +280,8 @@ export async function PUT(request: Request) {
     if (error instanceof Error && error.message === "SCHEDULE_NOT_FOUND") return Response.json({ error: "El horario seleccionado ya no existe." }, { status: 404 });
     if (error instanceof Error && error.message === "DAY_MISMATCH") return Response.json({ error: "La fecha no corresponde al día semanal del horario." }, { status: 400 });
     if (error instanceof Error && error.message === "DAY_SUSPENDED") return Response.json({ error: "Las clases de este día están suspendidas." }, { status: 409 });
-    if (error instanceof Error && error.message === "STUDENT_NOT_FOUND") return Response.json({ error: "Uno o más alumnos ya no existen." }, { status: 400 });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe una asistencia para ese alumno, horario y fecha." }, { status: 409 });
+    if (error instanceof Error && error.message === "STUDENT_NOT_FOUND") return Response.json({ error: "Uno o más clientes ya no existen." }, { status: 400 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe una asistencia para ese cliente, horario y fecha." }, { status: 409 });
     return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudieron guardar las asistencias." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }

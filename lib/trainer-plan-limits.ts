@@ -29,5 +29,5 @@ export function trainerStudentCapacity(plan: TrainerSubscriptionPlanValue, used:
 }
 
 export function trainerStudentLimitMessage(limit: number) {
-  return `Alcanzaste el límite de ${limit} alumnos de tu plan.`;
+  return `Alcanzaste el límite de ${limit} clientes de tu plan.`;
 }

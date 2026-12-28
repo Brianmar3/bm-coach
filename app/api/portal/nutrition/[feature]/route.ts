@@ -62,7 +62,7 @@ function parseJsonObject(value: unknown) {
 
 function updatedConversationSummary(previous: string, messages: Array<{ role: string; content: string }>) {
   const compact = messages.slice(-10).map((message) =>
-    `${message.role === "ASSISTANT" ? "Asistente" : "Alumno"}: ${safeText(message.content, 220)}`,
+    `${message.role === "ASSISTANT" ? "Asistente" : "Cliente"}: ${safeText(message.content, 220)}`,
   ).join("\n");
   return `${previous.trim()}${previous.trim() ? "\n" : ""}${compact}`.slice(-1400);
 }

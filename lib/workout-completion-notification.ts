@@ -28,7 +28,7 @@ export function workoutCompletionEventKey(sessionId: string) {
 }
 
 export function buildWorkoutCompletionNotification(input: WorkoutCompletionNotificationInput) {
-  const studentName = input.studentName.trim() || "Un alumno";
+  const studentName = input.studentName.trim() || "Un cliente";
   const details = [
     input.sessionName?.trim() || null,
     input.durationMinutes && input.durationMinutes > 0 ? `${input.durationMinutes} min` : null,

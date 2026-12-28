@@ -7,7 +7,7 @@ import { revealOption } from "@/lib/keyboard-navigation";
 import { useEscapeLayer } from "@/componentes/use-trainer-keyboard-interactions";
 
 type StudentResult = { id: string; name: string; serviceType: "CLASSES" | "PERSONALIZED" | "MIXED"; status: string; plan: string; frequency: string };
-type PaletteItem = { id: string; label: string; detail: string; symbol: string; href: string; category: "Acciones" | "Navegación" | "Alumnos"; shortcut?: string };
+type PaletteItem = { id: string; label: string; detail: string; symbol: string; href: string; category: "Acciones" | "Navegación" | "Clientes"; shortcut?: string };
 
 const serviceLabel = { CLASSES: "Clases", PERSONALIZED: "Personalizado", MIXED: "Mixto" } as const;
 
@@ -20,7 +20,7 @@ function studentHref(studentId: string, intent: StudentCommandIntent) {
 }
 
 function studentActionLabel(intent: StudentCommandIntent) {
-  return intent === "payment" ? "Registrar pago" : intent === "attendance" ? "Tomar asistencia" : intent === "routine" ? "Abrir rutina" : intent === "evaluation" ? "Nueva evaluación" : "Abrir alumno";
+  return intent === "payment" ? "Registrar pago" : intent === "attendance" ? "Tomar asistencia" : intent === "routine" ? "Abrir rutina" : intent === "evaluation" ? "Nueva evaluación" : "Abrir cliente";
 }
 
 export function TrainerCommandPalette() {
@@ -40,7 +40,7 @@ export function TrainerCommandPalette() {
   const intent = studentCommandIntent(query);
   const items = useMemo<PaletteItem[]>(() => [
     ...commandItems,
-    ...students.map((student) => ({ id: `student-${student.id}-${intent}`, label: `${studentActionLabel(intent)} · ${student.name}`, detail: `${serviceLabel[student.serviceType]} · ${student.status} · ${student.plan || student.frequency || "Sin plan"}`, symbol: student.name.charAt(0).toUpperCase(), href: studentHref(student.id, intent), category: "Alumnos" as const, shortcut: undefined })),
+    ...students.map((student) => ({ id: `student-${student.id}-${intent}`, label: `${studentActionLabel(intent)} · ${student.name}`, detail: `${serviceLabel[student.serviceType]} · ${student.status} · ${student.plan || student.frequency || "Sin plan"}`, symbol: student.name.charAt(0).toUpperCase(), href: studentHref(student.id, intent), category: "Clientes" as const, shortcut: undefined })),
   ], [commandItems, intent, students]);
   const selectedIndex = items.length ? Math.min(activeIndex, items.length - 1) : 0;
 
@@ -121,10 +121,10 @@ export function TrainerCommandPalette() {
         if (event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setActiveIndex((current) => nextCommandIndex(current, event.key, items.length)); }
         if (event.key === "Enter") { event.preventDefault(); if (!event.repeat) execute(items[selectedIndex]); }
-      }} placeholder="Buscar alumno o acción…" aria-label="Buscar alumno o acción" aria-controls={!help ? `${dialogId}-results` : undefined} aria-activedescendant={!help && items[selectedIndex] ? `${dialogId}-${items[selectedIndex].id}` : undefined} className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-600" /></div><button type="button" onClick={() => setHelp((value) => !value)} className="grid h-9 w-9 place-items-center rounded-lg text-sm text-zinc-400 hover:bg-zinc-800" aria-label="Ver atajos de teclado">?</button><button type="button" onClick={close} className="grid h-9 w-9 place-items-center rounded-lg text-lg text-zinc-400 hover:bg-zinc-800" aria-label="Cerrar ArezGES Command">×</button></header>
+      }} placeholder="Buscar cliente o acción…" aria-label="Buscar cliente o acción" aria-controls={!help ? `${dialogId}-results` : undefined} aria-activedescendant={!help && items[selectedIndex] ? `${dialogId}-${items[selectedIndex].id}` : undefined} className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-600" /></div><button type="button" onClick={() => setHelp((value) => !value)} className="grid h-9 w-9 place-items-center rounded-lg text-sm text-zinc-400 hover:bg-zinc-800" aria-label="Ver atajos de teclado">?</button><button type="button" onClick={close} className="grid h-9 w-9 place-items-center rounded-lg text-lg text-zinc-400 hover:bg-zinc-800" aria-label="Cerrar ArezGES Command">×</button></header>
       {help ? <ShortcutHelp /> : <div id={`${dialogId}-results`} role="listbox" aria-label="Resultados de ArezGES Command" className="max-h-[min(65vh,32rem)] overflow-y-auto p-2 sm:p-3">
-        {searching && <p className="px-3 py-2 text-xs text-zinc-500">Buscando alumnos…</p>}
-        {items.length ? items.map((item, index) => <button id={`${dialogId}-${item.id}`} role="option" aria-selected={index === selectedIndex} key={item.id} type="button" onPointerMove={() => setActiveIndex(index)} onClick={() => execute(item)} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${index === selectedIndex ? "bg-yellow-400/10 text-yellow-100" : "text-zinc-200 hover:bg-zinc-900"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-yellow-400/10 text-xs font-black text-yellow-300">{item.symbol}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.label}</span><span className="mt-0.5 block truncate text-xs text-zinc-500">{item.detail}</span></span>{item.shortcut && <kbd className="hidden rounded border border-zinc-700 px-2 py-1 text-[10px] text-zinc-500 sm:block">{item.shortcut}</kbd>}</button>) : <p className="p-8 text-center text-sm text-zinc-500">No encontramos acciones ni alumnos.</p>}
+        {searching && <p className="px-3 py-2 text-xs text-zinc-500">Buscando clientes…</p>}
+        {items.length ? items.map((item, index) => <button id={`${dialogId}-${item.id}`} role="option" aria-selected={index === selectedIndex} key={item.id} type="button" onPointerMove={() => setActiveIndex(index)} onClick={() => execute(item)} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${index === selectedIndex ? "bg-yellow-400/10 text-yellow-100" : "text-zinc-200 hover:bg-zinc-900"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-yellow-400/10 text-xs font-black text-yellow-300">{item.symbol}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.label}</span><span className="mt-0.5 block truncate text-xs text-zinc-500">{item.detail}</span></span>{item.shortcut && <kbd className="hidden rounded border border-zinc-700 px-2 py-1 text-[10px] text-zinc-500 sm:block">{item.shortcut}</kbd>}</button>) : <p className="p-8 text-center text-sm text-zinc-500">No encontramos acciones ni clientes.</p>}
       </div>}
       <footer className="hidden items-center gap-4 border-t border-zinc-800 px-4 py-2.5 text-[10px] text-zinc-600 sm:flex"><span>↑↓ navegar</span><span>Enter ejecutar</span><span>Esc cerrar</span><button type="button" onClick={() => setHelp(true)} className="ml-auto text-zinc-500 hover:text-yellow-300">Ver atajos</button></footer>
     </section>
@@ -132,6 +132,6 @@ export function TrainerCommandPalette() {
 }
 
 function ShortcutHelp() {
-  const shortcuts = [["Ctrl K", "Acciones rápidas"], ["/", "Buscar"], ["N", "Nuevo alumno"], ["P", "Registrar pago"], ["A", "Asistencia"], ["C", "Crear clase"], ["E", "Nueva evaluación"], ["R", "Rutinas"], ["Esc", "Cerrar"]];
+  const shortcuts = [["Ctrl K", "Acciones rápidas"], ["/", "Buscar"], ["N", "Nuevo cliente"], ["P", "Registrar pago"], ["A", "Asistencia"], ["C", "Crear clase"], ["E", "Nueva evaluación"], ["R", "Rutinas"], ["Esc", "Cerrar"]];
   return <div className="grid gap-1 p-3 sm:grid-cols-2 sm:p-4">{shortcuts.map(([shortcut, label]) => <div key={shortcut} className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm text-zinc-300"><span>{label}</span><kbd className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-[10px] text-zinc-400">{shortcut}</kbd></div>)}</div>;
 }

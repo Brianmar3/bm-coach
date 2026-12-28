@@ -18,11 +18,11 @@ export async function GET(_request: Request, context: RouteContext<"/api/alumnos
   try {
     const { id } = await context.params;
     const record = await prisma.studentRecord.findUnique({ where: { id, workspaceId: (await requireTrainerWorkspace()).workspaceId, AND: [coachedStudentsWhere] }, include: studentInclude });
-    if (!record) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (!record) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     return Response.json(serializeStudent(record));
   } catch (error) {
     console.error("Error al consultar alumno", error);
-    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo cargar el alumno." }, { status: databaseUnavailable(error) ? 503 : 500 });
+    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo cargar el cliente." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }
 
@@ -37,8 +37,8 @@ export async function PUT(request: Request, context: RouteContext<"/api/alumnos/
     const normalizedPhone = normalizePhone(input.phone);
     const record = await prisma.$transaction(async (transaction) => {
       const current = await transaction.studentRecord.findUnique({ where: { id, workspaceId, AND: [coachedStudentsWhere] }, select: { id: true, data: true, serviceType: true } });
-      if (!current) throw new EnrollmentError("Alumno no encontrado.");
-      if (normalizedPhone && await duplicatePhone(transaction, workspaceId, normalizedPhone, id)) throw new EnrollmentError("Ya existe otro alumno registrado con ese teléfono.");
+      if (!current) throw new EnrollmentError("Cliente no encontrado.");
+      if (normalizedPhone && await duplicatePhone(transaction, workspaceId, normalizedPhone, id)) throw new EnrollmentError("Ya existe otro cliente registrado con ese teléfono.");
       const schedules = input.scheduleIds.length ? await transaction.weeklyClassSchedule.findMany({
         where: { workspaceId, id: { in: input.scheduleIds }, archivedAt: null },
         select: { id: true, active: true, capacity: true, assignments: { where: { studentId: id }, select: { active: true } }, _count: { select: { assignments: { where: { active: true } } } } },
@@ -66,12 +66,12 @@ export async function PUT(request: Request, context: RouteContext<"/api/alumnos/
     return Response.json(serializeStudent(record));
   } catch (error) {
     console.error("Error al actualizar alumno", error);
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Los cupos o datos del alumno cambiaron mientras guardabas. Actualizá e intentá nuevamente." }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Los cupos o datos del cliente cambiaron mientras guardabas. Actualizá e intentá nuevamente." }, { status: 409 });
     if (error instanceof SyntaxError) return Response.json({ error: "Los datos enviados no son válidos." }, { status: 400 });
-    if (error instanceof EnrollmentError) return Response.json({ error: error.message }, { status: error.message.includes("teléfono") ? 409 : error.message === "Alumno no encontrado." ? 404 : 400 });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe otro alumno registrado con ese teléfono." }, { status: 409 });
-    if (missingRecord(error)) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
-    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo actualizar el alumno." }, { status: databaseUnavailable(error) ? 503 : 500 });
+    if (error instanceof EnrollmentError) return Response.json({ error: error.message }, { status: error.message.includes("teléfono") ? 409 : error.message === "Cliente no encontrado." ? 404 : 400 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ya existe otro cliente registrado con ese teléfono." }, { status: 409 });
+    if (missingRecord(error)) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
+    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo actualizar el cliente." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }
 
@@ -81,7 +81,7 @@ export async function DELETE(_request: Request, context: RouteContext<"/api/alum
     const { id } = await context.params;
     const record = await prisma.$transaction(async (transaction) => {
       const current = await transaction.studentRecord.findUnique({ where: { id, workspaceId: (await requireTrainerWorkspace()).workspaceId, AND: [coachedStudentsWhere] }, select: { id: true, data: true, serviceType: true } });
-      if (!current) throw new EnrollmentError("Alumno no encontrado.");
+      if (!current) throw new EnrollmentError("Cliente no encontrado.");
       const now = new Date();
       const currentPeriod = dateKeyToDatabase(argentinaDateKey());
       await recordStudentDeactivation(transaction, id, current.data, current.serviceType);
@@ -104,7 +104,7 @@ export async function DELETE(_request: Request, context: RouteContext<"/api/alum
     return Response.json({ action: "deactivated", student: serializeStudent(record) });
   } catch (error) {
     console.error("Error al eliminar alumno", error);
-    if (error instanceof EnrollmentError || missingRecord(error)) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
-    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo dar de baja al alumno." }, { status: databaseUnavailable(error) ? 503 : 500 });
+    if (error instanceof EnrollmentError || missingRecord(error)) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
+    return Response.json({ error: databaseUnavailable(error) ? "Neon no está disponible temporalmente." : "No se pudo dar de baja al cliente." }, { status: databaseUnavailable(error) ? 503 : 500 });
   }
 }

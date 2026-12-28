@@ -321,7 +321,7 @@ function NotificationCenter({ audience }: { audience: Audience }) {
                     </p>
                     <p className="mt-1 text-xs text-zinc-500">
                       {audience === "trainer"
-                        ? "Las respuestas de los alumnos aparecerán acá."
+                        ? "Las respuestas de los clientes aparecerán acá."
                         : "Tus próximos avisos aparecerán acá."}
                     </p>
                   </div>

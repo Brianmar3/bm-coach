@@ -35,7 +35,7 @@ export default function DeleteAccountPage() {
           <section className={sectionClass}>
             <h2 className={headingClass}>Cómo solicitar la eliminación</h2>
             <ol className="mt-4 list-decimal space-y-3 pl-6 text-sm leading-7 text-zinc-300 marker:font-bold marker:text-yellow-400 sm:text-base sm:leading-8">
-              <li>Ingresá al Portal del Alumno con tu cuenta.</li>
+              <li>Ingresá al Portal del Cliente con tu cuenta.</li>
               <li>Abrí <strong className="text-white">Perfil</strong>, luego <strong className="text-white">Configuración</strong> y entrá en <strong className="text-white">Privacidad</strong>.</li>
               <li>Elegí <strong className="text-white">Solicitar eliminación de cuenta</strong>.</li>
               <li>Leé la advertencia y confirmá la solicitud. La cuenta no se elimina instantáneamente sin esta confirmación.</li>
@@ -48,7 +48,7 @@ export default function DeleteAccountPage() {
             <h2 className={headingClass}>Qué datos se eliminan</h2>
             <p className={paragraphClass}>Cuando el entrenador confirma y el procedimiento termina correctamente, se eliminan la cuenta y los datos asociados, incluyendo:</p>
             <ul className={listClass}>
-              <li>credenciales y acceso al Portal del Alumno</li>
+              <li>credenciales y acceso al Portal del Cliente</li>
               <li>datos del perfil y preferencias</li>
               <li>rutinas, registros de entrenamiento y progreso</li>
               <li>asistencias, reservas y evaluaciones</li>
@@ -59,7 +59,7 @@ export default function DeleteAccountPage() {
 
           <section className={sectionClass}>
             <h2 className={headingClass}>Qué permanece</h2>
-            <p className={paragraphClass}>Puede permanecer un registro técnico de que se completó el procedimiento, sin identificar al alumno, y estadísticas mensuales agregadas sin su detalle individual. No se conserva la credencial ni el historial individual de pagos en la base operativa. Si un archivo no puede verificarse o eliminarse, la solicitud sigue pendiente y se requiere revisión antes de confirmar la eliminación.</p>
+            <p className={paragraphClass}>Puede permanecer un registro técnico de que se completó el procedimiento, sin identificar al cliente, y estadísticas mensuales agregadas sin su detalle individual. No se conserva la credencial ni el historial individual de pagos en la base operativa. Si un archivo no puede verificarse o eliminarse, la solicitud sigue pendiente y se requiere revisión antes de confirmar la eliminación.</p>
           </section>
 
           <section className={sectionClass}>

@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     }));
     return Response.json(records.map((record) => ({ ...serializeRoutine(record), managementSummary: summaries.get(record.id) })));
   } catch (error) {
-    if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     console.error("Error al consultar rutinas", error);
     const unavailable = databaseUnavailable(error);
     return Response.json({ error: unavailable ? "Neon no está disponible temporalmente." : "No se pudieron cargar las rutinas desde Neon." }, { status: unavailable ? 503 : 500 });
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     const validationError = validateRoutine(input);
     if (validationError) return Response.json({ error: validationError }, { status: 400 });
     const students = input.kind === "template" ? 0 : await prisma.studentRecord.count({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: input.studentIds } } });
-    if (input.kind === "assigned" && students !== input.studentIds.length) return Response.json({ error: "Uno o más alumnos seleccionados ya no existen." }, { status: 404 });
+    if (input.kind === "assigned" && students !== input.studentIds.length) return Response.json({ error: "Uno o más clientes seleccionados ya no existen." }, { status: 404 });
 
     const record = await prisma.$transaction(async (transaction) => {
       const archivedAt = input.status === "archivada" ? new Date() : null;
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return Response.json(serializeRoutine(record), { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más alumnos ya tienen una rutina activa asignada." }, { status: 409 });
+    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más clientes ya tienen una rutina activa asignada." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Las asignaciones cambiaron al mismo tiempo. Recargá e intentá nuevamente." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError) console.error("Error Prisma al crear rutina", { code: error.code, message: error.message, meta: error.meta });
     else console.error("Error al crear rutina", error);

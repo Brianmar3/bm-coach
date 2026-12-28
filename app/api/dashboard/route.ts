@@ -41,7 +41,7 @@ function studentData(data: Prisma.JsonValue) {
 }
 
 function studentName(student: Student) {
-  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Alumno sin nombre";
+  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Cliente sin nombre";
 }
 
 function addDays(value: string, days: number) {
@@ -249,7 +249,7 @@ export async function GET() {
       .map((session) => ({
         sessionId: session.id,
         studentId: session.studentId,
-        studentName: namesByStudent.get(session.studentId) ?? "Alumno",
+        studentName: namesByStudent.get(session.studentId) ?? "Cliente",
         routineId: session.routineId,
         routineName: session.routineNameSnapshot || "Rutina eliminada",
         date: databaseDateKey(session.date),
@@ -300,7 +300,7 @@ export async function GET() {
       const key = argentinaDateKey(payment.paidDate);
       incomeByDate.set(key, (incomeByDate.get(key) ?? 0) + Number(payment.amount));
       const rows = paymentsByDate.get(key) ?? [];
-      rows.push({ id: payment.id, studentName: namesByStudent.get(payment.studentId) ?? "Alumno", amount: Number(payment.amount), paidDate: key, billingPeriod: payment.billingPeriod ? databaseDateKey(payment.billingPeriod).slice(0, 7) : null });
+      rows.push({ id: payment.id, studentName: namesByStudent.get(payment.studentId) ?? "Cliente", amount: Number(payment.amount), paidDate: key, billingPeriod: payment.billingPeriod ? databaseDateKey(payment.billingPeriod).slice(0, 7) : null });
       paymentsByDate.set(key, rows);
     }
     const elapsedDays = Number(today.slice(8, 10));

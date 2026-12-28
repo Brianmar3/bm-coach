@@ -148,8 +148,8 @@ export function routineValidationIssues(input: RoutineInput): RoutineValidationI
   if (input.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.startDate)) add("routine.startDate", "La fecha de inicio no es válida.");
   if (input.durationWeeks !== null && (!Number.isInteger(input.durationWeeks) || input.durationWeeks < 1 || input.durationWeeks > 104)) add("routine.durationWeeks", "La duración debe estar entre 1 y 104 semanas.");
   if (!Array.isArray(input.priorityMuscles) || input.priorityMuscles.length > 30 || input.priorityMuscles.some((muscle) => !muscle.trim() || muscle.length > 80)) add("routine.priorityMuscles", "Los músculos prioritarios no son válidos.");
-  if (!Array.isArray(input.studentIds) || new Set(input.studentIds).size !== input.studentIds.length || input.studentIds.some((id) => !id?.trim())) add("routine.studentIds", "La asignación de alumnos no es válida.");
-  if (input.kind === "template" && input.studentIds.length) add("routine.studentIds", "Las plantillas no pueden tener alumnos asignados.");
+  if (!Array.isArray(input.studentIds) || new Set(input.studentIds).size !== input.studentIds.length || input.studentIds.some((id) => !id?.trim())) add("routine.studentIds", "La asignación de clientes no es válida.");
+  if (input.kind === "template" && input.studentIds.length) add("routine.studentIds", "Las plantillas no pueden tener clientes asignados.");
   for (const [field, values] of [["equipment", input.equipment], ["tags", input.tags]] as const) {
     if (!Array.isArray(values) || values.length > 30 || values.some((value) => !value.trim() || value.length > 80)) add(`routine.${field}`, field === "equipment" ? "El equipamiento no es válido." : "Las etiquetas no son válidas.");
   }

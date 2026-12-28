@@ -146,7 +146,7 @@ export default function ClasesPage() {
         return response.json() as Promise<WeeklyClassSchedule[]>;
       }),
       fetch("/api/alumnos", { cache: "no-store", signal: controller.signal }).then(async (response) => {
-        if (!response.ok) throw new Error(await responseError(response, "No se pudieron cargar los alumnos."));
+        if (!response.ok) throw new Error(await responseError(response, "No se pudieron cargar los clientes."));
         return response.json() as Promise<Student[]>;
       }),
     ])
@@ -217,7 +217,7 @@ setSuspensionError("");
     if (savingRef.current) return;
     if (!editing && selectedDays.length === 0) { setError("Seleccioná al menos un día."); return; }
     if (!form.classType.trim() || form.endTime <= form.startTime) { setError("Completá el tipo de clase y revisá el horario."); return; }
-    if (form.capacity !== null && form.studentIds.length > form.capacity) { setError("La cantidad de alumnos supera el cupo configurado."); return; }
+    if (form.capacity !== null && form.studentIds.length > form.capacity) { setError("La cantidad de clientes supera el cupo configurado."); return; }
     savingRef.current = true; setSaving(true); setError("");
     try {
       const response = await fetch(editing ? `/api/clases/${editing.id}` : "/api/clases", {
@@ -281,12 +281,12 @@ setSuspensionError("");
 
       <ClassesWeekNavigation date={selectedDate} onChange={selectDate} loading={!ready} suspended={suspendedDates} counts={Object.fromEntries(days.map((day,index)=>[shiftDate(weekStart,index),schedules.filter(schedule=>schedule.active&&schedule.dayOfWeek===day.value).length]))} />
       <ClassOccurrenceAdmin key={selectedDate} date={selectedDate} onDateChange={selectDate} onDetailChange={setOccurrenceDetailOpen} />
-      <details className={agendaStyles.management}><summary>Horarios semanales <small>· {activeCount} activos · {assignedCount} alumnos</small></summary>
+      <details className={agendaStyles.management}><summary>Horarios semanales <small>· {activeCount} activos · {assignedCount} clientes</small></summary>
       <section className="rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] text-[var(--foreground)]">
         <div className="flex flex-col gap-3 border-b border-[var(--border-soft)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold">Calendario semanal</h2>
-            <p className="mt-1 text-xs text-[var(--foreground-muted)]">Tocá cualquier bloque para ver alumnos y acciones.</p>
+            <p className="mt-1 text-xs text-[var(--foreground-muted)]">Tocá cualquier bloque para ver clientes y acciones.</p>
             <p className="mt-2 text-xs text-[var(--foreground-muted)]">{shortDate(weekStart)} – {shortDate(shiftDate(weekStart, 6))}</p>
           </div>
           <select value={filter} onChange={(event) => setFilter(event.target.value as StatusFilter)} className={`${inputClass} sm:w-48`}>
@@ -438,7 +438,7 @@ function ScheduleDetail({ schedule, close, edit, changeActive, remove }: { sched
       <section className="mx-auto my-8 w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-white shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-yellow-400">{dayName(schedule.dayOfWeek)}</p><h2 className="mt-2 text-2xl font-bold">{schedule.classType}</h2><p className="mt-1 text-zinc-400">{schedule.startTime} – {schedule.endTime}</p></div><button onClick={close} className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white">Cerrar</button></div>
         <dl className="mt-6 grid grid-cols-2 gap-3"><DetailValue label="Estado" value={schedule.active ? "Activo" : "Inactivo"} highlight={schedule.active} /><DetailValue label="Cupo" value={schedule.capacity === null ? "Sin límite" : `${schedule.students.length} de ${schedule.capacity}`} /></dl>
-        <div className="mt-6"><div className="flex items-center justify-between"><h3 className="font-semibold">Alumnos asignados</h3><span className="text-sm text-zinc-500">{schedule.students.length}</span></div>{schedule.students.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{schedule.students.map((student) => <div key={student.id} className="flex items-center justify-between rounded-xl bg-zinc-950 px-3 py-3 text-sm"><span>{student.name}</span><span className={student.status === "activo" ? "text-emerald-400" : "text-zinc-600"}>{student.status}</span></div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-zinc-700 p-5 text-center text-sm text-zinc-500">Todavía no hay alumnos asignados.</p>}</div>
+        <div className="mt-6"><div className="flex items-center justify-between"><h3 className="font-semibold">Clientes asignados</h3><span className="text-sm text-zinc-500">{schedule.students.length}</span></div>{schedule.students.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{schedule.students.map((student) => <div key={student.id} className="flex items-center justify-between rounded-xl bg-zinc-950 px-3 py-3 text-sm"><span>{student.name}</span><span className={student.status === "activo" ? "text-emerald-400" : "text-zinc-600"}>{student.status}</span></div>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-zinc-700 p-5 text-center text-sm text-zinc-500">Todavía no hay clientes asignados.</p>}</div>
         <div className="mt-7 grid gap-2 sm:grid-cols-2">
           <Link
             href={`/asistencias?view=attendance&scheduleId=${encodeURIComponent(schedule.id)}&date=${nextScheduleDate(schedule.dayOfWeek)}`}
@@ -446,7 +446,7 @@ function ScheduleDetail({ schedule, close, edit, changeActive, remove }: { sched
           >
             Tomar asistencia
           </Link>
-          <button onClick={edit} className="rounded-xl bg-yellow-400 px-4 py-3 font-bold text-zinc-950">Editar y asignar alumnos</button><button onClick={changeActive} className="rounded-xl border border-zinc-700 px-4 py-3 font-semibold text-white">{schedule.active ? "Desactivar horario" : "Activar horario"}</button><button onClick={remove} className="rounded-xl border border-red-400/30 px-4 py-3 text-sm font-semibold text-red-300 sm:col-span-2">Eliminar horario</button>
+          <button onClick={edit} className="rounded-xl bg-yellow-400 px-4 py-3 font-bold text-zinc-950">Editar y asignar clientes</button><button onClick={changeActive} className="rounded-xl border border-zinc-700 px-4 py-3 font-semibold text-white">{schedule.active ? "Desactivar horario" : "Activar horario"}</button><button onClick={remove} className="rounded-xl border border-red-400/30 px-4 py-3 text-sm font-semibold text-red-300 sm:col-span-2">Eliminar horario</button>
         </div>
       </section>
     </KeyboardDialog>
@@ -478,9 +478,9 @@ function ScheduleEditor({ form, setForm, selectedDays, setSelectedDays, students
           <label className="col-span-2 text-sm">Cupo opcional<input type="number" min={1} max={500} value={form.capacity ?? ""} onChange={(event) => set("capacity", event.target.value === "" ? null : Number(event.target.value))} placeholder="Sin límite" className={`${inputClass} mt-1`} /><span className="mt-1 block text-xs text-[var(--foreground-muted)]">Dejalo vacío si el grupo no tiene límite.</span></label>
         </div>
 
-        <details className="mt-5 rounded-xl border border-[var(--border-soft)] p-3"><summary className="cursor-pointer font-semibold">Alumnos asignados <span className="text-sm font-normal text-[var(--foreground-muted)]">({form.studentIds.length}{form.capacity === null ? "" : `/${form.capacity}`})</span></summary><p className="mt-2 truncate text-sm text-[var(--foreground-muted)]">{form.studentIds.length ? students.filter((student) => form.studentIds.includes(student.id)).map((student) => `${student.firstName} ${student.lastName}`).join(", ") : "Sin alumnos asignados"}</p>
+        <details className="mt-5 rounded-xl border border-[var(--border-soft)] p-3"><summary className="cursor-pointer font-semibold">Clientes asignados <span className="text-sm font-normal text-[var(--foreground-muted)]">({form.studentIds.length}{form.capacity === null ? "" : `/${form.capacity}`})</span></summary><p className="mt-2 truncate text-sm text-[var(--foreground-muted)]">{form.studentIds.length ? students.filter((student) => form.studentIds.includes(student.id)).map((student) => `${student.firstName} ${student.lastName}`).join(", ") : "Sin clientes asignados"}</p>
           <StudentAssignmentOptions detailed students={visibleStudents} query={studentQuery} onQueryChange={setStudentQuery} selectedIds={form.studentIds} toggle={toggle} isDisabled={student => !form.studentIds.includes(student.id) && atCapacity}
-            filters={<div className="class-schedule-student-filter-menu" role="group" aria-label="Filtrar alumnos">{([ ["todos", "Todos"], ["activos", "Activos"], ["inactivos", "Inactivos"], ["asignados", `Asignados (${form.studentIds.length})`] ] as const).map(([value, label]) => <button key={value} type="button" data-close-filters onClick={() => setStudentFilter(value)} aria-pressed={studentFilter === value} className="class-schedule-student-filter-option"><span>{label}</span><span aria-hidden="true">{studentFilter === value ? "✓" : ""}</span></button>)}</div>} />
+            filters={<div className="class-schedule-student-filter-menu" role="group" aria-label="Filtrar clientes">{([ ["todos", "Todos"], ["activos", "Activos"], ["inactivos", "Inactivos"], ["asignados", `Asignados (${form.studentIds.length})`] ] as const).map(([value, label]) => <button key={value} type="button" data-close-filters onClick={() => setStudentFilter(value)} aria-pressed={studentFilter === value} className="class-schedule-student-filter-option"><span>{label}</span><span aria-hidden="true">{studentFilter === value ? "✓" : ""}</span></button>)}</div>} />
         </details>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={close} disabled={saving} className="rounded-xl border border-zinc-700 px-5 py-3 font-semibold text-zinc-300">Cancelar</button><button disabled={saving || (!editing && selectedDays.length === 0)} className="rounded-xl bg-[var(--bm-accent)] px-5 py-3 font-bold text-[var(--bm-accent-contrast)] disabled:opacity-50">{saving ? "Guardando…" : editing ? "Guardar horario" : selectedDays.length === 1 ? "Crear horario" : `Crear ${selectedDays.length} horarios`}</button></div>
       </form>

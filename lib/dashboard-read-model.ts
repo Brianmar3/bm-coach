@@ -69,7 +69,7 @@ export function buildDashboardPriorities(input: {
   const priorities: DashboardPriority[] = [
     { id: "overdue", label: "Cuotas vencidas", count: input.overdue, href: "/pagos?estado=VENCIDA", tone: "danger" },
     { id: "due-soon", label: "Vencen en 3 días", count: input.dueSoon, href: "/pagos?estado=VENCE_PRONTO", tone: "warning" },
-    { id: "unconfigured", label: "Alumnos sin configurar", count: input.unconfigured, href: "/alumnos", tone: "gold" },
+    { id: "unconfigured", label: "Clientes sin configurar", count: input.unconfigured, href: "/alumnos", tone: "gold" },
     { id: "reassessments", label: "Reevaluaciones pendientes", count: input.reassessments, href: "/evaluaciones", tone: "info" },
     { id: "evaluations-in-progress", label: "Evaluaciones en curso", count: input.evaluationsInProgress, href: "/evaluaciones", tone: "neutral" },
   ];
@@ -84,7 +84,7 @@ export function compactRanking(
 ) {
   return totals
     .filter((entry) => activeStudentIds.has(entry.studentId) && entry.points > 0)
-    .map((entry) => ({ ...entry, studentName: names.get(entry.studentId) ?? "Alumno sin nombre" }))
+    .map((entry) => ({ ...entry, studentName: names.get(entry.studentId) ?? "Cliente sin nombre" }))
     .sort((left, right) => right.points - left.points || left.studentName.localeCompare(right.studentName, "es"))
     .slice(0, limit);
 }

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     if (validationError) return Response.json({ error: validationError }, { status: 400 });
 
     const student = await prisma.studentRecord.findUnique({ where: { id: input.studentId, workspaceId: (await requireTrainerWorkspace()).workspaceId }, select: { id: true } });
-    if (!student) return Response.json({ error: "El alumno seleccionado no existe." }, { status: 404 });
+    if (!student) return Response.json({ error: "El cliente seleccionado no existe." }, { status: 404 });
 
     const record = await prisma.$transaction(async (transaction) => {
       const duplicate = await transaction.physicalEvaluation.findFirst({
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       pointsAwarded: pointResult?.gained.reduce((sum, item) => sum + item.points, 0) ?? 0,
     }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "DUPLICATE_EVALUATION") return Response.json({ error: "Ya existe una evaluación para ese alumno en esa fecha." }, { status: 409 });
+    if (error instanceof Error && error.message === "DUPLICATE_EVALUATION") return Response.json({ error: "Ya existe una evaluación para ese cliente en esa fecha." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "La evaluación cambió mientras la guardabas. Intentá nuevamente." }, { status: 409 });
     console.error("Error al crear evaluación física", error);
     const unavailable = databaseUnavailable(error);

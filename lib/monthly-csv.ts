@@ -7,7 +7,7 @@ function csvCell(value: string | number | null) {
 
 export function monthlySummaryCsv(data: MonthlySummaryData) {
   const headers = [
-    "Mes", "Alumno", "Importe cobrado", "Importe esperado", "Saldo", "Estado de cuota",
+    "Mes", "Cliente", "Importe cobrado", "Importe esperado", "Saldo", "Estado de cuota",
     "Fechas de pago", "Métodos de pago", "Asistencias", "Faltas", "Justificadas",
     "Plan histórico", "Servicio histórico", "Frecuencia histórica", "Advertencias",
   ];
@@ -40,7 +40,7 @@ export function monthlyGeneralCsv(data: MonthlySummaryData) {
     ["Ingreso esperado", data.summary.expectedTotal],
     ["Total pendiente", data.summary.pendingTotal],
     ["Porcentaje de cobranza", data.summary.collectionPercentage],
-    ["Alumnos con actividad", data.summary.studentsWithActivity],
+    ["Clientes con actividad", data.summary.studentsWithActivity],
     ["Altas", data.summary.enrollments],
     ["Bajas", data.summary.deactivations],
     ["Asistencia promedio", data.summary.attendancePercentage],

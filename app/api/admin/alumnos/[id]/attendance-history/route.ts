@@ -20,7 +20,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const { workspaceId } = await requireTrainerWorkspace();
     const { id } = await context.params;
     const data = await loadStudentAttendanceHistory(prisma, workspaceId, id, filter, today);
-    return data ? Response.json(data, { headers: { "Cache-Control": "private, no-store" } }) : Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    return data ? Response.json(data, { headers: { "Cache-Control": "private, no-store" } }) : Response.json({ error: "Cliente no encontrado." }, { status: 404 });
   } catch (error) {
     console.error("No se pudo cargar el historial individual de asistencias", error);
     return Response.json({ error: "No se pudo cargar el historial de asistencias." }, { status: 500 });

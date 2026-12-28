@@ -70,7 +70,7 @@ export async function recordStudentHistoryChange(
     }) : null;
     await transaction.studentMembershipHistory.updateMany({
       where: { studentId, endDate: null },
-      data: { endDate: effectiveDate, endReason: "Cambio registrado desde la ficha del alumno" },
+      data: { endDate: effectiveDate, endReason: "Cambio registrado desde la ficha del cliente" },
     });
     await transaction.studentMembershipHistory.create({
       data: { studentId, startDate: effectiveDate, ...membershipValues(input),
@@ -107,7 +107,7 @@ export async function recordStudentDeactivation(
   const effectiveDate = dateKeyToDatabase(argentinaDateKey());
   await transaction.studentMembershipHistory.updateMany({
     where: { studentId, endDate: null },
-    data: { endDate: effectiveDate, endReason: "Baja registrada desde la ficha del alumno" },
+    data: { endDate: effectiveDate, endReason: "Baja registrada desde la ficha del cliente" },
   });
   await Promise.all([
     transaction.studentMembershipHistory.create({

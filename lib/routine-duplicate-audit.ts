@@ -53,9 +53,9 @@ export const routineDuplicateAuditSelect = {
 type AuditRecord = Prisma.TrainingRoutineGetPayload<{ select: typeof routineDuplicateAuditSelect }>;
 
 function studentName(data: Prisma.JsonValue) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) return "Alumno sin nombre";
+  if (!data || typeof data !== "object" || Array.isArray(data)) return "Cliente sin nombre";
   const record = data as Record<string, unknown>;
-  return [record.firstName, record.lastName].filter((value): value is string => typeof value === "string" && Boolean(value.trim())).join(" ").trim() || "Alumno sin nombre";
+  return [record.firstName, record.lastName].filter((value): value is string => typeof value === "string" && Boolean(value.trim())).join(" ").trim() || "Cliente sin nombre";
 }
 
 export function duplicateAuditSource(record: AuditRecord): DuplicateRoutineAuditSource {

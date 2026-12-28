@@ -69,7 +69,7 @@ export default async function TrainerDetailPage({ params }: PageProps<"/platform
         <span className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${trainer.status === "ACTIVE" ? "bg-emerald-400/10 text-emerald-300" : "bg-red-400/10 text-red-300"}`}>Acceso {trainer.status === "ACTIVE" ? "activo" : "suspendido"}</span>
       </div>
 
-      <p className="mt-4 text-xs text-zinc-400">{studentCounts.total} alumnos gestionados en total · {studentCounts.inactive} inactivos, suspendidos o archivados. No incluye autoservicio ni invitaciones pendientes.</p>
+      <p className="mt-4 text-xs text-zinc-400">{studentCounts.total} clientes gestionados en total · {studentCounts.inactive} inactivos, suspendidos o archivados. No incluye autoservicio ni invitaciones pendientes.</p>
       <section className="mt-7 grid gap-4 md:grid-cols-2">
         <article className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-5">
           <h2 className="font-bold">Cuenta profesional</h2>
@@ -79,12 +79,12 @@ export default async function TrainerDetailPage({ params }: PageProps<"/platform
             <div><dt className="text-zinc-500">Teléfono</dt><dd>{trainer.phone || "Sin informar"}</dd></div>
             <div><dt className="text-zinc-500">Ciudad / servicio</dt><dd>{[trainer.city, trainer.serviceType].filter(Boolean).join(" · ") || "Sin informar"}</dd></div>
             <div><dt className="text-zinc-500">Workspace</dt><dd>{workspace?.name || "Sin workspace"}</dd></div>
-            <div><dt className="text-zinc-500">Alumnos activos (cupo)</dt><dd>{capacity.used} / {capacity.limit ?? "Sin límite"}</dd></div>
+            <div><dt className="text-zinc-500">Clientes activos (cupo)</dt><dd>{capacity.used} / {capacity.limit ?? "Sin límite"}</dd></div>
             <div><dt className="text-zinc-500">Onboarding</dt><dd>{trainer.onboardingCompleted ? "Completo" : "Pendiente"}</dd></div>
           </dl>
           {capacity.limit !== null && <>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-800"><div className={`h-full ${capacity.reached ? "bg-red-400" : capacity.nearLimit ? "bg-orange-400" : "bg-yellow-400"}`} style={{ width: `${percentage}%` }} /></div>
-            {capacity.nearLimit && <p className={`mt-2 text-xs ${capacity.reached ? "text-red-300" : "text-orange-300"}`}>{capacity.reached ? "Límite alcanzado. Puede gestionar los alumnos actuales, pero no sumar nuevos." : "El workspace alcanzó al menos el 80% de su capacidad."}</p>}
+            {capacity.nearLimit && <p className={`mt-2 text-xs ${capacity.reached ? "text-red-300" : "text-orange-300"}`}>{capacity.reached ? "Límite alcanzado. Puede gestionar los clientes actuales, pero no sumar nuevos." : "El workspace alcanzó al menos el 80% de su capacidad."}</p>}
           </>}
         </article>
 

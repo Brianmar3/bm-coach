@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
     if (created) {
       const data = identity.data && typeof identity.data === "object" && !Array.isArray(identity.data) ? identity.data as Record<string, unknown> : {};
-      const name = [data.firstName, data.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Un alumno";
+      const name = [data.firstName, data.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Un cliente";
       await sendTrainerNativePush(identity.workspaceId, {
         title: "Solicitud de eliminación",
         body: `${name} solicitó eliminar su cuenta y datos asociados.`,

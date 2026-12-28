@@ -16,10 +16,10 @@ export function AccessWelcome({ alwaysChoose = false }: { alwaysChoose?: boolean
   return <LoginPanel title="Bienvenido a ArezGES">
     <nav aria-label="Elegí tu perfil" className={styles.profiles}>
       <Link href={accessLoginPath("admin")} onClick={() => rememberAccessProfile("admin")}>
-        <strong>Soy entrenador</strong><span>Gestioná tus alumnos y entrenamientos.</span>
+        <strong>Soy entrenador</strong><span>Gestioná tus clientes y entrenamientos.</span>
       </Link>
       <Link href={accessLoginPath("student")} onClick={() => rememberAccessProfile("student")}>
-        <strong>Soy alumno</strong><span>Accedé a tus entrenamientos y progreso.</span>
+        <strong>Soy cliente</strong><span>Accedé a tus entrenamientos y progreso.</span>
       </Link>
     </nav>
   </LoginPanel>;

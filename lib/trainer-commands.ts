@@ -12,13 +12,13 @@ export type TrainerCommand = {
 };
 
 export const trainerCommands: TrainerCommand[] = [
-  { id: "new-student", label: "Nuevo alumno", href: "/alumnos?accion=nuevo", symbol: "+", category: "Acciones", keywords: ["crear", "alta", "nuevo alumno"], shortcut: "N", mobile: true },
+  { id: "new-student", label: "Nuevo cliente", href: "/alumnos?accion=nuevo", symbol: "+", category: "Acciones", keywords: ["crear", "alta", "nuevo cliente"], shortcut: "N", mobile: true },
   { id: "payment", label: "Registrar pago", href: "/pagos?accion=nuevo", symbol: "$", category: "Acciones", keywords: ["cobro", "cuota", "pagar"], shortcut: "P", mobile: true },
   { id: "attendance", label: "Tomar asistencia", href: "/asistencias?view=attendance", symbol: "✓", category: "Acciones", keywords: ["presente", "ausente", "clase"], shortcut: "A", mobile: true },
   { id: "new-class", label: "Crear clase", href: "/clases/planificacion?accion=nueva", symbol: "C", category: "Acciones", keywords: ["horario", "agenda", "nueva clase"], shortcut: "C", mobile: true },
   { id: "evaluation", label: "Nueva evaluación", href: "/evaluaciones?accion=nueva", symbol: "E", category: "Acciones", keywords: ["evaluar", "mediciones", "ficha"], shortcut: "E", mobile: true },
   { id: "event", label: "Agregar evento", href: "/eventos", symbol: "●", category: "Acciones", keywords: ["recordatorio", "agenda"], mobile: true },
-  { id: "students", label: "Ir a Alumnos", href: "/alumnos", symbol: "A", category: "Navegación", keywords: ["alumnos", "personas"] },
+  { id: "students", label: "Ir a Clientes", href: "/alumnos", symbol: "A", category: "Navegación", keywords: ["clientes", "alumnos", "personas"] },
   { id: "classes", label: "Ir a Clases", href: "/clases", symbol: "C", category: "Navegación", keywords: ["clases", "agenda"] },
   { id: "payments", label: "Ir a Pagos", href: "/pagos", symbol: "$", category: "Navegación", keywords: ["pagos", "cobros", "cuotas"] },
   { id: "routines", label: "Ir a Rutinas", href: "/rutinas", symbol: "R", category: "Navegación", keywords: ["rutinas", "planes", "entrenamiento"], shortcut: "R" },
@@ -62,5 +62,5 @@ export function studentCommandIntent(query: string): StudentCommandIntent {
 }
 
 export function studentSearchTerms(query: string) {
-  return normalizeCommandQuery(query).replace(/\b(pago|pagar|cobro|cuota|asistencia|presente|ausente|rutina|plan|entrenamiento|evaluar|evaluacion|medicion|alumno|abrir)\b/g, " ").replace(/\s+/g, " ").trim();
+  return normalizeCommandQuery(query).replace(/\b(pago|pagar|cobro|cuota|asistencia|presente|ausente|rutina|plan|entrenamiento|evaluar|evaluacion|medicion|cliente|alumno|abrir)\b/g, " ").replace(/\s+/g, " ").trim();
 }

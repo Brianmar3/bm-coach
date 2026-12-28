@@ -95,7 +95,7 @@ export function PointsRanking() {
       }
       const changes = (body.eventsCreated ?? 0) + (body.eventsCorrected ?? 0);
       setNotice(changes === 0
-        ? `Sin cambios. ${body.processed ?? 0} alumnos validados y ${body.errors?.length ?? 0} errores.`
+        ? `Sin cambios. ${body.processed ?? 0} clientes validados y ${body.errors?.length ?? 0} errores.`
         : `${body.eventsCreated ?? 0} movimientos creados y ${body.eventsCorrected ?? 0} movimientos corregidos. ${body.errors?.length ?? 0} errores.`);
       setLoading(true);
       setLoadError("");
@@ -194,7 +194,7 @@ export function PointsRanking() {
           })}
         </ol>
       ) : (
-        <p className="mt-4 rounded-xl border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">Todavía no hay alumnos con puntos para mostrar.</p>
+        <p className="mt-4 rounded-xl border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">Todavía no hay clientes con puntos para mostrar.</p>
       )}
       {!loading && ranking.length > 5 && (
         expanded ? <Link href={RANKING_TOP5_HREF} onClick={openTopFive} className="mt-3 grid min-h-10 w-full place-items-center rounded-xl border border-zinc-800 text-xs font-bold text-yellow-300 hover:border-yellow-400/30">Ver Top 5</Link> : <button type="button" onClick={() => setExpanded(true)} className="mt-3 min-h-10 w-full rounded-xl border border-zinc-800 text-xs font-bold text-yellow-300 hover:border-yellow-400/30">Ver ranking completo ({ranking.length})</button>

@@ -31,7 +31,7 @@ export async function GET(request:Request){
       },
       trainer:async(eventKey,count)=>{
         if(!await enabled())return false;
-        const title="Resumen semanal de constancia",message=`${count} alumnos requieren seguimiento. Revisá su evolución y acompañalos.`,url="/dashboard#constancia";
+        const title="Resumen semanal de constancia",message=`${count} clientes requieren seguimiento. Revisá su evolución y acompañalos.`,url="/dashboard#constancia";
         let notification;
         try{notification=await prisma.trainerNotification.create({data:{workspaceId,type:"CONSISTENCY",eventKey,title,message,url}});}catch(error){if(duplicate(error))return false;throw error;}
         await dispatchTrainerPush(notification.id,{title,body:message,url,tag:eventKey},workspaceId);

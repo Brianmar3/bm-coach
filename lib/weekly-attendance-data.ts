@@ -32,7 +32,7 @@ function studentData(value: Prisma.JsonValue) {
 
 function studentName(value: Prisma.JsonValue) {
   const student = studentData(value);
-  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Alumno sin nombre";
+  return `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim() || "Cliente sin nombre";
 }
 
 function dateTimeKey(value: Date) {

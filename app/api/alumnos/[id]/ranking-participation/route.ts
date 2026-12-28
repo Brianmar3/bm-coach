@@ -28,7 +28,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/alumno
       });
       return true;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    if (!found) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (!found) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     return Response.json({ rankingParticipation });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {

@@ -100,6 +100,6 @@ export async function POST(request: Request) {
     historicalClassExercisesIgnored,
     studentsWithoutActivity,
     errors,
-    message: `Ranking recalculado: ${processed} de ${students.length} alumnos activos procesados.`,
+    message: `Ranking recalculado: ${processed} de ${students.length} clientes activos procesados.`,
   });
 }

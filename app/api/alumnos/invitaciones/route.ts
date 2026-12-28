@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (!isStudentServiceType(serviceType)) return Response.json({ error: "Seleccioná un tipo de servicio válido." }, { status: 400 });
   try {
     const { workspaceId, userId } = await requireTrainerWorkspace();
-    if (!await studentInvitationWorkspaceAccess(workspaceId, userId)) return Response.json({ error: "No podés invitar alumnos a este espacio." }, { status: 403 });
+    if (!await studentInvitationWorkspaceAccess(workspaceId, userId)) return Response.json({ error: "No podés invitar clientes a este espacio." }, { status: 403 });
     await assertTrainerCanAddStudent(workspaceId);
     const token = studentInvitationToken();
     const expiresAt = new Date(Date.now() + STUDENT_INVITATION_DAYS * 86400000);

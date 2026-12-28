@@ -29,7 +29,7 @@ export async function GET() {
     return {
       id: record.id,
       studentId: record.studentId,
-      studentName: [data.firstName, data.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Alumno",
+      studentName: [data.firstName, data.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Cliente",
       requestedAt: record.updatedAt.toISOString(),
       status: record.status,
       body: record.body,

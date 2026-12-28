@@ -91,7 +91,7 @@ export function registeredTodaySummary(
     totalBeforeToday: collectedTotal - moneyTotal(impacting),
     currentTotal: collectedTotal,
     movements: registered
-      .map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Alumno" }))
+      .map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Cliente" }))
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
   };
 }
@@ -127,7 +127,7 @@ export function weeklyCollections(
     const endDate = `${selectedMonthKey}-${String(endDay).padStart(2, "0")}`;
     const weekPayments = valid.filter((payment) => payment.paidDate && payment.paidDate >= startDate && payment.paidDate <= endDate);
     if (currentMonth && startDate > currentKey && weekPayments.length === 0) continue;
-    const movements = weekPayments.map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Alumno" }));
+    const movements = weekPayments.map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Cliente" }));
     result.push({
       key: startDate,
       label: `${startDay}–${endDay} ${monthLabel}`,
@@ -154,7 +154,7 @@ export function weeklyCollections(
       endDate: null,
       total: moneyTotal(found),
       paymentCount: found.length,
-      payments: found.map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Alumno" })),
+      payments: found.map((payment) => ({ ...payment, studentName: studentNames.get(payment.studentId) ?? "Cliente" })),
       kind,
     });
   }

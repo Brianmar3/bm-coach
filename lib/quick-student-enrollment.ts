@@ -19,7 +19,7 @@ export function quickStudentIssue(row: QuickStudentRow, existing: QuickStudentRo
   if (!row.firstName.trim() || !row.lastName.trim()) return "Ingresá nombre y apellido.";
   if (row.phone && !/^\+?[\d\s()\-]{6,24}$/.test(row.phone)) return "El teléfono no es válido.";
   const same = (other: QuickStudentRow) => quickStudentNameKey(other) === quickStudentNameKey(row) || Boolean(quickStudentPhoneKey(row.phone) && quickStudentPhoneKey(other.phone) === quickStudentPhoneKey(row.phone));
-  if (existing.some(same)) return "Posible duplicado de un alumno existente.";
+  if (existing.some(same)) return "Posible duplicado de un cliente existente.";
   if (selected.some(same)) return "Posible duplicado en esta carga.";
   return null;
 }

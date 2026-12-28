@@ -35,10 +35,10 @@ export async function POST(request: Request, context: RouteContext<"/api/rutinas
     const requestedStudentIds = targetKind === "assigned" && Array.isArray(body.studentIds)
       ? body.studentIds.map((studentId) => studentId.trim()).filter(Boolean)
       : [];
-    if (new Set(requestedStudentIds).size !== requestedStudentIds.length) return Response.json({ error: "La selección contiene alumnos repetidos." }, { status: 400 });
-    if (mode === "useTemplate" && !requestedStudentIds.length) return Response.json({ error: "Seleccioná al menos un alumno destino." }, { status: 400 });
+    if (new Set(requestedStudentIds).size !== requestedStudentIds.length) return Response.json({ error: "La selección contiene clientes repetidos." }, { status: 400 });
+    if (mode === "useTemplate" && !requestedStudentIds.length) return Response.json({ error: "Seleccioná al menos un cliente destino." }, { status: 400 });
     const existingStudents = requestedStudentIds.length ? await prisma.studentRecord.count({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: requestedStudentIds } } }) : 0;
-    if (existingStudents !== requestedStudentIds.length) return Response.json({ error: "Uno o más alumnos destino ya no existen." }, { status: 404 });
+    if (existingStudents !== requestedStudentIds.length) return Response.json({ error: "Uno o más clientes destino ya no existen." }, { status: 404 });
 
     const days = source.days.map((day) => ({
       dayNumber: day.dayNumber,
@@ -147,7 +147,7 @@ export async function POST(request: Request, context: RouteContext<"/api/rutinas
     return Response.json(serializeRoutine(copy), { status: 201 });
   } catch (error) {
     if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Rutina no encontrada." }, { status: 404 });
-    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Este alumno ya tiene una rutina activa.", code: "ACTIVE_ASSIGNMENT_CONFLICT" }, { status: 409 });
+    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Este cliente ya tiene una rutina activa.", code: "ACTIVE_ASSIGNMENT_CONFLICT" }, { status: 409 });
     console.error("Error al copiar rutina", error);
     const unavailable = databaseUnavailable(error);
     return Response.json({ error: unavailable ? "Neon no está disponible temporalmente." : "No se pudo crear la copia independiente." }, { status: unavailable ? 503 : 500 });

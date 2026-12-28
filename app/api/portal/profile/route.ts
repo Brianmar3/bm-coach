@@ -34,7 +34,7 @@ export async function PATCH(request: Request) {
   if (trainingCurrently !== null && trainingCurrently !== undefined && typeof trainingCurrently !== "boolean") return Response.json({ error: "Revisá si entrenás actualmente." }, { status: 400 });
   if (hasLimitations && limitations.length < 3) return Response.json({ error: "Describí brevemente la molestia o limitación." }, { status: 400 });
   const record = await prisma.studentRecord.findUnique({ where: { id: session.studentId }, select: { data: true, workspaceId: true } });
-  if (!record) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+  if (!record) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
   const stored = record.data as Prisma.JsonObject;
   let duplicate;
   try {
@@ -44,9 +44,9 @@ export async function PATCH(request: Request) {
       return found;
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ese teléfono ya pertenece a otro alumno." }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "Ese teléfono ya pertenece a otro cliente." }, { status: 409 });
     throw error;
   }
-  if (duplicate) return Response.json({ error: "Ese teléfono ya pertenece a otro alumno." }, { status: 409 });
+  if (duplicate) return Response.json({ error: "Ese teléfono ya pertenece a otro cliente." }, { status: 409 });
   return Response.json({ profile: { phone, email, birthDate, goal, height, weight, experienceLevel, trainingExperience, trainingCurrently: trainingCurrently ?? null, hasLimitations, limitations } });
 }

@@ -51,7 +51,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/rutinas/
     const validationError = validateRoutine(input);
     if (validationError) return Response.json({ error: validationError }, { status: 400 });
     const students = input.kind === "template" ? 0 : await prisma.studentRecord.count({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: input.studentIds } } });
-    if (input.kind === "assigned" && students !== input.studentIds.length) return Response.json({ error: "Uno o más alumnos seleccionados ya no existen." }, { status: 404 });
+    if (input.kind === "assigned" && students !== input.studentIds.length) return Response.json({ error: "Uno o más clientes seleccionados ya no existen." }, { status: 404 });
 
     const record = await prisma.$transaction(async (transaction) => {
       const existing = await transaction.trainingRoutine.findUnique({
@@ -288,7 +288,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/rutinas/
     if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Rutina no encontrada." }, { status: 404 });
     if (error instanceof Error && error.message === "ROUTINE_REVISION_CONFLICT") return Response.json({ error: "Otra edición cambió esta rutina. Tu copia local se conserva; volvé a abrir la versión actual antes de publicar." }, { status: 409 });
     if (notFound(error)) return Response.json({ error: "Rutina no encontrada." }, { status: 404 });
-    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más alumnos ya tienen otra rutina activa asignada." }, { status: 409 });
+    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más clientes ya tienen otra rutina activa asignada." }, { status: 409 });
     if (error instanceof Error && error.message === "ROUTINE_KIND_IMMUTABLE") return Response.json({ error: "No se puede convertir una rutina en plantilla desde la edición. Usá “Guardar como plantilla”." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "La rutina cambió al mismo tiempo. Recargá e intentá nuevamente." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2028") return Response.json({ error: "La actualización tardó más de lo esperado y fue revertida de forma segura. Intentá nuevamente." }, { status: 503 });
@@ -367,7 +367,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/rutina
         return { record: await transaction.trainingRoutine.findUniqueOrThrow({ where: { id }, include: routineInclude }), skipped: conflictIds.size };
       });
       if (!result) return Response.json({ error: "Rutina no encontrada." }, { status: 404 });
-      return Response.json({ action: "restored", message: result.skipped ? `Rutina restaurada. ${result.skipped} asignaciones no se reactivaron porque el alumno ya tiene otra rutina activa.` : "Rutina restaurada correctamente", routine: serializeRoutine(result.record) });
+      return Response.json({ action: "restored", message: result.skipped ? `Rutina restaurada. ${result.skipped} asignaciones no se reactivaron porque el cliente ya tiene otra rutina activa.` : "Rutina restaurada correctamente", routine: serializeRoutine(result.record) });
     }
     return Response.json({ error: "Acción no válida." }, { status: 400 });
   } catch (error) {

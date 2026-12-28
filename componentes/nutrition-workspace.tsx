@@ -287,7 +287,7 @@ function PreferencesView() {
           <Data label="Asistencias recientes" value={String(context?.training.recentAttendances ?? 0)} />
           <Data label="Hábitos registrados" value={String(context?.habits.daysRegistered ?? 0)} />
         </div>
-        <p className="mt-3 text-xs leading-5 text-[var(--foreground-muted)]">No se envían credenciales, datos administrativos ni información de otros alumnos.</p>
+        <p className="mt-3 text-xs leading-5 text-[var(--foreground-muted)]">No se envían credenciales, datos administrativos ni información de otros clientes.</p>
       </section>
     </div>
   );

@@ -93,7 +93,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/store/[c
         if (items.length) await transaction.studentRecord.createMany({ data: items.map((item) => ({ workspaceId, id: item.id, data: { ...item, profileImageUrl: photos.get(item.id)?.profileImageUrl ?? "", avatarPresetId: photos.get(item.id)?.avatarPresetId ?? "", rankingParticipation: photos.get(item.id)?.rankingParticipation !== false } as Prisma.InputJsonValue })) });
         return true;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-      return Response.json(saved ? { ok: true } : { error: "Una cuenta autogestionada no puede reemplazarse desde alumnos." }, { status: saved ? 200 : 409 });
+      return Response.json(saved ? { ok: true } : { error: "Una cuenta autogestionada no puede reemplazarse desde clientes." }, { status: saved ? 200 : 409 });
     } catch (error) {
       if (error instanceof TrainerStudentLimitError) return Response.json({ error: error.message, code: "TRAINER_STUDENT_LIMIT_REACHED", action: "Ver planes" }, { status: error.status });
       throw error;
@@ -166,7 +166,7 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
       );
       if (assignedRemoval) {
         return Response.json(
-          { error: `No podés quitar “${assignedRemoval.plan.name}” porque está asignado a ${assignedRemoval.student.firstName || "un alumno"} ${assignedRemoval.student.lastName || ""}. Cambiá primero su plan.`.trim() },
+          { error: `No podés quitar “${assignedRemoval.plan.name}” porque está asignado a ${assignedRemoval.student.firstName || "un cliente"} ${assignedRemoval.student.lastName || ""}. Cambiá primero su plan.`.trim() },
           { status: 409 },
         );
       }

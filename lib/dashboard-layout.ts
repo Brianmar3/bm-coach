@@ -3,7 +3,7 @@ export const DASHBOARD_SECTIONS = [
   { id: "agenda", label: "Agenda de hoy" },
   { id: "payments", label: "Cobros" },
   { id: "activity", label: "Actividad semanal" },
-  { id: "recent", label: "Alumnos recientes" },
+  { id: "recent", label: "Clientes recientes" },
   { id: "consistency", label: "Seguimiento de constancia" },
   { id: "ranking", label: "Ranking mensual" },
   { id: "events", label: "Próximos eventos" },

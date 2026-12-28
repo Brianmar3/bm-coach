@@ -21,7 +21,7 @@ type PaymentInput = {
 
 function validate(input: PaymentInput) {
   if (!input.studentId?.trim() || !Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 100_000_000) {
-    return "Ingresá un alumno y un importe mayor que cero.";
+    return "Ingresá un cliente y un importe mayor que cero.";
   }
   if (!isDateKey(input.paidDate)) return "Ingresá una fecha de pago válida.";
   if (!isDateKey(input.billingPeriod) || !input.billingPeriod.endsWith("-01")) return "Seleccioná un período válido.";
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     const studentId = new URL(request.url).searchParams.get("studentId")?.trim();
     if (!studentId) return Response.json(await paymentDashboard());
     const student = await prisma.studentRecord.findUnique({ where: { id: studentId, workspaceId: (await requireTrainerWorkspace()).workspaceId }, select: { id: true } });
-    if (!student) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+    if (!student) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
     const payments = await prisma.studentPayment.findMany({
       where: { studentId },
       include: { student: true },
@@ -124,10 +124,10 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message === "STUDENT_NOT_FOUND") return Response.json({ error: "El alumno seleccionado ya no existe." }, { status: 404 });
-    if (message === "STUDENT_INACTIVE") return Response.json({ error: "El alumno ya no está activo." }, { status: 409 });
-    if (message === "DUPLICATE_PAYMENT") return Response.json({ error: "Ese pago ya fue registrado para el alumno, fecha y período seleccionados." }, { status: 409 });
-    if (message === "INVALID_REQUEST_KEY") return Response.json({ error: "La solicitud de pago no corresponde al alumno seleccionado." }, { status: 409 });
+    if (message === "STUDENT_NOT_FOUND") return Response.json({ error: "El cliente seleccionado ya no existe." }, { status: 404 });
+    if (message === "STUDENT_INACTIVE") return Response.json({ error: "El cliente ya no está activo." }, { status: 409 });
+    if (message === "DUPLICATE_PAYMENT") return Response.json({ error: "Ese pago ya fue registrado para el cliente, fecha y período seleccionados." }, { status: 409 });
+    if (message === "INVALID_REQUEST_KEY") return Response.json({ error: "La solicitud de pago no corresponde al cliente seleccionado." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
       return Response.json({ error: "El estado de pagos cambió mientras guardabas. Recargá e intentá nuevamente." }, { status: 409 });
     }

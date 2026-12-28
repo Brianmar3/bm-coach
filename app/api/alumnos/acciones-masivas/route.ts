@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const body = await request.json() as BulkRequest;
     const ids = body.ids;
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || ids.some((id) => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
-      return Response.json({ error: "Seleccioná entre 1 y 50 alumnos distintos." }, { status: 400 });
+      return Response.json({ error: "Seleccioná entre 1 y 50 clientes distintos." }, { status: 400 });
     }
     if (typeof body.planSelectionKey !== "string" || !body.planSelectionKey) return Response.json({ error: "Seleccioná un plan configurado." }, { status: 400 });
     if (body.serviceType && !isStudentServiceType(body.serviceType)) return Response.json({ error: "El servicio seleccionado no es válido." }, { status: 400 });
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
         tx.studentRecord.findMany({ where: { workspaceId, AND: [coachedStudentsWhere] }, select: { id: true, data: true } }),
         loadTrainerStudentCapacity(workspaceId, tx),
       ]);
-      if (selected.length !== ids.length) throw new BulkStudentError("Uno o más alumnos no pertenecen a tu espacio. Actualizá la lista.", 404);
+      if (selected.length !== ids.length) throw new BulkStudentError("Uno o más clientes no pertenecen a tu espacio. Actualizá la lista.", 404);
       const plan = plans.find((item) => item.selectionKey === body.planSelectionKey);
       if (!plan) throw new BulkStudentError("El plan seleccionado ya no está disponible. Actualizá los planes.", 409);
       if (plan.price > 0 && body.confirmFinancial !== true) throw new BulkStudentError("Confirmá la cuota del plan antes de aplicar los cambios.", 409);
@@ -101,6 +101,6 @@ export async function POST(request: Request) {
     if (error instanceof SyntaxError) return Response.json({ error: "Los datos enviados no son válidos." }, { status: 400 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Los cupos o datos cambiaron. Actualizá la lista e intentá nuevamente." }, { status: 409 });
     console.error("Error en acciones masivas de alumnos", error);
-    return Response.json({ error: "No se pudieron actualizar los alumnos." }, { status: 500 });
+    return Response.json({ error: "No se pudieron actualizar los clientes." }, { status: 500 });
   }
 }

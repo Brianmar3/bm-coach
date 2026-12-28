@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function studentName(data: unknown) {
   const value = data && typeof data === "object" ? data as Record<string, unknown> : {};
-  return [value.firstName, value.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Alumno";
+  return [value.firstName, value.lastName].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(" ") || "Cliente";
 }
 
 export async function GET(request: Request) {

@@ -49,7 +49,7 @@ export async function POST(request: Request, context: RouteContext<"/api/student
       await assertTrainerCanAddStudent(invitation!.workspaceId, tx);
       if (await tx.studentPortalCredential.findUnique({ where: { username: input.username }, select: { studentId: true } })) throw new RegistrationConflict("Ese usuario ya existe. Elegí otro.");
       const phoneNormalized = normalizePhone(input.phone);
-      if (await duplicatePhone(tx, invitation!.workspaceId, phoneNormalized)) throw new RegistrationConflict("Ya existe un alumno con ese teléfono en este espacio.");
+      if (await duplicatePhone(tx, invitation!.workspaceId, phoneNormalized)) throw new RegistrationConflict("Ya existe un cliente con ese teléfono en este espacio.");
       const claimed = await tx.studentInvitation.updateMany({ where: { id: invitation!.id, tokenHash: studentInvitationTokenHash(token), status: "PENDING", usedAt: null, expiresAt: { gt: new Date() } }, data: { status: "USED", usedAt: new Date() } });
       if (claimed.count !== 1) throw new RegistrationConflict("Este enlace ya fue utilizado o venció.");
       const joinedAt = new Date().toISOString().slice(0, 10);
@@ -63,7 +63,7 @@ export async function POST(request: Request, context: RouteContext<"/api/student
   } catch (error) {
     if (error instanceof StudentAccessPhoneConflict) return studentAccessPhoneResponse();
     if (error instanceof SignupEmailError) return Response.json({ error: error.message, code: "EMAIL_VERIFICATION_REQUIRED" }, { status: error.status });
-    if (error instanceof TrainerStudentLimitError) return Response.json({ error: "Este espacio alcanzó el máximo de alumnos permitido por su plan." }, { status: 409 });
+    if (error instanceof TrainerStudentLimitError) return Response.json({ error: "Este espacio alcanzó el máximo de clientes permitido por su plan." }, { status: 409 });
     if (error instanceof RegistrationConflict) return Response.json({ error: error.message }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return Response.json({ error: "No se puede crear una cuenta con esos datos. Revisá usuario, teléfono y correo o ingresá con tu cuenta existente." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Hubo otra alta simultánea. Intentá nuevamente." }, { status: 409 });

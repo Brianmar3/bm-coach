@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       prisma.physicalEvaluation.findMany({ where: { student: { workspaceId }, ...(studentId ? { studentId } : {}) }, include: evaluationInclude, orderBy: [{ date: "desc" }, { version: "desc" }] }),
       prisma.evaluationRecord.findMany({ where: { workspaceId }, select: { id: true, data: true, createdAt: true }, orderBy: { createdAt: "desc" } }),
     ]);
-    if (studentId && !studentRecords.length) return Response.json({ error: "El alumno no existe." }, { status: 404 });
+    if (studentId && !studentRecords.length) return Response.json({ error: "El cliente no existe." }, { status: 404 });
     const students = studentRecords.map((record) => studentSummary(record, workspaceId));
     const evaluations = deduplicateEvaluations([...physicalRecords.map(normalizePhysicalEvaluation), ...legacyRecords.map(normalizeLegacyEvaluationRecord).filter((record) => !studentId || record.studentId === studentId)]);
     const visibleStudents = visibleStudentsInEvaluations(students, evaluations);

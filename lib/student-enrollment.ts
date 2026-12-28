@@ -95,7 +95,7 @@ export function serializeStudent(record: StudentWithSchedule): Student {
 export type ParsedStudentInput = Omit<Student, "id" | "scheduleLabel" | "scheduleLabels"> & { frequencyDays?: 2 | 3 | 4 | 5 | null; scheduleId: string; scheduleIds: string[]; flexibleSchedule: string };
 
 export function parseStudentInput(value: unknown, plans: StudentPlanOption[], allowExistingMissingPhone = false): { data: ParsedStudentInput; error: null } | { data: null; error: string } {
-  if (!value || typeof value !== "object") return { data: null, error: "Los datos del alumno no son válidos." };
+  if (!value || typeof value !== "object") return { data: null, error: "Los datos del cliente no son válidos." };
   const input = value as Record<string, unknown>;
   const firstName = typeof input.firstName === "string" ? input.firstName.trim() : "";
   const lastName = typeof input.lastName === "string" ? input.lastName.trim() : "";

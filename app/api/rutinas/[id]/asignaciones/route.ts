@@ -29,11 +29,11 @@ export async function PUT(request: Request, context: RouteContext<"/api/rutinas/
     const { workspaceId } = await requireTrainerWorkspace();
     await assertRoutineInWorkspace(id, workspaceId);
     const body = await request.json() as { studentIds?: string[] };
-    if (!Array.isArray(body.studentIds)) return Response.json({ error: "La lista de alumnos no es válida." }, { status: 400 });
+    if (!Array.isArray(body.studentIds)) return Response.json({ error: "La lista de clientes no es válida." }, { status: 400 });
     const studentIds = body.studentIds.map((studentId) => studentId.trim()).filter(Boolean);
-    if (new Set(studentIds).size !== studentIds.length) return Response.json({ error: "La selección contiene alumnos repetidos." }, { status: 400 });
+    if (new Set(studentIds).size !== studentIds.length) return Response.json({ error: "La selección contiene clientes repetidos." }, { status: 400 });
     const students = await prisma.studentRecord.count({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: studentIds } } });
-    if (students !== studentIds.length) return Response.json({ error: "Uno o más alumnos seleccionados ya no existen." }, { status: 404 });
+    if (students !== studentIds.length) return Response.json({ error: "Uno o más clientes seleccionados ya no existen." }, { status: 404 });
 
     const record = await prisma.$transaction(async (transaction) => {
       const routine = await transaction.trainingRoutine.findUnique({ where: { id }, include: { assignments: true } });
@@ -58,7 +58,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/rutinas/
     if (isWorkspaceResourceNotFound(error)) return Response.json({ error: "Rutina no encontrada." }, { status: 404 });
     if (error instanceof Error && error.message === "ROUTINE_ARCHIVED") return Response.json({ error: "No se pueden modificar asignaciones de una rutina archivada." }, { status: 409 });
     if (error instanceof Error && error.message === "ROUTINE_TEMPLATE") return Response.json({ error: "Las plantillas no admiten asignaciones. Usá “Usar plantilla” para crear una rutina independiente." }, { status: 409 });
-    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más alumnos ya tienen otra rutina activa asignada." }, { status: 409 });
+    if (error instanceof Error && error.message === "ACTIVE_ASSIGNMENT_CONFLICT") return Response.json({ error: "Uno o más clientes ya tienen otra rutina activa asignada." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return Response.json({ error: "Las asignaciones cambiaron al mismo tiempo. Recargá e intentá nuevamente." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError) console.error("Error Prisma al actualizar asignaciones", { code: error.code, message: error.message, meta: error.meta });
     else console.error("Error al actualizar asignaciones", error);

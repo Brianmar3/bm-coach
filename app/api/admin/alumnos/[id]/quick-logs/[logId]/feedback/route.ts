@@ -67,7 +67,7 @@ export async function PUT(
   ]);
   if (!log) {
     return Response.json(
-      { error: "No se encontró el registro del alumno." },
+      { error: "No se encontró el registro del cliente." },
       { status: 404 },
     );
   }

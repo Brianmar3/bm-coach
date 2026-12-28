@@ -13,7 +13,7 @@ export async function PATCH(request: Request) {
   const body = await request.json().catch(() => null) as { step?: number; complete?: boolean; data?: Partial<StudentOnboardingData> } | null;
   if (!body?.data || ![1, 2, 3, 4].includes(body.step ?? 0)) return Response.json({ error: "Datos de onboarding inválidos." }, { status: 400 });
   const record = await prisma.studentRecord.findUnique({ where: { id: session.studentId }, select: { data: true } });
-  if (!record) return Response.json({ error: "Alumno no encontrado." }, { status: 404 });
+  if (!record) return Response.json({ error: "Cliente no encontrado." }, { status: 404 });
   const stored = record.data as Prisma.JsonObject;
   const selfService = isSelfService(stored);
   const current = onboardingData(stored as unknown as Student);

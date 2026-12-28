@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const { workspaceId } = await requireTrainerWorkspace();
     const body = await request.json() as { studentIds?: unknown };
     if (!Array.isArray(body.studentIds) || body.studentIds.length > 500 || body.studentIds.some(id => typeof id !== "string" || id.length > 128))
-      return Response.json({ error: "Alumnos inválidos." }, { status: 400 });
+      return Response.json({ error: "Clientes inválidos." }, { status: 400 });
     const requested = [...new Set(body.studentIds as string[])];
     if (!requested.length) return Response.json({});
     const owned = await prisma.studentRecord.findMany({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: requested } }, select: { id: true } });
