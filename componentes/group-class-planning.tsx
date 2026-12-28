@@ -285,7 +285,7 @@ export function GroupClassPlanning() {
   const touchDrag = useTouchClassCopy((id, targetId, _at, y) => touchPlanDrop(id, targetId, y), "data-plan-card", direction => {
     if (view !== "week" || history || showAllDays || !window.matchMedia("(max-width: 1279px)").matches) return;
     selectAgendaDate(addDays(agendaDateRef.current, direction));
-  });
+  }, { enabled: view === "week" && !history && !busy });
   const touchCopy = { ...touchDrag, start: (event: Parameters<typeof touchDrag.start>[0], id: string) => { touchSource.current = plans.find(plan => plan.id === id) ?? null; touchDrag.start(event, id); } };
 
   const control = "min-h-11 rounded-lg border border-zinc-700 bg-zinc-950 px-3";

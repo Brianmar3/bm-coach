@@ -45,3 +45,13 @@
 .weatherLoading,.weatherUnavailable{max-width:none;text-align:center;overflow-wrap:anywhere}
 .date{align-items:flex-start}.date svg{margin-top:.15rem}.date time{min-width:0}
 @media(max-width:479px){.hero{gap:.65rem;padding:.85rem .9rem}.hero h1{font-size:1.35rem}.date{margin-top:.5rem;font-size:.76rem}.weatherIcon{width:2rem;height:2rem}.weather strong{font-size:1.35rem}}
+
+.agendaQuickActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.75rem 0}
+.agendaQuickActions .agendaQuickAction{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:0;min-height:2.85rem;padding:.55rem .4rem;box-sizing:border-box;border:1px solid var(--bm-accent);border-radius:.75rem;font-size:.75rem;font-weight:700;line-height:1.25;white-space:nowrap;text-align:center;text-decoration:none;transition:background-color .15s,border-color .15s}
+.agendaQuickAction svg{flex:none}
+.agendaQuickAction[data-variant=primary]{background:var(--bm-accent);color:var(--bm-accent-contrast)}
+.agendaQuickAction[data-variant=secondary]{background:var(--surface-soft);color:var(--brand-text)}
+.agendaQuickAction:hover{background:var(--bm-accent-soft);color:var(--brand-text)}
+.agendaQuickAction[data-variant=primary]:hover{background:var(--bm-accent-hover);color:var(--bm-accent-contrast)}
+.agendaQuickAction:focus-visible{outline:2px solid var(--brand-text);outline-offset:3px}
+@media(max-width:359px){.agendaQuickActions{grid-template-columns:minmax(0,1fr)}}

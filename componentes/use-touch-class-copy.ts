@@ -12,6 +12,7 @@ type ActiveDrag = {
   active: boolean;
   timer: number;
   frame: number;
+  edgeTimer: number;
   scrollTarget: HTMLElement;
   cancel: () => void;
 };
@@ -98,16 +99,17 @@ function removeVisual(visual: DragVisual) {
   visual.preview.remove();
 }
 
-export function useTouchClassCopy(onCopy: (id: string, date: string, at: number, y?: number) => void, targetAttribute = "data-plan-day", onEdgeNavigate?: (direction: -1 | 1) => void) {
+export function useTouchClassCopy(onCopy: (id: string, date: string, at: number, y?: number) => void, targetAttribute = "data-plan-day", onEdgeNavigate?: (direction: -1 | 1) => void, { enabled = true }: { enabled?: boolean } = {}) {
   const drag = useRef<ActiveDrag | null>(null);
   const onCopyRef = useRef(onCopy);
   const edgeRef = useRef(onEdgeNavigate);
-  const suppressClick = useRef(false);
+  const suppressClickUntil = useRef(0);
   const visual = useRef<DragVisual | null>(null);
   const mouseTarget = useRef<{ element: HTMLElement; outline: string; offset: string } | null>(null);
   useEffect(() => { onCopyRef.current = onCopy; }, [onCopy]);
   useEffect(() => { edgeRef.current = onEdgeNavigate; }, [onEdgeNavigate]);
   useEffect(() => () => { drag.current?.cancel(); if (visual.current) removeVisual(visual.current); }, []);
+  useEffect(() => { if (!enabled) drag.current?.cancel(); }, [enabled]);
 
   function stopMouse() {
     document.removeEventListener("dragover", moveMouse);
@@ -133,18 +135,37 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
   }
 
   function start(event: ReactTouchEvent<HTMLElement>, id: string) {
-    if (event.touches.length !== 1) return;
     drag.current?.cancel();
+    if (!enabled || event.touches.length !== 1) return;
     const element = event.currentTarget;
     const touch = event.touches[0];
     const current: ActiveDrag = {
       id, touchId: touch.identifier, startX: touch.clientX, startY: touch.clientY,
-      x: touch.clientX, y: touch.clientY, active: false, timer: 0, frame: 0,
+      x: touch.clientX, y: touch.clientY, active: false, timer: 0, frame: 0, edgeTimer: 0,
       scrollTarget: scrollTargetFor(element), cancel: () => {},
     };
-    let edgeDirection = 0, edgeSince = 0;
+    let edgeDirection: -1 | 0 | 1 = 0;
+    const isActive = () => drag.current === current && current.active;
+    const queueFrame = () => { if (isActive() && !current.frame) current.frame = requestAnimationFrame(frame); };
+    const clearEdge = () => { window.clearTimeout(current.edgeTimer); current.edgeTimer = 0; };
+    const armEdge = () => {
+      if (!isActive() || !edgeDirection || !edgeRef.current || current.edgeTimer) return;
+      current.edgeTimer = window.setTimeout(() => {
+        current.edgeTimer = 0;
+        if (!isActive() || !edgeDirection) return;
+        edgeRef.current?.(edgeDirection);
+        // A navigation callback can close the screen. Never rearm a cancelled drag.
+        if (isActive()) { queueFrame(); armEdge(); }
+      }, 650);
+    };
+    const updateEdge = () => {
+      const next = current.x < 40 ? -1 : current.x > window.innerWidth - 40 ? 1 : 0;
+      if (next !== edgeDirection) { clearEdge(); edgeDirection = next; }
+      armEdge();
+    };
     const frame = () => {
-      if (drag.current !== current || !current.active) return;
+      current.frame = 0;
+      if (!isActive()) return;
       const viewport = window.visualViewport;
       const viewportTop = viewport?.offsetTop ?? 0;
       const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
@@ -153,68 +174,87 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
         ? { top: viewportTop, bottom: viewportBottom }
         : current.scrollTarget.getBoundingClientRect();
       const speed = edgeScrollSpeed(current.y, Math.max(rect.top, viewportTop), Math.min(rect.bottom, viewportBottom));
-      const direction = current.x < 40 ? -1 : current.x > window.innerWidth - 40 ? 1 : 0;
-      const now = performance.now();
-      if (direction !== edgeDirection) { edgeDirection = direction; edgeSince = now; }
-      if (direction && edgeRef.current && now - edgeSince >= 650) {
-        edgeSince = now;
-        edgeRef.current(direction as -1 | 1);
-      }
       if (speed) {
         if (current.scrollTarget === root) window.scrollBy(0, speed);
         else current.scrollTarget.scrollTop += speed;
-        if (visual.current?.mode === "touch") updateVisual(visual.current, current.x, current.y, targetAttribute);
       }
       if (visual.current?.mode === "touch") updateVisual(visual.current, current.x, current.y, targetAttribute);
-      current.frame = requestAnimationFrame(frame);
+      if (speed) queueFrame();
     };
     const move = (native: TouchEvent) => {
+      if (drag.current !== current) return;
       const finger = Array.from(native.touches).find((item) => item.identifier === current.touchId);
-      if (!finger || !current.active) return;
+      if (!finger || native.touches.length !== 1) { current.cancel(); return; }
+      if (!current.active) {
+        if (Math.hypot(finger.clientX - current.startX, finger.clientY - current.startY) > 8) current.cancel();
+        return;
+      }
       native.preventDefault();
       current.x = finger.clientX;
       current.y = finger.clientY;
-      if (visual.current?.mode === "touch") updateVisual(visual.current, current.x, current.y, targetAttribute);
-      if (!current.frame) current.frame = requestAnimationFrame(frame);
+      updateEdge();
+      queueFrame();
     };
     const finish = (native: TouchEvent) => {
+      if (drag.current !== current) return;
       const finger = Array.from(native.changedTouches).find((item) => item.identifier === current.touchId);
-      if (!finger) return;
+      if (!finger) {
+        if (!Array.from(native.touches).some(item => item.identifier === current.touchId)) current.cancel();
+        return;
+      }
+      if (!current.active) { current.cancel(); return; }
       const date = document.elementFromPoint(finger.clientX, finger.clientY)?.closest<HTMLElement>(`[${targetAttribute}]`)?.getAttribute(targetAttribute);
       current.cancel();
-      suppressClick.current = true;
-      window.setTimeout(() => { suppressClick.current = false; }, 500);
       if (date) onCopyRef.current(current.id, date, native.timeStamp, finger.clientY);
     };
     const cancel = () => current.cancel();
+    const visibility = () => { if (document.visibilityState !== "visible") current.cancel(); };
+    const additionalTouch = (native: TouchEvent) => { if (native.touches.length > 1) current.cancel(); };
     current.cancel = () => {
-      window.clearTimeout(current.timer);
-      if (current.frame) cancelAnimationFrame(current.frame);
-      if (visual.current?.mode === "touch") { removeVisual(visual.current); visual.current = null; }
+      if (current.active) suppressClickUntil.current = performance.now() + 500;
       current.active = false;
-      document.removeEventListener("touchmove", move);
-      document.removeEventListener("touchend", finish);
-      document.removeEventListener("touchcancel", cancel);
-      document.removeEventListener("keydown", escape);
+      if (drag.current === current) drag.current = null;
+      window.clearTimeout(current.timer);
+      current.timer = 0;
+      clearEdge(); edgeDirection = 0;
+      if (current.frame) cancelAnimationFrame(current.frame);
+      current.frame = 0;
+      if (visual.current?.mode === "touch") { removeVisual(visual.current); visual.current = null; }
+      for (const target of [window, element]) {
+        target.removeEventListener("touchmove", move as EventListener, true);
+        target.removeEventListener("touchend", finish as EventListener, true);
+        target.removeEventListener("touchcancel", cancel, true);
+      }
+      window.removeEventListener("touchstart", additionalTouch, true);
+      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("popstate", cancel);
       window.removeEventListener("blur", cancel);
-      if (drag.current === current) drag.current = null;
+      window.removeEventListener("pagehide", cancel);
     };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); current.cancel(); } };
     current.timer = window.setTimeout(() => {
+      current.timer = 0;
       if (drag.current !== current) return;
       current.active = true;
       visual.current = createPreview(element, targetAttribute === "data-plan-card");
       updateVisual(visual.current, current.x, current.y, targetAttribute);
-      current.frame = requestAnimationFrame(frame);
-      document.addEventListener("touchmove", move, { passive: false });
-      document.addEventListener("touchend", finish);
-      document.addEventListener("touchcancel", cancel);
-      document.addEventListener("keydown", escape);
-      window.addEventListener("popstate", cancel);
-      window.addEventListener("blur", cancel);
+      updateEdge(); queueFrame();
     }, 350);
     drag.current = current;
+    // Touch events retain their original target, even when a week reload removes it.
+    // Window capture handles connected targets; the source listener handles detached ones.
+    for (const target of [window, element]) {
+      target.addEventListener("touchmove", move as EventListener, { passive: false, capture: true });
+      target.addEventListener("touchend", finish as EventListener, true);
+      target.addEventListener("touchcancel", cancel, true);
+    }
+    window.addEventListener("touchstart", additionalTouch, true);
+    document.addEventListener("keydown", escape, true);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("popstate", cancel);
+    window.addEventListener("blur", cancel);
+    window.addEventListener("pagehide", cancel);
   }
 
   function moveBeforeActivation(event: ReactTouchEvent<HTMLElement>) {
@@ -226,5 +266,5 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
 
   function endBeforeActivation() { if (drag.current && !drag.current.active) drag.current.cancel(); }
 
-  return { start, startMouse, stopMouse, moveBeforeActivation, endBeforeActivation, isTouchPending: () => Boolean(drag.current), consumeClick: () => suppressClick.current };
+  return { start, startMouse, stopMouse, moveBeforeActivation, endBeforeActivation, isTouchPending: () => Boolean(drag.current), consumeClick: () => performance.now() < suppressClickUntil.current };
 }
