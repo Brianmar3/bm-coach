@@ -10,7 +10,7 @@ import { DASHBOARD_SECTIONS, canonicalDashboardLayout, defaultDashboardLayout, m
 import { useDashboardLayoutDrag } from "./use-dashboard-layout-drag";
 import styles from "./dashboard-layout-editor.module.css";
 
-const returnTo = "/configuracion?seccion=apariencia";
+const returnTo = "/configuracion";
 const icons = { attention: BmInfoIcon, agenda: BmCalendarIcon, payments: BmWalletIcon, activity: BmProgressIcon, recent: BmStudentsIcon, consistency: BmProgressIcon, ranking: BmMedalIcon, events: BmCalendarIcon };
 
 export function DashboardLayoutEditor() {
@@ -68,7 +68,7 @@ export function DashboardLayoutEditor() {
     finally { setSaving(false); }
   }
   return <ModuleShell title="Personalizar inicio" subtitle="Elegí qué secciones ver y en qué orden. El saludo y los indicadores superiores permanecen fijos." compactHeader action={<span className={styles.badge}><BmCrownIcon size={16}/>Premium</span>}>
-    <div className={styles.editor}><Link href={returnTo} className={styles.back}>← Volver a Apariencia y personalización</Link>
+    <div className={styles.editor}><Link href={returnTo} className={styles.back}>← Volver a Configuración</Link>
       {loading && <p role="status">Cargando distribución…</p>}
       {error && <div role="alert" className={styles.error}>{error}{!data && <button type="button" onClick={() => window.location.reload()}>Reintentar</button>}</div>}
       {notice && <p role="status" className={styles.success}>{notice}</p>}
