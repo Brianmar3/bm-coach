@@ -98,13 +98,15 @@ function removeVisual(visual: DragVisual) {
   visual.preview.remove();
 }
 
-export function useTouchClassCopy(onCopy: (id: string, date: string, at: number, y?: number) => void, targetAttribute = "data-plan-day") {
+export function useTouchClassCopy(onCopy: (id: string, date: string, at: number, y?: number) => void, targetAttribute = "data-plan-day", onEdgeNavigate?: (direction: -1 | 1) => void) {
   const drag = useRef<ActiveDrag | null>(null);
   const onCopyRef = useRef(onCopy);
+  const edgeRef = useRef(onEdgeNavigate);
   const suppressClick = useRef(false);
   const visual = useRef<DragVisual | null>(null);
   const mouseTarget = useRef<{ element: HTMLElement; outline: string; offset: string } | null>(null);
   useEffect(() => { onCopyRef.current = onCopy; }, [onCopy]);
+  useEffect(() => { edgeRef.current = onEdgeNavigate; }, [onEdgeNavigate]);
   useEffect(() => () => { drag.current?.cancel(); if (visual.current) removeVisual(visual.current); }, []);
 
   function stopMouse() {
@@ -140,6 +142,7 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
       x: touch.clientX, y: touch.clientY, active: false, timer: 0, frame: 0,
       scrollTarget: scrollTargetFor(element), cancel: () => {},
     };
+    let edgeDirection = 0, edgeSince = 0;
     const frame = () => {
       if (drag.current !== current || !current.active) return;
       const viewport = window.visualViewport;
@@ -150,12 +153,20 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
         ? { top: viewportTop, bottom: viewportBottom }
         : current.scrollTarget.getBoundingClientRect();
       const speed = edgeScrollSpeed(current.y, Math.max(rect.top, viewportTop), Math.min(rect.bottom, viewportBottom));
+      const direction = current.x < 40 ? -1 : current.x > window.innerWidth - 40 ? 1 : 0;
+      const now = performance.now();
+      if (direction !== edgeDirection) { edgeDirection = direction; edgeSince = now; }
+      if (direction && edgeRef.current && now - edgeSince >= 650) {
+        edgeSince = now;
+        edgeRef.current(direction as -1 | 1);
+      }
       if (speed) {
         if (current.scrollTarget === root) window.scrollBy(0, speed);
         else current.scrollTarget.scrollTop += speed;
         if (visual.current?.mode === "touch") updateVisual(visual.current, current.x, current.y, targetAttribute);
-        current.frame = requestAnimationFrame(frame);
-      } else current.frame = 0;
+      }
+      if (visual.current?.mode === "touch") updateVisual(visual.current, current.x, current.y, targetAttribute);
+      current.frame = requestAnimationFrame(frame);
     };
     const move = (native: TouchEvent) => {
       const finger = Array.from(native.touches).find((item) => item.identifier === current.touchId);
@@ -184,17 +195,23 @@ export function useTouchClassCopy(onCopy: (id: string, date: string, at: number,
       document.removeEventListener("touchmove", move);
       document.removeEventListener("touchend", finish);
       document.removeEventListener("touchcancel", cancel);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("popstate", cancel);
       window.removeEventListener("blur", cancel);
       if (drag.current === current) drag.current = null;
     };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); current.cancel(); } };
     current.timer = window.setTimeout(() => {
       if (drag.current !== current) return;
       current.active = true;
       visual.current = createPreview(element, targetAttribute === "data-plan-card");
       updateVisual(visual.current, current.x, current.y, targetAttribute);
+      current.frame = requestAnimationFrame(frame);
       document.addEventListener("touchmove", move, { passive: false });
       document.addEventListener("touchend", finish);
       document.addEventListener("touchcancel", cancel);
+      document.addEventListener("keydown", escape);
+      window.addEventListener("popstate", cancel);
       window.addEventListener("blur", cancel);
     }, 350);
     drag.current = current;

@@ -15,6 +15,7 @@ export function createTrainerBackLayers(port: BackHistoryPort) {
   let sequence = 0, queued = false, removeListener: (() => void) | null = null;
   let guard: { token: string; url: string } | null = null;
   let retiringUrl: string | null = null;
+  const afterClose: Array<() => void> = [];
   const active = () => [...layers.values()].filter(layer => layer.url === port.url());
   function top() {
     return active().sort((a,b) => {
@@ -38,6 +39,7 @@ export function createTrainerBackLayers(port: BackHistoryPort) {
     } else if (guard) {
       retiringUrl=guard.url; guard=null; port.back();
     }
+    if (!active().length && !guard && !retiringUrl) afterClose.splice(0).forEach(action => action());
     // Keep one shared listener to skip our retired entry when returning from a real subpage.
   }
   function onPop(event: Pop) {
@@ -59,12 +61,19 @@ export function createTrainerBackLayers(port: BackHistoryPort) {
     } else { guard=null; schedule(); }
   }
   return {
+    afterClose(action: () => void) { afterClose.push(action); schedule(); },
     register(layer: BackLayer) {
       const id=Symbol();layers.set(id,{...layer,order:++sequence,url:port.url()});
-      removeListener ??= port.listen(onPop);schedule();
+      removeListener ??= port.listen(onPop);
+      // Protect the committed window immediately; only cleanup is deferred for Strict Mode.
+      if (retiringUrl) schedule(); else sync();
       return () => { layers.delete(id);schedule(); };
     },
   };
+}
+/** Navigation must wait until the menu's temporary history entry has been retired. */
+export function afterTrainerLayersClose(action: () => void) {
+  if (shared) shared.afterClose(action); else window.setTimeout(action, 0);
 }
 export function trainerBackPath(path: string) {
   return !['/','/admin/login','/master'].includes(path) && !/^\/(portal|platform|trainer|join)(\/|$)/.test(path);

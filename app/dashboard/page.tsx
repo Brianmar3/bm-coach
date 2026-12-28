@@ -187,6 +187,7 @@ function AttentionToday({ data, visibility }: { data: DashboardData["attentionTo
 
 function TodayClasses({ items, total }: { items: DashboardData["todayClasses"]; total: number }) {
   return <Panel title="Agenda de hoy" subtitle={total ? `${total} ${total === 1 ? "clase programada" : "clases programadas"}` : "Tu jornada de clases"} action={<SectionLink href="/clases">Ver agenda</SectionLink>}>
+    <div className="mb-3 grid grid-cols-2 gap-2"><Link href="/asistencias?view=attendance" className="bm-button bm-button-secondary min-w-0 gap-2 text-xs"><BmAttendanceIcon size={17}/><span>Tomar asistencia</span></Link><Link href="/clases/planificacion" className="bm-button bm-button-secondary min-w-0 gap-2 text-xs"><BmCalendarIcon size={17}/><span>Planificar clases</span></Link></div>
     <div className={styles.timeline}>{items.length ? items.map((item) => <Link href="/clases" key={item.id} className={styles.classRow}>
       <div className={styles.classTime}><p className="text-sm font-bold text-[var(--brand-text)]">{item.startTime}</p><p className="text-[11px] text-[var(--foreground-muted)]">{item.endTime}</p></div>
       <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.name}</p><p className={styles.classCounts}><span>{item.confirmed} confirmados</span><span>{item.attendance} presentes</span></p></div><span className="text-[var(--foreground-muted)]"><BmChevronRightIcon size={16} /></span>

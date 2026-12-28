@@ -119,7 +119,7 @@ export function ProfessionalEvaluationsDashboard() {
         if (requested && payload.students.some((student) => student.id === requested)) {
           setStudentId(requested);
           if (requestedAction === "nueva") window.setTimeout(() => void createEvaluation("", requested), 0);
-        }
+        } else if (requestedAction === "nueva") setNewEvaluationOpen(true);
         setError("");
       }).catch((cause: Error) => setError(cause.message)).finally(() => setLoading(false));
     }, 0);

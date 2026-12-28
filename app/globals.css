@@ -2545,5 +2545,22 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
 .classes-attendance-links{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin-bottom:.65rem;color:var(--brand-text);font-size:.8rem}
 .classes-attendance-links>a{min-height:2.5rem;display:flex;align-items:center;font-weight:600}
 .classes-attendance-links>small{flex-basis:100%;font-size:.72rem;color:var(--foreground-muted)}
+
+/* Compact class controls: no fixed status overlay over the attendance roster. */
+.attendance-class-controls{flex-wrap:wrap;gap:.6rem;padding:.7rem .8rem}
+.attendance-control-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem;min-width:0;width:100%}
+.attendance-control-fields label,.attendance-control-fields>div{min-width:0}
+.attendance-control-fields label>span,.attendance-control-label{display:flex;align-items:center;gap:.3rem;margin-bottom:.2rem;font-size:.68rem;color:var(--foreground-muted)}
+.attendance-control-fields input,.attendance-schedule-choice{display:flex;align-items:center;justify-content:space-between;gap:.25rem;width:100%;min-width:0;max-width:100%;min-height:44px;border:1px solid var(--input-border);border-radius:.65rem;background:var(--input-bg);padding:.4rem .5rem;color:var(--foreground);font-size:.8rem;box-sizing:border-box}
+.attendance-control-fields input::-webkit-date-and-time-value{text-align:left}
+.classes-attendance-links{gap:.4rem;margin-bottom:.5rem}
+.classes-attendance-links>a{flex:1;justify-content:center;gap:.3rem;min-height:44px;border:1px solid var(--border-soft);border-radius:.65rem;background:var(--surface);font-size:.75rem;padding:.25rem .35rem}
+.attendance-page-content .attendance-fixed-count{position:static;min-width:0;display:flex;gap:.5rem;justify-content:space-between;margin:.35rem 0;padding:.25rem .3rem;border:0;border-radius:0;box-shadow:none;background:transparent;font-size:.72rem}
+.attendance-page-content .attendance-fixed-count strong{font-size:.85rem}
+.attendance-page-content .attendance-fixed-count>span:last-child{font-size:.68rem}
+.attendance-page-content .attendance-counts{top:calc(env(safe-area-inset-top) + 7.8rem)}
+.classes-module-title{scroll-margin-top:calc(env(safe-area-inset-top) + 4.5rem)}
+@media(min-width:640px){.attendance-control-fields{width:auto;flex:0 1 24rem}.attendance-class-controls>div:first-child{min-width:12rem}}
+@media(max-width:360px){.classes-attendance-links>a{font-size:.67rem;gap:.2rem}.attendance-control-fields input,.attendance-schedule-choice{font-size:.73rem;padding-inline:.3rem}}
 .attendance-counts{top:calc(4.5rem + env(safe-area-inset-top) + 3.4rem);scroll-margin-top:9rem}
 .attendance-count[aria-pressed="true"]{outline:2px solid var(--bm-accent);outline-offset:2px}

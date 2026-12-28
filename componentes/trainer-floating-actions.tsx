@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { afterTrainerLayersClose } from "@/lib/trainer-back-layers";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useEscapeLayer } from "@/componentes/use-trainer-keyboard-interactions";
 
@@ -25,6 +27,7 @@ export function TrainerFloatingActions({
   description?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const dialogId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const firstActionRef = useRef<HTMLElement | null>(null);
@@ -57,20 +60,20 @@ export function TrainerFloatingActions({
   </>;
   return <>
     <div className="h-20" aria-hidden="true" />
-    <button ref={triggerRef} type="button" data-trainer-floating-trigger aria-label={open ? "Cerrar acciones rápidas" : "Abrir acciones rápidas"} aria-expanded={open} aria-controls={dialogId} onClick={() => setOpen((value) => !value)} className={floatingClassName}>
+    <button ref={triggerRef} hidden={open} type="button" data-trainer-floating-trigger aria-label="Abrir acciones rápidas" aria-expanded={open} aria-controls={dialogId} onClick={() => setOpen((value) => !value)} className={floatingClassName}>
       <PlusIcon open={open} />
     </button>
-    {open && <div className="fixed inset-0 z-[60] flex items-end bg-black/70 backdrop-blur-sm md:items-center md:justify-center md:p-6" onPointerDown={() => close()}>
-      <section id={dialogId} role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-title`} className="w-full rounded-t-3xl border border-yellow-400/15 bg-zinc-950 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl md:max-w-lg md:rounded-3xl md:p-5" onPointerDown={(event) => event.stopPropagation()}>
+    {open && <div className="fixed inset-0 z-[90] flex items-end bg-black/70 backdrop-blur-sm md:items-center md:justify-center md:p-6" onPointerDown={() => close()}>
+      <section id={dialogId} role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-title`} className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border border-[var(--border-soft)] bg-[var(--surface)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-[var(--foreground)] shadow-2xl md:max-w-lg md:rounded-3xl md:p-5" onPointerDown={(event) => event.stopPropagation()}>
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700 md:hidden" />
         <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-yellow-400">Acciones rápidas</p><h2 id={`${dialogId}-title`} className="mt-1 text-lg font-bold">{title}</h2><p className="mt-1 text-xs text-zinc-500">{description}</p></div><button type="button" onClick={() => close()} className="grid h-10 w-10 place-items-center rounded-xl text-xl text-zinc-400 hover:bg-zinc-800" aria-label="Cerrar acciones rápidas">×</button></div>
         <div data-motion-list="floating-actions" className="mt-4 grid gap-2 sm:grid-cols-2">{actions.map((action, index) => {
-          const className = "flex min-h-16 items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-3 text-left text-sm font-semibold transition hover:border-yellow-400/35 hover:bg-yellow-400/5";
-          const content = <><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-yellow-400/10 font-black text-yellow-300">{action.symbol}</span><span>{action.label}</span></>;
+          const className = "flex min-h-14 items-center gap-3 rounded-xl border border-[var(--border-soft)] bg-[var(--surface-elevated)] px-3 py-2.5 text-left text-sm font-semibold transition hover:border-[var(--bm-accent)] hover:bg-[var(--bm-accent-soft)]";
+          const content = <><span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--bm-accent-soft)] text-[var(--brand-text)]">{action.symbol}</span><span>{action.label}</span></>;
           const ref = index === 0 ? (node: HTMLElement | null) => { firstActionRef.current = node; } : undefined;
           return action.href
-            ? <Link ref={ref} key={action.label} href={action.href} onClick={() => close(false)} className={className}>{content}</Link>
-            : <button ref={ref} key={action.label} type="button" onClick={() => { close(false); action.onSelect?.(); }} className={className}>{content}</button>;
+            ? <Link ref={ref} key={action.label} href={action.href} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); close(false); afterTrainerLayersClose(() => router.push(action.href!)); }} className={className}>{content}</Link>
+            : <button ref={ref} key={action.label} type="button" onClick={() => { close(false); afterTrainerLayersClose(() => action.onSelect?.()); }} className={className}>{content}</button>;
         })}</div>
       </section>
     </div>}
