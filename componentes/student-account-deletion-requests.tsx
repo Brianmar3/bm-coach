@@ -52,7 +52,7 @@ export function StudentAccountDeletionRequests({ onViewStudent }: { onViewStuden
       {error && <p role="alert" className="mb-3 text-sm text-red-300">{error}</p>}
       {requests.length === 0 ? <p className="text-sm text-zinc-500">No hay solicitudes pendientes.</p> : <div className="space-y-2">{requests.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-black/25 p-3">
         <div><p className="font-semibold">{item.studentName}</p><p className="text-xs text-zinc-400">{date(item.requestedAt)} · Pendiente</p></div>
-        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onViewStudent(item.studentId)} className="min-h-10 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200">Ver alumno</button><button type="button" onClick={() => { setSelected(item); setConfirmation(""); setError(""); }} className="min-h-10 rounded-xl border border-yellow-400/30 px-3 text-sm font-semibold text-yellow-300">Eliminar cuenta y datos</button></div>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onViewStudent(item.studentId)} className="min-h-10 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200">Ver cliente</button><button type="button" onClick={() => { setSelected(item); setConfirmation(""); setError(""); }} className="min-h-10 rounded-xl border border-yellow-400/30 px-3 text-sm font-semibold text-yellow-300">Eliminar cuenta y datos</button></div>
       </div>)}</div>}
     </div>}
     {selected && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/85 p-4" role="presentation"><section role="alertdialog" aria-modal="true" aria-labelledby="account-deletion-manage-title" className="w-full max-w-lg rounded-2xl border border-zinc-700 bg-zinc-950 p-5 shadow-2xl">
@@ -60,7 +60,7 @@ export function StudentAccountDeletionRequests({ onViewStudent }: { onViewStuden
       <p className="mt-3 text-sm text-zinc-300"><strong>{selected.studentName}</strong> · {date(selected.requestedAt)}</p>
       <p className="mt-1 text-sm text-yellow-300">Estado: pendiente</p>
       <p className="mt-4 text-sm text-zinc-300">{selected.body}</p>
-      <p className="mt-4 text-sm leading-6 text-zinc-300">Esta acción es irreversible. Se eliminará el acceso del alumno, su perfil, datos asociados y archivos privados verificados. Si un archivo no puede eliminarse, la solicitud seguirá pendiente.</p>
+      <p className="mt-4 text-sm leading-6 text-zinc-300">Esta acción es irreversible. Se eliminará el acceso del cliente, su perfil, datos asociados y archivos privados verificados. Si un archivo no puede eliminarse, la solicitud seguirá pendiente.</p>
       <label htmlFor="account-deletion-confirmation" className="mt-4 block text-sm font-semibold text-amber-200">Escribí ELIMINAR para confirmar</label>
       <input id="account-deletion-confirmation" autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-zinc-700 bg-black px-3 text-white focus:border-yellow-400 focus:outline-none" />
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}

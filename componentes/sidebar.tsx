@@ -10,13 +10,13 @@ import { useDialogKeyboard } from "@/componentes/keyboard-dialog";
 import styles from "./trainer-mobile-navigation.module.css";
 
 const links = [
-  ["Dashboard", "/dashboard", "dashboard"], ["Alumnos", "/alumnos", "students"],
+  ["Dashboard", "/dashboard", "dashboard"], ["Clientes", "/alumnos", "students"],
   ["Clases", "/clases", "calendar"], ["Rutinas", "/rutinas", "routine"],
   ["Evaluaciones", "/evaluaciones", "chart"], ["Pagos", "/pagos", "wallet"],
   ["Resumen mensual", "/resumen-mensual", "monthly"], ["Configuración", "/configuracion", "settings"],
 ] as const;
 const primary = [
-  ["Inicio", "/dashboard", "dashboard"], ["Alumnos", "/alumnos", "students"],
+  ["Inicio", "/dashboard", "dashboard"], ["Clientes", "/alumnos", "students"],
   ["Clases", "/clases", "calendar"], ["Rutinas", "/rutinas", "routine"],
 ] as const;
 const secondary = links.slice(4);

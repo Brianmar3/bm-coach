@@ -63,15 +63,15 @@ export function QuickStudentEnrollment({
   function preview() {
     const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     if (lines.length > 50) {
-      setError("Podés cargar hasta 50 alumnos por vez.");
+      setError("Podés cargar hasta 50 clientes por vez.");
       return;
     }
     if (!lines.length) {
-      setError("Escribí al menos un alumno.");
+      setError("Escribí al menos un cliente.");
       return;
     }
     if (mode === "active" && !selectedPlan) {
-      setError("Seleccioná un plan para incorporar alumnos activos.");
+      setError("Seleccioná un plan para incorporar clientes activos.");
       return;
     }
     setRows(lines.map((line, index) => {
@@ -113,12 +113,12 @@ export function QuickStudentEnrollment({
         }),
       });
       const result = await response.json() as { students?: Student[]; error?: string };
-      if (!response.ok || !result.students) throw new Error(result.error || "No se pudieron guardar los alumnos.");
+      if (!response.ok || !result.students) throw new Error(result.error || "No se pudieron guardar los clientes.");
       created(result.students);
       setSaved(result.students);
       setStep("done");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los alumnos.");
+      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los clientes.");
     } finally {
       setSaving(false);
     }
@@ -131,17 +131,17 @@ export function QuickStudentEnrollment({
       dismissible={!saving}
       role="dialog"
       aria-modal="true"
-      aria-label="Carga rápida de alumnos"
+      aria-label="Carga rápida de clientes"
       className="fixed inset-0 z-[120] overflow-y-auto bg-[var(--background)] p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--foreground)] sm:inset-[5vh_50%_auto_auto] sm:max-h-[90dvh] sm:w-[min(92vw,46rem)] sm:translate-x-1/2 sm:rounded-2xl sm:border sm:border-[var(--border-soft)] sm:bg-[var(--surface-elevated)] sm:p-6"
     >
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[var(--brand-text)]">
-            Alumnos · {step === "entry" ? "Paso 1 de 2" : step === "review" ? "Paso 2 de 2" : "Completado"}
+            Clientes · {step === "entry" ? "Paso 1 de 2" : step === "review" ? "Paso 2 de 2" : "Completado"}
           </p>
           <h2 className="mt-1 text-xl font-bold">Carga rápida</h2>
           <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-            {step === "entry" ? "Pegá los alumnos y elegí cómo incorporarlos." : step === "review" ? "Revisá los datos antes de guardarlos." : "La carga terminó correctamente."}
+            {step === "entry" ? "Pegá los clientes y elegí cómo incorporarlos." : step === "review" ? "Revisá los datos antes de guardarlos." : "La carga terminó correctamente."}
           </p>
         </div>
         <button type="button" onClick={close} disabled={saving} className="min-h-11 rounded-xl border border-[var(--border-soft)] px-3">Cerrar</button>
@@ -150,7 +150,7 @@ export function QuickStudentEnrollment({
       {step === "entry" && (
         <div className="mt-5 space-y-4">
           <label className="block text-sm font-semibold">
-            Alumnos (uno por línea)
+            Clientes (uno por línea)
             <textarea
               autoFocus
               rows={7}
@@ -159,7 +159,7 @@ export function QuickStudentEnrollment({
               placeholder={"Ana Pérez, 3411234567\nJuan Gómez"}
               className={`${inputClass} mt-2 min-h-40`}
             />
-            <span className="mt-1 block text-xs font-normal text-[var(--foreground-muted)]">Teléfono opcional, separado por coma. Hasta 50 alumnos.</span>
+            <span className="mt-1 block text-xs font-normal text-[var(--foreground-muted)]">Teléfono opcional, separado por coma. Hasta 50 clientes.</span>
           </label>
 
           <fieldset className="rounded-xl border border-[var(--border-soft)] p-3">
@@ -195,12 +195,12 @@ export function QuickStudentEnrollment({
                 Próximo vencimiento (opcional)
                 <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={`${inputClass} mt-1`}/>
               </label>
-              {!plans.length && <p role="alert" className="text-sm text-[var(--warning)]">Configurá un plan en Configuración antes de activar alumnos.</p>}
+              {!plans.length && <p role="alert" className="text-sm text-[var(--warning)]">Configurá un plan en Configuración antes de activar clientes.</p>}
             </div>
           )}
 
           <button type="button" disabled={!text.trim() || (mode === "active" && !selectedPlan)} onClick={preview} className="min-h-11 rounded-xl bg-[var(--bm-accent)] px-5 font-bold text-[var(--bm-accent-contrast)] disabled:opacity-50">
-            Revisar alumnos
+            Revisar clientes
           </button>
         </div>
       )}
@@ -208,8 +208,8 @@ export function QuickStudentEnrollment({
       {step === "review" && (
         <div className="mt-5 space-y-4">
           <div className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3 text-sm">
-            <p className="font-semibold">{selected.length} alumnos seleccionados · {mode === "active" ? "Activos con plan" : "Inactivos sin plan"}</p>
-            {mode === "active" && <p className="mt-1 text-[var(--foreground-muted)]">{selectedPlan?.name} · {money(selectedPlan?.price ?? 0)} por alumno{dueDate ? ` · Vence ${dueDate}` : " · Sin vencimiento definido"}</p>}
+            <p className="font-semibold">{selected.length} clientes seleccionados · {mode === "active" ? "Activos con plan" : "Inactivos sin plan"}</p>
+            {mode === "active" && <p className="mt-1 text-[var(--foreground-muted)]">{selectedPlan?.name} · {money(selectedPlan?.price ?? 0)} por cliente{dueDate ? ` · Vence ${dueDate}` : " · Sin vencimiento definido"}</p>}
             <p className="mt-1 text-xs text-[var(--foreground-muted)]">No se crearán accesos al portal ni se registrarán pagos.</p>
           </div>
 
@@ -255,7 +255,7 @@ export function QuickStudentEnrollment({
     onChange={(event) => setConfirmFinancial(event.target.checked)}
   />
   <span>
-    Confirmo la cuota de {money(selectedPlan!.price)} por alumno. La activación puede generar obligaciones de pago según las reglas existentes.
+    Confirmo la cuota de {money(selectedPlan!.price)} por cliente. La activación puede generar obligaciones de pago según las reglas existentes.
   </span>
 </label>
 
@@ -273,7 +273,7 @@ export function QuickStudentEnrollment({
       {step === "done" && (
         <div className="mt-5 space-y-4">
           <p role="status" className="rounded-xl border border-[var(--success)]/40 p-3 text-sm text-[var(--success)]">
-            {saved.length} alumnos incorporados {mode === "active" ? "y activados con plan" : "como inactivos sin plan"}.
+            {saved.length} clientes incorporados {mode === "active" ? "y activados con plan" : "como inactivos sin plan"}.
           </p>
           <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border-soft)] p-3 text-sm">
             {saved.map((student) => <p key={student.id} className="py-1">{student.firstName} {student.lastName} · {student.status === "activo" ? "Activo" : "Inactivo"}</p>)}
