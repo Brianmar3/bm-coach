@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { StudentConsistencyCard } from "@/componentes/student-consistency-card";
 import { DashboardClassActions } from "@/componentes/dashboard-class-actions";
+import { DashboardLayoutSections } from "@/componentes/dashboard-layout-sections";
+import { useDashboardLayout } from "@/componentes/use-dashboard-layout";
+import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { DashboardMotion, DashboardCounter, DashboardWeatherIcon } from "@/componentes/dashboard-motion";
 import { dashboardProgress } from "@/lib/dashboard-presentation";
 import styles from "@/componentes/trainer-dashboard.module.css";
@@ -43,6 +46,7 @@ async function responseError(response: Response) {
 }
 
 export default function Home() {
+  const dashboardLayout = useDashboardLayout();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -84,7 +88,7 @@ export default function Home() {
     <div className="mx-auto min-w-0 max-w-[1440px]">
       <DashboardMotion><Hero data={data} coachName={coachName} weather={weather} />
       {error && <section role="alert" className="mb-4 flex flex-col gap-3 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-red-200">{error}</p><button onClick={() => { setLoading(true); setError(""); setReload((value) => value + 1); }} className="rounded-lg bg-red-300 px-3 py-2 text-sm font-bold text-zinc-950">Reintentar</button></section>}
-      {loading && !data ? <DashboardSkeleton /> : data && <DashboardContent data={data} />}</DashboardMotion>
+      {(loading && !data) || !dashboardLayout.ready ? <DashboardSkeleton /> : data && <DashboardContent data={data} layout={dashboardLayout.layout} />}</DashboardMotion>
     </div>
     <DashboardFloatingActions />
   </main>;
@@ -107,7 +111,7 @@ function WeatherLine({ weather }: { weather: CurrentWeather | null | undefined }
   return <div className={styles.weather}><DashboardWeatherIcon condition={weather.condition} /><span><strong>{weather.temperatureC}°<small>C</small></strong><span>{weather.condition}</span></span></div>;
 }
 
-function DashboardContent({ data }: { data: DashboardData }) {
+function DashboardContent({ data, layout = null }: { data: DashboardData; layout?: DashboardLayout | null }) {
   const metrics = data.metrics;
   const visibility = useMoneyVisibility();
   return <div className="space-y-3">
@@ -125,6 +129,16 @@ function DashboardContent({ data }: { data: DashboardData }) {
       />
     </section>
 
+    {layout ? <DashboardLayoutSections layout={layout} cards={{
+      attention: <AttentionToday data={data.attentionToday} visibility={visibility} />,
+      agenda: <TodayClasses items={data.todayClasses} total={metrics.classesToday} />,
+      payments: <PaymentsPanel data={data.income} metrics={metrics} visibility={visibility} />,
+      activity: <AttendancePanel data={data.weeklyAttendance} summary={data.attendanceSummary} />,
+      recent: <RecentStudents items={data.recentStudents} />,
+      consistency: <StudentConsistencyCard />,
+      ranking: <RankingPanel items={data.ranking} />,
+      events: <EventsPanel events={data.upcomingEvents} />,
+    }} /> : <>
     <AttentionToday data={data.attentionToday} visibility={visibility} />
 
     <section className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -141,6 +155,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
       <div className="min-w-0 space-y-3"><StudentConsistencyCard /><RankingPanel items={data.ranking} /></div>
       <EventsPanel events={data.upcomingEvents} />
     </section>
+    </>}
   </div>;
 }
 

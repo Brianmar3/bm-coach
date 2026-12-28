@@ -296,6 +296,8 @@ model WorkspaceMembership {
   userId      String
   role        WorkspaceRole
   status      WorkspaceMembershipStatus @default(ACTIVE)
+  dashboardLayout Json?
+  dashboardLayoutVersion Int @default(0)
   createdAt   DateTime                  @default(now())
   updatedAt   DateTime                  @updatedAt
   workspace   Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Restrict)

@@ -55,3 +55,9 @@
 .agendaQuickAction[data-variant=primary]:hover{background:var(--bm-accent-hover);color:var(--bm-accent-contrast)}
 .agendaQuickAction:focus-visible{outline:2px solid var(--brand-text);outline-offset:3px}
 @media(max-width:359px){.agendaQuickActions{grid-template-columns:minmax(0,1fr)}}
+
+.customLayout{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-start}
+.customLayout>*{flex:1 1 100%;min-width:0}
+.customLayout:empty{display:none}
+.customLayout>.attention{flex-basis:100%}
+@media(min-width:1024px){.customLayout>*{flex-basis:calc(50% - .375rem)}}
