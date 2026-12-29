@@ -1,7 +1,7 @@
 import { addDateDays, type WeeklyAttendanceStudent } from "./weekly-attendance.ts";
 export type ConstancyState = "CONSTANT" | "FOLLOW_UP" | "RISK" | "UNASSESSED";
 export type ConstancyWeek = { start: string; target: number; present: number; reason: string | null };
-export type ConstancyStudent = { id: string; name: string; state: ConstancyState; weeks: ConstancyWeek[] };
+export type ConstancyStudent = { id: string; name: string; state: ConstancyState; weeks: ConstancyWeek[]; modality?: "CLASSES" | "PERSONALIZED"; classWeeks?: ConstancyWeek[]; routineWeeks?: ConstancyWeek[] };
 export function constancyThreshold(target: number) { return Math.floor(target * .6); }
 export function constancyWeek(start: string, student: WeeklyAttendanceStudent | undefined, eligible: boolean): ConstancyWeek {
   const target = student?.expected ?? 0;
@@ -24,4 +24,12 @@ export function constancyMessage(week: ConstancyWeek) {
 }
 export function constancyEventKey(workspaceId: string, recipient: string, deliveryWeek: string) {
   return `consistency:${workspaceId}:${recipient}:${deliveryWeek}`;
+}
+
+export function combinedConstancy(classWeeks: ConstancyWeek[], routineWeeks: ConstancyWeek[]) {
+  const classes = constancyState(classWeeks), routine = constancyState(routineWeeks);
+  const severity = { RISK: 3, FOLLOW_UP: 2, UNASSESSED: 1, CONSTANT: 0 };
+  const personal = severity[routine] > severity[classes];
+  return { state: personal ? routine : classes, weeks: personal ? routineWeeks : classWeeks,
+    modality: personal ? "PERSONALIZED" as const : "CLASSES" as const, classWeeks, routineWeeks };
 }

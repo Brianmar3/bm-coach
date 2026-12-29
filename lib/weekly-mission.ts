@@ -9,6 +9,9 @@ export function weeklyMissionMaximumReward(target: number) {
 
 export type WeeklyMissionState = "ACTIVE" | "COMPLETED" | "EXPIRED";
 export type WeeklyMissionView = {
+  modality?: "CLASSES" | "PERSONALIZED";
+  unavailable?: string | null;
+  personalizedGoal?: { target: number; progress: number; unavailable: string | null } | null;
   id: string;
   weekStart: string;
   weekEnd: string;

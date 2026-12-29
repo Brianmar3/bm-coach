@@ -1,3 +1,5 @@
+import { loadPersonalizedWeeklyGoal } from "@/lib/personalized-weekly-goal-data";
+import { personalizedMissionView } from "@/lib/personalized-weekly-goal";
 import "server-only";
 
 import { activeSportsPointStart } from "@/lib/sports-point-policy";
@@ -175,7 +177,7 @@ export async function reconcileWeeklyMissionForDate(studentId: string, reference
   return createCurrentMission(studentId, referenceDate);
 }
 
-export async function loadCurrentWeeklyMission(studentId: string, referenceDate = argentinaDateKey()): Promise<WeeklyMissionView | null> {
+async function loadPrimaryWeeklyMission(studentId: string, referenceDate = argentinaDateKey()): Promise<WeeklyMissionView | null> {
   const start = activeSportsPointStart(referenceDate);
   if (start) return loadSportsWeeklyMission(studentId, start, referenceDate);
   const mission = await resolveCurrentWeeklyMission(studentId, referenceDate);
@@ -196,4 +198,18 @@ export async function loadCurrentWeeklyMission(studentId: string, referenceDate 
 
 export async function loadWeeklyMissionHistory(studentId: string) {
   return prisma.studentWeeklyMission.findMany({ where: { studentId }, orderBy: { weekStart: "desc" } });
+}
+
+export async function loadCurrentWeeklyMission(studentId: string, referenceDate = argentinaDateKey()): Promise<WeeklyMissionView | null> {
+  const student = await prisma.studentRecord.findUnique({ where: { id: studentId }, select: { serviceType: true, data: true } });
+  const profile = student?.data as { status?: string; lifecycleStatus?: string } | undefined;
+  if (!student || profile?.status !== "activo" || ["inactivo", "suspendido"].includes(profile?.lifecycleStatus ?? "")) return null;
+  if (student.serviceType === "PERSONALIZED" && !activeSportsPointStart(referenceDate)) {
+    const goal = await loadPersonalizedWeeklyGoal(studentId, referenceDate);
+    return goal ? personalizedMissionView(goal, 0) : null;
+  }
+  const mission = await loadPrimaryWeeklyMission(studentId, referenceDate);
+  if (student.serviceType !== "MIXED") return mission;
+  const personal = await loadPersonalizedWeeklyGoal(studentId, referenceDate);
+  return mission ? { ...mission, modality: "CLASSES", personalizedGoal: personal } : { ...getWeeklyMissionProgress({ id: "classes:" + referenceDate, weekStart: weekRange(referenceDate)!.start, weekEnd: weekRange(referenceDate)!.end, target: 1, progress: 0, state: "ACTIVE" }), target: 0, pointsPerSession: 0, completionBonus: 0, modality: "CLASSES", unavailable: "No hay una frecuencia semanal de clases definida.", personalizedGoal: personal };
 }

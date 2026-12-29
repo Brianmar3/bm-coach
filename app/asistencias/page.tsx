@@ -1,4 +1,6 @@
 "use client";
+import { canAttendGroupClasses } from "@/lib/student-service";
+
 import { useComboboxNavigation } from "@/componentes/use-combobox-navigation";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -216,7 +218,7 @@ function AttendancePageContent() {
     const existing = new Set(roster.map((student) => student.id));
     const normalized = addStudentQuery.trim().toLocaleLowerCase("es");
     if (!normalized) return [];
-    return students.filter((student) => student.status === "activo" && !existing.has(student.id) && `${student.firstName} ${student.lastName} ${student.phone}`.toLocaleLowerCase("es").includes(normalized)).slice(0, 10);
+    return students.filter((student) => canAttendGroupClasses(student.serviceType, student) && !existing.has(student.id) && `${student.firstName} ${student.lastName} ${student.phone}`.toLocaleLowerCase("es").includes(normalized)).slice(0, 10);
   }, [addStudentQuery, roster, students]);
 
   const addStudentTriggerRef = useRef<HTMLButtonElement>(null);

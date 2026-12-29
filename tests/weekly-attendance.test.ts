@@ -191,7 +191,7 @@ test("la vista semanal prioriza la revisión rápida en escritorio y móvil", ()
   assert.doesNotMatch(source, /Datos históricos y limitaciones/);
   assert.doesNotMatch(source, />Disciplina<select|>Horario<select|>Estado<select|>Servicio<select/);
   assert.match(source, /type="week"/);
-  assert.match(source, /Alumnos con asistencia/);
+  assert.match(source, /Clientes con asistencia/);
   assert.match(source, /Frecuencia \/ plan/);
   assert.match(source, /filter\(\(day\) => day\.entries\.length > 0\)/);
   assert.match(source, /Sin registro/);

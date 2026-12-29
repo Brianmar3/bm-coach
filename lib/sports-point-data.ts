@@ -1,3 +1,5 @@
+import { loadPersonalizedWeeklyGoal } from "@/lib/personalized-weekly-goal-data";
+import { personalizedMissionView } from "@/lib/personalized-weekly-goal";
 
 import "server-only";
 import type { Prisma } from "@prisma/client";
@@ -25,12 +27,12 @@ export async function loadSportsActivity(studentId: string, start: string, today
   const student = await db.studentRecord.findUnique({
     where: { id: studentId },
     select: {
-      workspaceId: true, serviceType: true,
+      workspaceId: true, serviceType: true, data: true,
       membershipHistory: { orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
         select: { startDate: true, endDate: true, frequencyDays: true, status: true, serviceType: true } },
     },
   });
-  if (!student) return { days: [], contracts: [], serviceType: undefined };
+  if (!student) return { days: [], contracts: [], serviceType: undefined, active: false };
   const from = weekRange(start)?.start ?? start;
   const endExclusive = addDateDays(today, 1);
   const dates = { gte: dateKeyToDatabase(from), lt: dateKeyToDatabase(endExclusive) };
@@ -58,14 +60,20 @@ export async function loadSportsActivity(studentId: string, start: string, today
     ...attendance.map(row => ({ id: row.id, date: row.date, kind: "class" as const, hasWeight: weights.has(row.id) })),
     ...sessions.map(session => ({ id: session.id, date: databaseDateKey(session.date), kind: "routine" as const, hasWeight: hasWeight(session.exercises) })),
   ], contracts, student.serviceType);
-  return { days, contracts, serviceType: student.serviceType };
+  const profile = student.data as { status?: string; lifecycleStatus?: string };
+  return { days, contracts, serviceType: student.serviceType, active: profile.status === "activo" && !["inactivo", "suspendido"].includes(profile.lifecycleStatus ?? "") };
 }
 
 export async function loadSportsWeeklyMission(studentId: string, start: string, today: string) {
   const week = weekRange(today);
   if (!week) return null;
-  const { days, contracts } = await loadSportsActivity(studentId, today, today);
-  const goal = sportsWeeklyGoal(week.start, days, contracts);
+  const { days, contracts, serviceType, active } = await loadSportsActivity(studentId, today, today);
+  if (!active) return null;
+  const personal = serviceType === "PERSONALIZED" ? await loadPersonalizedWeeklyGoal(studentId, today) : null;
+  const classDays = serviceType === "MIXED"
+    ? [...new Set((await loadVerifiedSportsAttendance(studentId, (await prisma.studentRecord.findUniqueOrThrow({ where: { id: studentId }, select: { workspaceId: true } })).workspaceId, week.start, addDateDays(today, 1), prisma)).map(row => row.date))].map(date => ({ id: date, date, kind: "class" as const, hasWeight: false }))
+    : days;
+  const goal = personal ?? sportsWeeklyGoal(week.start, classDays, contracts);
   if (!goal) return null;
   const key = sportsWeeklyBonusKey(week.start);
   const completedAt = goal.completedAt && goal.completedAt >= start ? goal.completedAt : null;
@@ -73,9 +81,10 @@ export async function loadSportsWeeklyMission(studentId: string, start: string, 
     where: { studentId_eventKey: { studentId, eventKey: key } },
     select: { active: true, createdAt: true },
   });
-  const mission = getWeeklyMissionProgress({ ...goal, id: key, state: goal.completedAt ? "COMPLETED" : "ACTIVE",
+  const mission = personal ? personalizedMissionView(personal, SPORTS_WEEKLY_BONUS) : getWeeklyMissionProgress({ ...goal, id: key, state: goal.completedAt ? "COMPLETED" : "ACTIVE",
     rewardPoints: SPORTS_WEEKLY_BONUS, completedAt: goal.completedAt && dateKeyToDatabase(goal.completedAt),
     pointsAwardedAt: award && award.active ? award.createdAt : null });
+  mission.pointsAwardedAt = award && award.active ? award.createdAt.toISOString() : null;
   return { ...mission, pointsPerSession: 0, maximumReward: SPORTS_WEEKLY_BONUS,
     message: mission.state === "COMPLETED" ? mission.message : mission.progress === 0 ? mission.message :
       mission.remaining === 1 ? "Te falta 1 entrenamiento para completar el objetivo." : `Te faltan ${mission.remaining} entrenamientos.` };

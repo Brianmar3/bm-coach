@@ -1,3 +1,4 @@
+import { canAttendGroupClasses } from "@/lib/student-service";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -49,8 +50,7 @@ export async function GET(request: Request) {
     if (!scheduleId) {
       const students = await prisma.studentRecord.findMany({ where: { workspaceId, AND: [coachedStudentsWhere] }, include: { primarySchedule: true }, orderBy: { updatedAt: "desc" } });
       const activeStudents = students.filter((student) =>
-        (student.data as unknown as Partial<Student>).status === "activo" &&
-        student.serviceType !== "PERSONALIZED"
+        canAttendGroupClasses(student.serviceType, student.data as unknown as Partial<Student>)
       );
       const attendanceRecords = await prisma.classAttendance.findMany({ where: { student: { workspaceId }, date, scheduleId: null }, include: { student: true }, orderBy: { updatedAt: "desc" } });
       const attendanceByStudent = new Map(attendanceRecords.map((attendance) => [attendance.studentId, attendance]));
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
     const assignedIds = new Set(schedule.assignments.map((assignment) => assignment.studentId));
     const assigned = schedule.assignments
       .filter((assignment) => (!occurrence || effectiveOccurrenceId(effectiveSessions, assignment.studentId, dateKey) === occurrence.id)
-        && ((assignment.student.data as unknown as Partial<Student>).status === "activo" || attendanceByStudent.has(assignment.studentId)))
+        && (canAttendGroupClasses(assignment.student.serviceType, assignment.student.data as unknown as Partial<Student>) || attendanceByStudent.has(assignment.studentId)))
       .map((assignment) => {
         const attendance = attendanceByStudent.get(assignment.studentId);
         const occurrenceAttendance = occurrenceByStudent.get(assignment.studentId);
@@ -132,7 +132,7 @@ export async function GET(request: Request) {
       .forEach((response) =>
         exceptionalStudents.set(response.studentId, response.student),
       );
-    const exceptional = [...exceptionalStudents].map(([studentId, student]) => {
+    const exceptional = [...exceptionalStudents].filter(([id, student]) => canAttendGroupClasses(student.serviceType, student.data as unknown as Partial<Student>) || attendanceByStudent.has(id) || occurrenceByStudent.get(id)?.actualAttendance !== "UNKNOWN" && Boolean(occurrenceByStudent.get(id))).map(([studentId, student]) => {
       const attendance = attendanceByStudent.get(studentId);
       const occurrenceAttendance = occurrenceByStudent.get(studentId);
       const data = student.data as unknown as Partial<Student>;
@@ -181,7 +181,7 @@ export async function PUT(request: Request) {
         : null;
       if (body.scheduleId && !schedule) throw new Error("SCHEDULE_NOT_FOUND");
       if (body.scheduleId && schedule && classDayForDate(date) !== schedule.dayOfWeek) throw new Error("DAY_MISMATCH");
-      const students = await transaction.studentRecord.findMany({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: parsedRecords.map((record) => record.studentId) } }, select: { id: true } });
+      const students = await transaction.studentRecord.findMany({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: parsedRecords.map((record) => record.studentId) } }, select: { id: true, serviceType: true, data: true } });
       if (students.length !== parsedRecords.length) throw new Error("STUDENT_NOT_FOUND");
       const label = schedule ? weeklyScheduleLabel(schedule) : "Sin horario";
       const startTime = schedule?.startTime ?? "";
@@ -192,6 +192,11 @@ export async function PUT(request: Request) {
           })
         : null;
       for (const record of parsedRecords) {
+        const student = students.find(item => item.id === record.studentId)!;
+        if (record.status !== null && !canAttendGroupClasses(student.serviceType, student.data as unknown as Partial<Student>)) {
+          const historical = await transaction.classAttendance.findFirst({ where: { studentId: record.studentId, date, scheduleId: body.scheduleId || null }, select: { id: true } });
+          if (!historical) throw new Error("STUDENT_SERVICE");
+        }
         if (body.scheduleId) {
           if (record.status === null) {
             await transaction.classAttendance.deleteMany({ where: { scheduleId: body.scheduleId, studentId: record.studentId, date } });
@@ -276,6 +281,7 @@ export async function PUT(request: Request) {
     return Response.json({ ok: true, saved: result, achievementResults });
   } catch (error) {
     console.error("Error al guardar asistencia", error);
+    if (error instanceof Error && error.message === "STUDENT_SERVICE") return Response.json({ error: "El cliente no está habilitado para nuevas asistencias de clases grupales." }, { status: 403 });
     if (error instanceof SyntaxError) return Response.json({ error: "Los datos enviados no son válidos." }, { status: 400 });
     if (error instanceof Error && error.message === "SCHEDULE_NOT_FOUND") return Response.json({ error: "El horario seleccionado ya no existe." }, { status: 404 });
     if (error instanceof Error && error.message === "DAY_MISMATCH") return Response.json({ error: "La fecha no corresponde al día semanal del horario." }, { status: 400 });

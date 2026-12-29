@@ -1,3 +1,4 @@
+import { canAttendGroupClasses } from "@/lib/student-service";
 import "server-only";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 
@@ -23,6 +24,7 @@ function studentSummary(id: string, value: Prisma.JsonValue): WeeklyClassStudent
 
 export function serializeWeeklyClass(schedule: WeeklyClassWithStudents): WeeklyClassSchedule {
   const students = schedule.assignments
+    .filter(item => canAttendGroupClasses(item.student.serviceType, item.student.data as unknown as Partial<Student>))
     .map((assignment) => studentSummary(assignment.studentId, assignment.student.data))
     .sort((left, right) => left.name.localeCompare(right.name, "es"));
   return {
@@ -66,6 +68,6 @@ export function parseWeeklyClassInput(value: unknown): { data: WeeklyClassInput;
 
 export async function studentsExist(transaction: Prisma.TransactionClient, studentIds: string[], workspaceId: string) {
   if (studentIds.length === 0) return true;
-  const count = await transaction.studentRecord.count({ where: { workspaceId, AND: [coachedStudentsWhere], id: { in: studentIds } } });
+  const count = await transaction.studentRecord.count({ where: { workspaceId, serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" }, AND: [coachedStudentsWhere], id: { in: studentIds } } });
   return count === studentIds.length;
 }

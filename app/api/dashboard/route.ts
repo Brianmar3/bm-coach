@@ -1,3 +1,4 @@
+import { canAttendGroupClasses } from "@/lib/student-service";
 import { classOpinionsReceivedToday } from "@/lib/class-communication-service";
 import { financialDateKey, financialBoundary } from "@/lib/payment-monthly-overview";
 import { readMonthlyPending, workspaceFinancialTimeZone } from "@/lib/payment-monthly-server";
@@ -97,6 +98,7 @@ export async function GET() {
         where: { workspaceId, AND: [coachedStudentsWhere] },
         select: {
           id: true,
+          serviceType: true,
           data: true,
           createdAt: true,
           payments: { select: { status: true, paidDate: true } },
@@ -116,25 +118,26 @@ export async function GET() {
       weekday ? prisma.classOccurrence.findMany({
         where: { workspaceId, date: todayDate },
         include: {
-          schedule: { include: { assignments: { where: { active: true }, include: { student: { select: { data: true } } } } } },
-          responses: { include: { student: { select: { data: true } } } },
+          schedule: { include: { assignments: { where: { active: true }, include: { student: { select: { serviceType: true, data: true } } } } } },
+          responses: { include: { student: { select: { serviceType: true, data: true } } } },
         },
         orderBy: { startTime: "asc" },
       }) : Promise.resolve([]),
       prisma.classAttendance.groupBy({
         by: ["scheduleId"],
-        where: { student: { workspaceId }, date: { gte: todayDate, lt: tomorrowDate }, status: "PRESENT" },
+        where: { student: { workspaceId, serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" } }, date: { gte: todayDate, lt: tomorrowDate }, status: "PRESENT" },
         _count: { _all: true },
       }),
       prisma.classAttendance.groupBy({
         by: ["date", "status"],
-        where: { student: { workspaceId }, date: { gte: dateKeyToDatabase(weekStart), lt: dateKeyToDatabase(nextWeekStart) } },
+        where: { student: { workspaceId, serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" } }, date: { gte: dateKeyToDatabase(weekStart), lt: dateKeyToDatabase(nextWeekStart) } },
         _count: { _all: true },
         orderBy: { date: "asc" },
       }),
       prisma.classOccurrenceAttendance.findMany({
         where: {
           actualAttendance: { not: "UNKNOWN" },
+          student: { serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" } },
           occurrence: { workspaceId, date: { gte: dateKeyToDatabase(weekStart), lt: dateKeyToDatabase(nextWeekStart) } },
         },
         select: { actualAttendance: true, occurrence: { select: { date: true } } },
@@ -180,7 +183,7 @@ export async function GET() {
       classOpinionsReceivedToday(prisma, workspaceId, today),
     ]);
 
-    const students = studentRecords.map((record) => ({ ...record, student: studentData(record.data) }));
+    const students = studentRecords.map((record) => ({ ...record, student: { ...studentData(record.data), serviceType: record.serviceType } }));
     const active = students.filter(({ student }) => student.status !== "inactivo");
     const birthdays = dashboardBirthdays(active.map(({ id, student }) => ({
       studentId: id,
@@ -328,12 +331,12 @@ export async function GET() {
       startTime: occurrence.startTime,
       endTime: occurrence.endTime,
       name: occurrenceClassName(occurrence),
-      enrolled: occurrence.schedule?.assignments.filter(({ student }) => studentData(student.data).status !== "inactivo").length ?? 0,
+      enrolled: occurrence.schedule?.assignments.filter(({ student }) => canAttendGroupClasses(student.serviceType, studentData(student.data))).length ?? 0,
       attendance: occurrence.responses.some((item) => item.actualAttendance !== "UNKNOWN")
-        ? occurrence.responses.filter((item) => item.actualAttendance === "PRESENT").length
+        ? occurrence.responses.filter((item) => item.actualAttendance === "PRESENT" && canAttendGroupClasses(item.student.serviceType, studentData(item.student.data))).length
         : occurrence.scheduleId ? attendanceTodayBySchedule.get(occurrence.scheduleId) ?? 0 : 0,
-      confirmed: occurrence.responses.filter((item) => item.response === "GOING" && effectiveOccurrenceId(effectiveSessions, item.studentId, today) === occurrence.id).length,
-      confirmedStudents: occurrence.responses.filter((item) => item.response === "GOING" && effectiveOccurrenceId(effectiveSessions, item.studentId, today) === occurrence.id).map(({ student }) => studentName(studentData(student.data))),
+      confirmed: occurrence.responses.filter((item) => item.response === "GOING" && canAttendGroupClasses(item.student.serviceType, studentData(item.student.data)) && effectiveOccurrenceId(effectiveSessions, item.studentId, today) === occurrence.id).length,
+      confirmedStudents: occurrence.responses.filter((item) => item.response === "GOING" && canAttendGroupClasses(item.student.serviceType, studentData(item.student.data)) && effectiveOccurrenceId(effectiveSessions, item.studentId, today) === occurrence.id).map(({ student }) => studentName(studentData(student.data))),
     }));
     const currentArgentinaTime = new Intl.DateTimeFormat("en-GB", {
       timeZone: "America/Argentina/Buenos_Aires",

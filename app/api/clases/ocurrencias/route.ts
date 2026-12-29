@@ -1,3 +1,4 @@
+import { canAttendGroupClasses } from "@/lib/student-service";
 import { databaseDateKey, dateKeyToDatabase, isDateKey } from "@/lib/payment-dates";
 import { ensureClassOccurrences, occurrenceClassName, occurrenceHasEnded, occurrenceHasStarted, occurrenceStatusLabel } from "@/lib/class-occurrences";
 import { effectiveOccurrenceId, effectiveSessionForStudentsOnDate } from "@/lib/effective-class-session";
@@ -22,8 +23,8 @@ export async function GET(request: Request) {
     const occurrences = await prisma.classOccurrence.findMany({
       where,
       include: {
-        responses: { include: { student: { select: { id: true, data: true, primaryScheduleId: true } } } },
-        schedule: { include: { assignments: { where: { active: true }, include: { student: { select: { id: true, data: true, primaryScheduleId: true } } } } } },
+        responses: { include: { student: { select: { id: true, data: true, serviceType: true, primaryScheduleId: true } } } },
+        schedule: { include: { assignments: { where: { active: true }, include: { student: { select: { id: true, data: true, serviceType: true, primaryScheduleId: true } } } } } },
         strengthBlock: { include: { exercises: { orderBy: { order: "asc" } } } },
         workoutLogs: { select: { id: true, studentId: true, status: true } },
       },
@@ -46,10 +47,10 @@ export async function GET(request: Request) {
     return Response.json(occurrences.map((occurrence) => {
       const occurrenceDate = databaseDateKey(occurrence.date);
       const daySuspended = suspendedDates.has(occurrenceDate);
-      const effectiveResponses = occurrence.responses.filter((item) => effectiveOccurrenceId(effectiveSessions, item.studentId, occurrenceDate) === occurrence.id);
+      const effectiveResponses = occurrence.responses.filter((item) => canAttendGroupClasses(item.student.serviceType, item.student.data as { status?: string; lifecycleStatus?: string }) && effectiveOccurrenceId(effectiveSessions, item.studentId, occurrenceDate) === occurrence.id);
       const responses = new Map(effectiveResponses.map((item) => [item.studentId, item]));
       const assigned = occurrence.schedule?.assignments
-        .filter((item) => effectiveOccurrenceId(effectiveSessions, item.studentId, occurrenceDate) === occurrence.id)
+        .filter((item) => canAttendGroupClasses(item.student.serviceType, item.student.data as { status?: string; lifecycleStatus?: string }) && effectiveOccurrenceId(effectiveSessions, item.studentId, occurrenceDate) === occurrence.id)
         .map((item) => item.student) ?? [];
       const allStudents = new Map(assigned.map((student) => [student.id, student]));
       effectiveResponses.forEach((item) => allStudents.set(item.student.id, item.student));

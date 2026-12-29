@@ -11,13 +11,14 @@ const ts = require('typescript');
 // No production database, notifications or network are used.
 function fixture() {
   const students = ['a', 'b', 'c'].map((id, i) => ({ id, workspaceId: i === 2 ? 'other' : 'workspace', serviceType: 'CLASSES', data: { status: 'activo', firstName: id, plan: '2 días' } }));
-  const missions = [], occurrences = [], legacy = [], ledger = [];
-  const memberships = students.map(s => ({ studentId: s.id, startDate: new Date('2020-01-01'), endDate: null, frequencyDays: 2, serviceType: 'CLASSES' }));
+  const missions = [], occurrences = [], legacy = [], ledger = [], routines = [], sessions = [];
+  const memberships = students.map(s => ({ studentId: s.id, startDate: new Date('2020-01-01'), endDate: null, frequencyDays: 2, status: 'ACTIVE', serviceType: 'CLASSES' }));
   const compare = (value, condition) => {
     // Attendance/mission dates are PostgreSQL @db.Date calendar values.
     if (condition === null || typeof condition !== 'object' || condition instanceof Date) return value instanceof Date && condition instanceof Date ? value.toISOString().slice(0, 10) === condition.toISOString().slice(0, 10) : value === condition;
     return Object.entries(condition).every(([key, expected]) => {
       if (key === 'in') return expected.includes(value);
+      if (key === 'some') return Array.isArray(value) && value.some(row => matches(row, expected));
       if (key === 'not') return !compare(value, expected);
       const left = value instanceof Date ? value.toISOString().slice(0, 10) : value;
       const right = expected instanceof Date ? expected.toISOString().slice(0, 10) : expected;
@@ -53,10 +54,12 @@ function fixture() {
   const prisma = {
     studentRecord: table(students), studentWeeklyMission: table(missions), studentPointTransaction: table(ledger),
     classOccurrenceAttendance: table(occurrences), classAttendance: table(legacy), studentMembershipHistory: table(memberships),
-    quickLog: table([]), workoutSession: table([]), studentPayment: table([]), studentNotification: table([]),
+    quickLog: table([]), workoutSession: table(sessions), trainingRoutine: table(routines), classWorkoutLog: table([]), studentPayment: table([]), studentNotification: table([]),
     weeklyClassSchedule: table([]), classOccurrence: table([]),
-    $transaction: async fn => fn(prisma),
+    $transaction: async fn => fn(prisma), $executeRaw: async () => 0,
   };
+  prisma.trainingRoutine.findFirst = prisma.trainingRoutine.findUnique;
+  prisma.studentRecord.findUniqueOrThrow = async (args) => { const row=await prisma.studentRecord.findUnique(args);assert.ok(row);return row; };
   prisma.classAttendance.findFirst = prisma.classAttendance.findUnique;
   prisma.classAttendance.deleteMany = async ({ where }) => { for (let i = legacy.length - 1; i >= 0; i--) if (matches(legacy[i], where)) legacy.splice(i, 1); return { count: 1 }; };
   prisma.studentRecord.findUnique = async ({ where }) => {
@@ -69,9 +72,12 @@ function fixture() {
     '@/lib/coached-students': { coachedStudentsWhere: {} },
     '@/lib/student-enrollment': { planDays: () => 2, weeklyScheduleLabel: () => 'Clase' },
     '@/lib/student-media': { studentProfilePhoto: () => '' },
+    '@/lib/portal-auth': { validRequestOrigin: () => true, getPortalSession: async () => ({studentId:'a',credential:{mustChangePassword:false,student:students[0]}}) },
     '@/lib/trainer-workspace': { requireTrainerWorkspace: async () => ({ workspaceId: 'workspace' }) },
     '@/lib/class-occurrences': { ensureClassOccurrences: async () => {} },
     '@/lib/effective-class-session': {},
+    '@/lib/class-day-suspensions': { lockClassDay: async () => {}, classDayIsSuspended: async () => false },
+    '@/lib/notifiable-achievements': { loadNotifiableAchievements: async () => [] },
     '@/lib/trainer-notifications': { dispatchTrainerPush: async () => {}, TRAINER_OWNER_KEY: 'trainer' },
     '@/lib/push-notifications': { sendStudentPush: async () => {}, notifyNewAchievements: async () => [], achievementCelebrationPayload: async () => [] },
   };
@@ -105,7 +111,7 @@ function fixture() {
     if (old) old.actualAttendance = status;
     else occurrences.push({ id, studentId, actualAttendance: status, checkedInAt: new Date(), updatedAt: new Date(), occurrence: { workspaceId: student.workspaceId, date: new Date(date), status: 'SCHEDULED', classNameSnapshot: 'Clase', startTime: '17:00', endTime: '18:00', scheduleId: 'schedule' } });
   };
-  return { missions, ledger, students, day, range, today, addMission, mark, load, legacy, memberships };
+  return { missions, ledger, students, day, range, today, addMission, mark, load, legacy, memberships, routines, sessions, occurrences };
 }
 
 test('0 → 1 → 2 → Ausente → Presente: misión, fechas, ledger, historial y ranking reconciliables', async () => {
@@ -209,4 +215,45 @@ test('endpoint de Asistencias reconcilia también Justificada y borrar, con la f
   const before = structuredClone(f.missions);
   const rejected = await api.PUT(new Request('https://bm.test/api/asistencias', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: f.day(1), records: [{ studentId: 'c', status: 'ausente' }] }) }));
   assert.equal(rejected.status, 400); assert.deepEqual(f.missions, before);
+});
+
+
+test('server rejects new personalized/inactive attendance but preserves and permits explicit historical corrections', async()=>{
+ const f=fixture(),api=f.load('app/api/asistencias/route.ts');
+ const save=(studentId,date,status)=>api.PUT(new Request('https://bm.test/api/asistencias',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({date,records:[{studentId,status}]})}));
+ f.students[0].serviceType='PERSONALIZED';assert.equal((await save('a',f.today,'presente')).status,403);assert.equal(f.legacy.length,0);
+ f.students[0].serviceType='MIXED';assert.equal((await save('a',f.today,'presente')).status,200);assert.equal(f.legacy.length,1);
+ f.students[0].serviceType='PERSONALIZED';assert.equal((await save('a',f.today,'justificado')).status,200);assert.equal(f.legacy.length,1);
+ f.students[1].data.status='inactivo';assert.equal((await save('b',f.today,'presente')).status,403);
+ assert.equal((await save('c',f.today,'presente')).status,400);
+});
+
+test('real sports ledger, routine goal and portal reload: three routine days, partial drafts, duplicate saves and removal',async()=>{
+ const before=process.env.BM_POINTS_POLICY_START;const f=fixture();process.env.BM_POINTS_POLICY_START=f.today.slice(0,7)+'-01';
+ try{
+ const client=f.students[0];client.serviceType='PERSONALIZED';f.memberships[0].serviceType='PERSONALIZED';
+ const days=[1,2,3].map(dayNumber=>({id:'routine-day-'+dayNumber,dayNumber,active:true,archivedAt:null,exercises:[{active:true,archivedAt:null}],blocks:[]}));
+ f.routines.push({id:'routine-a',workspaceId:'workspace',scope:'WORKSPACE',kind:'ASSIGNED',status:'ACTIVA',archivedAt:null,startDate:null,updatedAt:new Date(f.today),days,assignments:[{studentId:'a',active:true,archivedAt:null}]});
+ const foreign={...f.routines[0],id:'foreign-routine',workspaceId:'other',assignments:[{studentId:'c',active:true,archivedAt:null}]};f.routines.push(foreign);
+ const add=(dayNumber,status='COMPLETED')=>f.sessions.push({id:'session-'+dayNumber,studentId:'a',student:client,routineId:'routine-a',dayId:'routine-day-'+dayNumber,routineDayNumberSnapshot:dayNumber,date:new Date(f.today),status,exercises:[]});
+ const points=f.load('lib/student-points.ts'),service=f.load('lib/weekly-mission-data.ts');
+ let view=await service.loadCurrentWeeklyMission('a',f.today);assert.equal(view.target,3);assert.equal(view.progress,0);
+ add(1,'IN_PROGRESS');await points.syncStudentPoints('a',{notify:false});assert.equal((await service.loadCurrentWeeklyMission('a',f.today)).progress,0);
+ f.sessions[0].status='COMPLETED';add(2);await points.syncStudentPoints('a',{notify:false});view=await service.loadCurrentWeeklyMission('a',f.today);assert.equal(view.progress,2);assert.equal(view.percentage,67);assert.equal(f.ledger.filter(row=>row.eventType==='WEEKLY_MISSION'&&row.active).length,0);
+ add(3);for(let save=0;save<3;save++)await points.syncStudentPoints('a',{notify:false});view=await service.loadCurrentWeeklyMission('a',f.today);assert.equal(view.state,'COMPLETED');assert.equal(view.percentage,100);assert.ok(view.pointsAwardedAt);
+ const bonus=f.ledger.filter(row=>row.eventType==='WEEKLY_MISSION');assert.equal(bonus.length,1);assert.equal(bonus[0].points,5);
+ const saved=f.sessions.pop();await points.syncStudentPoints('a',{notify:false});assert.equal((await service.loadCurrentWeeklyMission('a',f.today)).progress,2);assert.equal(bonus[0].active,false);
+ f.sessions.push(saved);await points.syncStudentPoints('a',{notify:false});assert.equal(f.ledger.filter(row=>row.eventType==='WEEKLY_MISSION').length,1);assert.equal(bonus[0].active,true);
+ assert.equal((await service.loadCurrentWeeklyMission('c',f.today)).progress,0);assert.ok(!f.ledger.some(row=>row.studentId==='c'));
+ client.serviceType='MIXED';f.memberships[0].serviceType='MIXED';f.mark('a',f.day(0),'PRESENT');await points.syncStudentPoints('a',{notify:false});view=await service.loadCurrentWeeklyMission('a',f.today);assert.equal(view.progress,1);assert.equal(view.target,2);assert.equal(view.personalizedGoal.progress,3);assert.equal(view.personalizedGoal.target,3);assert.equal(f.ledger.filter(row=>row.eventType==='WEEKLY_MISSION'&&row.active).length,1);
+ client.data.status='inactivo';assert.equal(await service.loadCurrentWeeklyMission('a',f.today),null);
+ }finally{if(before===undefined)delete process.env.BM_POINTS_POLICY_START;else process.env.BM_POINTS_POLICY_START=before;}
+});
+
+
+test('personalized portal rejects class listing and confirmations before touching attendance',async()=>{
+ const f=fixture();f.students[0].serviceType='PERSONALIZED';const api=f.load('app/api/portal/clases/route.ts');
+ assert.equal((await api.GET()).status,403);
+ assert.equal((await api.POST(new Request('https://bm.test/api/portal/clases',{method:'POST',body:JSON.stringify({occurrenceId:'other-space-occurrence',response:'GOING'})}))).status,403);
+ assert.equal(f.occurrences.length,0);assert.equal(f.legacy.length,0);
 });

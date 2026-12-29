@@ -52,8 +52,8 @@ test("la mejora visual permanece compacta, usa BM Icons y un CTA completo", () =
   assert.doesNotMatch(card, /[▦▶]/);
 });
 
-test("el objetivo semanal reutiliza la misión real sólo para servicios con clases", () => {
-  assert.match(overview, /groupClassesEnabled && !weeklyCelebrated && data\.home\.weeklyMission/);
+test("el objetivo semanal reutiliza la misión real para cada servicio", () => {
+  assert.ok(overview.includes("data.home.weeklyMission && (!weeklyCelebrated"));
   assert.match(overview, /<WeeklyObjectiveCard mission=\{data\.home\.weeklyMission\}/);
   assert.match(overview, /mission\.progress/);
   assert.match(overview, /mission\.target/);

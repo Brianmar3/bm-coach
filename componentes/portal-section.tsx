@@ -217,7 +217,7 @@ function PortalOverview({ data }: { data: PortalData }) {
       </div>
     </PortalHeroFrame>
     <PortalEventAnnouncement events={data.events} studentId={data.profile.id} />
-    {(groupClassesEnabled || data.home.sportsPoints) && data.home.weeklyMission && (!weeklyCelebrated || data.home.weeklyMission.state === "COMPLETED") && <WeeklyObjectiveCard mission={data.home.weeklyMission} showSummary={weeklyCelebrated} weeklyPoints={data.home.weeklyPoints ?? 0} rankingParticipation={data.profile.rankingParticipation !== false} monthlyPoints={data.home.points.monthlyTotal} />}
+    {data.home.weeklyMission && (!weeklyCelebrated || data.home.weeklyMission.state === "COMPLETED") && <WeeklyObjectiveCard mission={data.home.weeklyMission} showSummary={weeklyCelebrated} weeklyPoints={data.home.weeklyPoints ?? 0} rankingParticipation={data.profile.rankingParticipation !== false} monthlyPoints={data.home.points.monthlyTotal} />}
     <div className="portal-home-main-card portal-home-enter">{homePlan ? <RoutineHomeCard plan={homePlan} /> : groupClassesEnabled && <PortalClasses compact />}</div>
     {routineFocused && <HomeLoadEvolution sessions={data.workoutSessions} />}
     <HomeQuickStats data={data} />
@@ -292,7 +292,8 @@ function RoutineHomeCard({ plan }: { plan: PersonalizedHomePlan }) {
 }
 
 
-function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankingParticipation, monthlyPoints }: { mission: NonNullable<PortalData["home"]["weeklyMission"]>; showSummary: boolean; weeklyPoints: number; rankingParticipation: boolean; monthlyPoints: number }) {
+export function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankingParticipation, monthlyPoints }: { mission: NonNullable<PortalData["home"]["weeklyMission"]>; showSummary: boolean; weeklyPoints: number; rankingParticipation: boolean; monthlyPoints: number }) {
+  const classObjective = mission.modality !== "PERSONALIZED";
   const completed = mission.state === "COMPLETED";
   const expired = mission.state === "EXPIRED";
   const [rankingPosition, setRankingPosition] = useState<number | null>(null);
@@ -333,19 +334,20 @@ function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankingPartic
     return () => window.clearTimeout(advanceTimeout);
   }, [mission.id, mission.percentage, mission.progress, mission.state, mission.target]);
 
-  if (completed && showSummary) return <section aria-live="polite" className="bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)]">
+  if (mission.unavailable) return <section aria-live="polite" className="bm-surface-featured portal-home-enter rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px]"><div className="flex items-center gap-2.5"><span className="grid size-11 shrink-0 place-items-center rounded-full border border-yellow-400/25 text-[var(--brand-text)]"><BmMedalIcon size={22}/></span><div><p className="text-[11px] font-black uppercase tracking-[.18em] text-[var(--brand-text)]">Objetivo semanal</p><p className="mt-1 text-sm text-[var(--foreground-muted)]">{mission.unavailable}</p></div></div><PersonalizedGoalProgress goal={mission.personalizedGoal}/></section>;
+  if (completed && showSummary && !mission.personalizedGoal) return <section aria-live="polite" className="bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)]">
     <div aria-hidden="true" className="invisible">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5">
         <span className="size-11" />
-        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-[11px] font-black uppercase tracking-[.18em] sm:text-[11px]">Objetivo semanal</p><span className="rounded-full border px-2 py-0.5 text-[11px] font-bold">Activa</span></div><h2 className="mt-1 text-sm font-bold leading-snug sm:text-base">{Math.max(0, mission.target - 1)} de {mission.target} {mission.pointsPerSession ? "clases completadas" : "entrenamientos completados"}</h2></div>
+        <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-[11px] font-black uppercase tracking-[.18em] sm:text-[11px]">Objetivo semanal</p><span className="rounded-full border px-2 py-0.5 text-[11px] font-bold">Activa</span></div><h2 className="mt-1 text-sm font-bold leading-snug sm:text-base">{Math.max(0, mission.target - 1)} de {mission.target} {classObjective ? "clases completadas" : "entrenamientos completados"}</h2></div>
         <strong className="text-lg font-black tabular-nums sm:text-xl">{Math.round((Math.max(0, mission.target - 1) / mission.target) * 100)}%</strong>
       </div>
-      <div className="mt-2"><div className="h-1.5" /><div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug sm:text-xs"><span>{mission.target === 1 ? "Tu semana recién empieza." : mission.pointsPerSession ? `Te falta 1 clase para ganar +${mission.completionBonus} pts` : mission.message}</span><span>{mission.pointsPerSession > 0 && <>+{mission.pointsPerSession} por clase · </>}+{mission.completionBonus} bonus</span></div></div>
+      <div className="mt-2"><div className="h-1.5" /><div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug sm:text-xs"><span>{mission.target === 1 ? "Tu semana recién empieza." : mission.pointsPerSession ? `Te falta 1 clase para ganar +${mission.completionBonus} pts` : mission.message}</span>{mission.completionBonus > 0 && <span>{mission.pointsPerSession > 0 && <>+{mission.pointsPerSession} por clase · </>}+{mission.completionBonus} bonus</span>}</div></div>
     </div>
     <div className="absolute inset-0 flex flex-col justify-between px-5 py-1.5">
       <div className="flex min-w-0 items-center gap-2.5">
         <span aria-hidden="true" className="portal-home-objective-icon grid size-11 shrink-0 place-items-center rounded-full border border-emerald-400/45 bg-emerald-400/[.1] text-emerald-300"><BmCheckIcon size={24} /></span>
-        <div className="min-w-0"><p className="text-[10px] font-black uppercase leading-3 tracking-[.17em] text-[var(--brand-text)]">Objetivo semanal</p><h2 className="mt-0.5 text-base font-black leading-tight text-zinc-100">¡Completaste tu objetivo!</h2><p className="text-[11px] leading-tight text-[var(--foreground-muted)]">{mission.progress} de {mission.target} {mission.pointsPerSession ? "clases" : "entrenamientos"} esta semana</p></div>
+        <div className="min-w-0"><p className="text-[10px] font-black uppercase leading-3 tracking-[.17em] text-[var(--brand-text)]">Objetivo semanal</p><h2 className="mt-0.5 text-base font-black leading-tight text-zinc-100">¡Completaste tu objetivo!</h2><p className="text-[11px] leading-tight text-[var(--foreground-muted)]">{mission.progress} de {mission.target} {classObjective ? "clases" : "entrenamientos"} esta semana</p></div>
       </div>
       <div className="flex min-w-0 items-end justify-between gap-2 border-t border-[var(--input-border)] pt-1">
         <div className="min-w-0"><p className="text-[10px] leading-tight text-[var(--foreground-muted)]">Puntos sumados esta semana</p><strong className={`font-black leading-none tabular-nums text-[var(--brand-text)] ${rankingParticipation && rankingPosition !== null ? "text-2xl" : "text-[28px]"}`}>{weeklyPoints} <span className="text-base">pts</span></strong></div>
@@ -359,12 +361,18 @@ function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankingPartic
       <span aria-hidden="true" className={`portal-home-objective-icon grid size-11 place-items-center rounded-full border ${completed ? "border-emerald-400/30 bg-emerald-400/[.08] text-emerald-300" : "border-yellow-400/25 bg-yellow-400/[.05] text-[var(--brand-text)]"}`}>{completed ? <BmCheckIcon size={22} className="portal-home-objective-check" /> : <BmMedalIcon size={22} />}</span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2"><p className="text-[11px] font-black uppercase tracking-[.18em] text-[var(--brand-text)] sm:text-[11px]">Objetivo semanal</p><span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${completed ? "border-emerald-400/25 bg-emerald-400/[.07] text-emerald-300" : expired ? "border-zinc-700 bg-zinc-800/70 text-[var(--foreground-muted)]" : "border-emerald-400/20 bg-emerald-400/[.06] text-emerald-300"}`}>{stateLabel}</span></div>
-        <h2 className="mt-1 text-sm font-bold leading-snug text-zinc-100 sm:text-base">{Math.round(animatedProgress)} de {mission.target} {mission.pointsPerSession ? "clases completadas" : "entrenamientos completados"}</h2>
+        {mission.personalizedGoal && <p className="mt-1 text-[11px] text-[var(--foreground-muted)]">Clases grupales</p>}<h2 className="mt-1 text-sm font-bold leading-snug text-zinc-100 sm:text-base">{Math.round(animatedProgress)} de {mission.target} {classObjective ? "clases completadas" : "entrenamientos completados"}</h2>
       </div>
       <strong className={`text-lg font-black tabular-nums sm:text-xl ${completed ? "text-emerald-300" : "text-[var(--brand-text)]"}`}>{Math.round(animatedPercentage)}%</strong>
     </div>
-    <div className="mt-2"><div role="progressbar" aria-label="Progreso del objetivo semanal" aria-valuemin={0} aria-valuemax={mission.target} aria-valuenow={Math.min(mission.progress, mission.target)} className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className={`portal-home-objective-progress h-full rounded-full ${completed ? "bg-gradient-to-r from-emerald-500 to-yellow-300" : "bg-gradient-to-r from-amber-500 to-yellow-300"}`} style={{ width: `${animatedPercentage}%` }} /></div><div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[var(--foreground-muted)] sm:text-xs"><span>{remainingMessage}</span><span>{mission.pointsPerSession > 0 && <>+{mission.pointsPerSession} por clase · </>}+{mission.completionBonus} bonus</span></div></div>
+    <div className="mt-2"><div role="progressbar" aria-label="Progreso del objetivo semanal" aria-valuemin={0} aria-valuemax={mission.target} aria-valuenow={Math.min(mission.progress, mission.target)} className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className={`portal-home-objective-progress h-full rounded-full ${completed ? "bg-gradient-to-r from-emerald-500 to-yellow-300" : "bg-gradient-to-r from-amber-500 to-yellow-300"}`} style={{ width: `${animatedPercentage}%` }} /></div><div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug text-[var(--foreground-muted)] sm:text-xs"><span>{remainingMessage}</span>{mission.completionBonus > 0 && <span>{mission.pointsPerSession > 0 && <>+{mission.pointsPerSession} por clase · </>}+{mission.completionBonus} bonus</span>}</div></div>
+    <PersonalizedGoalProgress goal={mission.personalizedGoal}/>
   </section>;
+}
+
+function PersonalizedGoalProgress({ goal }: { goal: NonNullable<PortalData["home"]["weeklyMission"]>["personalizedGoal"] }) {
+  if (!goal) return null;
+  return <div className="mt-2 border-t border-[var(--input-border)] pt-2"><div className="flex items-center justify-between gap-2 text-xs"><span className="font-semibold">Entrenamiento personalizado</span>{goal.target > 0 && <strong className="text-[var(--brand-text)]">{goal.progress} de {goal.target} · {Math.min(100, Math.round(goal.progress / goal.target * 100))}%</strong>}</div>{goal.unavailable ? <p className="mt-1 text-[11px] text-[var(--foreground-muted)]">{goal.unavailable}</p> : <div role="progressbar" aria-label="Progreso del entrenamiento personalizado" aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={Math.min(goal.progress, goal.target)} className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-[var(--brand-text)]" style={{ width: String(Math.min(100, goal.progress / goal.target * 100)) + "%" }}/></div>}</div>;
 }
 
 function HomeQuickStats({ data }: { data: PortalData }) {

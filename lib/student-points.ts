@@ -1,3 +1,5 @@
+import { serviceWeeklyBonus } from "@/lib/service-weekly-bonus";
+import { loadPersonalizedWeeklyGoal } from "@/lib/personalized-weekly-goal-data";
 import "server-only";
 
 import type {
@@ -325,7 +327,7 @@ async function syncSportsStudentPoints(studentId: string, start: string, options
     const achievements = await loadNotifiableAchievements(studentId, { verifiedAttendance: true, db });
     const milestones = achievements.filter(item => item.level === "DESTACADO" || item.level === "ESPECIAL" ||
       item.level === "HITO" || item.category === "RECORDS_PERSONALES");
-    const events = buildSportsPointEvents({ start, today, days, contracts,
+    let events = buildSportsPointEvents({ start, today, days, contracts,
       achievements: milestones.map(item => ({ id: item.id, date: item.unlockedAt, name: item.name })) });
     const payments = await db.studentPayment.findMany({
       where: { studentId, status: "PAGADO", amount: { gt: 0 }, paidDate: { gte: new Date(start), lt: new Date(new Date(today).getTime() + 86400000) } },
@@ -348,8 +350,11 @@ async function syncSportsStudentPoints(studentId: string, start: string, options
       select: { eventKey: true, active: true, occurredAt: true, notifiedAt: true } });
     const beforeCutoff = (row: typeof previous[number]) => row.eventKey.startsWith("payment-on-time:")
       ? databaseDateKey(row.occurredAt) < start : row.occurredAt < boundary;
+    const routineGoal = serviceType === "PERSONALIZED" ? await loadPersonalizedWeeklyGoal(studentId, today, db) : null;
+    const weekly = serviceWeeklyBonus(events, { today, start, serviceType: serviceType ?? "CLASSES", contracts, goal: routineGoal, previous });
+    events = weekly.events;
     const byKey = new Map(previous.map(row => [row.eventKey, row]));
-    const desired = new Set(events.map(event => event.eventKey));
+    const desired = new Set([...events.map(event => event.eventKey), ...weekly.preserved]);
     const gained: PointEvent[] = [];
     const now = new Date();
     const historicalBonus = previous.find(row => row.active && row.occurredAt < boundary &&

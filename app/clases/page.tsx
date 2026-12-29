@@ -1,4 +1,5 @@
 "use client";
+import { canAttendGroupClasses } from "@/lib/student-service";
 import { StudentAssignmentOptions } from "@/componentes/student-assignment-options";
 import { KeyboardDialog, preventImplicitSubmit } from "@/componentes/keyboard-dialog";
 
@@ -151,7 +152,7 @@ export default function ClasesPage() {
       }),
     ])
       .then(([weeklySchedules, realStudents]) => {
-        setSchedules(weeklySchedules); setStudents(realStudents);
+        setSchedules(weeklySchedules); setStudents(realStudents.filter(student => canAttendGroupClasses(student.serviceType, student)));
         setLoadError("");
         if (new URLSearchParams(window.location.search).get("accion") === "nueva") {
           setEditing(null); setForm(emptySchedule()); setSelectedDays(["MONDAY"]); setStudentQuery(""); setEditorOpen(true);

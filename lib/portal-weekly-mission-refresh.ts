@@ -1,6 +1,6 @@
 import type { WeeklyMissionView } from "./weekly-mission.ts";
 import type { PortalData } from "../types/portal.ts";
-import { hasGroupClasses } from "./student-service.ts";
+
 
 export function validWeeklyMission(value: unknown): value is WeeklyMissionView {
   if (!value || typeof value !== "object") return false;
@@ -15,14 +15,14 @@ export function validWeeklyMission(value: unknown): value is WeeklyMissionView {
 
 export function mergePortalRefresh(previous: PortalData | null, incoming: PortalData, today: string) {
   const candidate = incoming.home.weeklyMission;
-  if (validWeeklyMission(candidate)) return incoming;
+  if (candidate?.unavailable || validWeeklyMission(candidate)) return incoming;
   const lastValid = previous?.profile.id === incoming.profile.id && validWeeklyMission(previous.home.weeklyMission)
     ? previous.home.weeklyMission
     : null;
   if (!lastValid) {
     return candidate === null ? incoming : { ...incoming, home: { ...incoming.home, weeklyMission: null } };
   }
-  const explicitlyUnavailable = !hasGroupClasses(incoming.profile.serviceType)
+  const explicitlyUnavailable = (previous?.profile.serviceType !== incoming.profile.serviceType)
     || incoming.profile.status !== "activo"
     || today < lastValid.weekStart
     || today > lastValid.weekEnd;

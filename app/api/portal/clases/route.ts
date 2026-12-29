@@ -11,7 +11,7 @@ import {
   dispatchTrainerPush,
 } from "@/lib/trainer-notifications";
 import type { Student } from "@/types/gestion";
-import { hasGroupClasses } from "@/lib/student-service";
+import { canAttendGroupClasses, hasGroupClasses } from "@/lib/student-service";
 import { effectiveOccurrenceId, effectiveSessionForStudentsOnDate } from "@/lib/effective-class-session";
 import { classDayIsSuspended, lockClassDay } from "@/lib/class-day-suspensions";
 import {
@@ -28,8 +28,8 @@ export const dynamic = "force-dynamic";
 
 const occurrenceInclude = {
   schedule: { select: { classType: true } },
-  responses: { select: { studentId: true, response: true, actualAttendance: true, respondedAt: true, checkedInAt: true, updatedAt: true, createdAt: true } },
-};
+  responses: { where: { student: { serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" } } }, select: { studentId: true, response: true, actualAttendance: true, respondedAt: true, checkedInAt: true, updatedAt: true, createdAt: true } },
+} satisfies Prisma.ClassOccurrenceInclude;
 
 function serializeOccurrence(occurrence: Prisma.ClassOccurrenceGetPayload<{ include: typeof occurrenceInclude }>, studentId: string, effectiveSessions: ReadonlyMap<string, string>) {
   const started = occurrenceHasStarted(occurrence.date, occurrence.startTime);
@@ -146,6 +146,8 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (transaction) => {
       const target = await transaction.classOccurrence.findUnique({ where: { id: occurrenceId, workspaceId }, select: { date: true } });
       if (!target) throw new Error("NOT_FOUND");
+      const freshStudent = await transaction.studentRecord.findUnique({ where: { id: session.studentId, workspaceId }, select: { serviceType: true, data: true } });
+      if (!freshStudent || !canAttendGroupClasses(freshStudent.serviceType, freshStudent.data as unknown as Partial<Student>)) throw new Error("SERVICE_UNAVAILABLE");
       const targetDate = databaseDateKey(target.date);
       await lockClassDay(transaction, workspaceId, targetDate);
       if (await classDayIsSuspended(transaction, workspaceId, targetDate)) throw new Error("SUSPENDED");
@@ -172,7 +174,7 @@ export async function POST(request: Request) {
           scheduleId: true,
           date: true,
           startTime: true,
-          responses: { select: { studentId: true, response: true, actualAttendance: true, respondedAt: true, checkedInAt: true, updatedAt: true, createdAt: true } },
+          responses: { where: { student: { serviceType: { in: ["CLASSES", "MIXED"] }, data: { path: ["status"], equals: "activo" } } }, select: { studentId: true, response: true, actualAttendance: true, respondedAt: true, checkedInAt: true, updatedAt: true, createdAt: true } },
         },
       });
       const occurrenceDate = databaseDateKey(occurrence.date);
@@ -240,6 +242,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    if (message === "SERVICE_UNAVAILABLE") return Response.json({ error: "Tu servicio no permite confirmar clases grupales." }, { status: 403 });
     if (message === "NOT_FOUND") return Response.json({ error: "La clase ya no existe." }, { status: 404 });
     if (message === "CLOSED") return Response.json({ error: "La respuesta ya no puede modificarse porque la clase comenzó o finalizó." }, { status: 409 });
     if (message === "SUSPENDED") return Response.json({ error: "Las clases de este día están suspendidas." }, { status: 409 });

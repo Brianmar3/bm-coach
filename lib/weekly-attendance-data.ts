@@ -193,6 +193,11 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
     }, true);
   }
 
+  const classServiceOn = (studentId: string, date: string) => {
+    const membership = (membershipByStudent.get(studentId) ?? []).findLast(item => databaseDateKey(item.startDate) <= date && (!item.endDate || databaseDateKey(item.endDate) > date));
+    const service = membership?.serviceType ?? (date >= mondayForCurrentWeek() ? studentById.get(studentId)?.serviceType : null);
+    return Boolean(service && hasGroupClasses(service));
+  };
   for (const occurrence of occurrences) {
     const date = databaseDateKey(occurrence.date);
     const discipline = occurrence.categorySnapshot || occurrence.classNameSnapshot || "Clase";
@@ -200,7 +205,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
     const candidateStudents = new Set(explicitStudents);
     for (const assignment of occurrence.schedule?.assignments ?? []) {
       const student = studentById.get(assignment.studentId);
-      if (!student || !assignmentCoversDate(assignment, date)) continue;
+      if (!student || !classServiceOn(student.id, date) || !assignmentCoversDate(assignment, date)) continue;
       if (!historicalStatusAllowsClass(date, studentData(student.data), eventsByStudent.get(student.id) ?? [])) continue;
       candidateStudents.add(student.id);
       if (!explicitStudents.has(student.id)) inferredAssignmentOpportunity = true;
@@ -209,6 +214,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
     for (const studentId of candidateStudents) {
       const response = occurrence.responses.find((item) => item.studentId === studentId);
       const actual = response ? occurrenceAttendanceState(response.actualAttendance) : null;
+      if (!actual && !classServiceOn(studentId, date)) continue;
       const status: WeeklyAttendanceState = occurrence.status === "CANCELLED"
         ? "CANCELLED"
         : actual ?? "NO_RECORD";
@@ -259,7 +265,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
     const serviceSet = new Set(membershipsForWeek.map((membership) => SERVICE_LABEL[membership.serviceType]));
     const planSet = new Set(membershipsForWeek.map((membership) => membership.planName).filter(Boolean));
     const currentMembership = membershipsForWeek.at(-1);
-    const expected = currentMembership?.frequencyDays ?? (!historical ? planDays(studentData(student.data).plan ?? "") : null) ?? 0;
+    const expected = currentMembership?.serviceType === "PERSONALIZED" || (!historical && student.serviceType === "PERSONALIZED") ? 0 : currentMembership?.frequencyDays ?? (!historical ? planDays(studentData(student.data).plan ?? "") : null) ?? 0;
     if (historical && membershipsForWeek.length === 0) missingMembership = true;
     return [summarizeStudent({
       id: student.id,

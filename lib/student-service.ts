@@ -34,6 +34,10 @@ export function hasGroupClasses(value: StudentServiceType) {
   return value === "CLASSES" || value === "MIXED";
 }
 
+export function canAttendGroupClasses(value: StudentServiceType, profile: { status?: string; lifecycleStatus?: string }) {
+  return hasGroupClasses(value) && profile.status === "activo" && !["inactivo", "suspendido"].includes(profile.lifecycleStatus ?? "");
+}
+
 export function hasPersonalizedService(value: StudentServiceType) {
   return value === "PERSONALIZED" || value === "MIXED";
 }

@@ -1,34 +1,12 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import type { Prisma } from "@prisma/client";
+import { activePortalRoutineWhere } from "@/lib/active-portal-routine";
 import { prisma } from "@/lib/prisma";
 import { requirePortalPageSession } from "@/lib/portal-auth";
 import { hasGroupClasses, hasPersonalizedService } from "@/lib/student-service";
 
-export function activePortalRoutineWhere(studentId: string, workspaceId: string) {
-  return {
-    workspaceId,
-    scope: "WORKSPACE",
-    kind: "ASSIGNED",
-    status: "ACTIVA",
-    archivedAt: null,
-    days: {
-      some: {
-        active: true,
-        archivedAt: null,
-        exercises: { some: { active: true, archivedAt: null } },
-      },
-    },
-    assignments: {
-      some: {
-        studentId,
-        active: true,
-        archivedAt: null,
-      },
-    },
-  } satisfies Prisma.TrainingRoutineWhereInput;
-}
+export { activePortalRoutineWhere } from "@/lib/active-portal-routine";
 
 export async function hasActivePortalRoutine(studentId: string, workspaceId: string) {
   return await prisma.trainingRoutine.count({
