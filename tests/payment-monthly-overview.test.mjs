@@ -12,9 +12,9 @@ test('workspace time zones define cash-month boundaries including DST and year c
 test('pending uses existing monthly obligations and allocated payments, not next fee estimates or old debts',()=>{
  const accounts=[{studentId:'a',monthlyFee:300,nextDueDate:'2027-01-02'},{studentId:'b',monthlyFee:400,nextDueDate:'2027-01-02'}],obligations=[{studentId:'a',expectedAmount:300,dueDate:'2026-12-31',status:'PENDING'},{studentId:'b',expectedAmount:400,dueDate:'2027-01-02',status:'PENDING'}];
  const pay=(id,amount,period='2026-12-01',status='PAGADO')=>({id,studentId:'a',amount,billingPeriod:period,status,paidDate:'2026-12-28',method:'',createdAt:''});
- const result=finance.monthlyPending(accounts,obligations,[pay('p',100),pay('p',100),pay('old',800,'2026-11-01'),pay('void',900,undefined,'ANULADO')],'2026-12-28');assert.deepEqual(result,{amount:200,knownAmount:200,missingCount:0,studentIds:['a']});assert.equal(finance.monthlyPending(accounts,obligations,[pay('over',999)],'2026-12-28').amount,0);
+ const result=finance.monthlyPending(accounts,obligations,[pay('p',100),pay('p',100),pay('old',800,'2026-11-01'),pay('void',900,undefined,'ANULADO')],'2026-12-28');assert.deepEqual(result,{amount:200,knownAmount:200,missingCount:0,exclusions:{unconfigured:0,missingObligation:0,invalidAmount:0,invalidDate:0},studentIds:['a']});assert.equal(finance.monthlyPending(accounts,obligations,[pay('over',999)],'2026-12-28').amount,0);
  const unknown=finance.monthlyPending([{studentId:'unknown',monthlyFee:50,nextDueDate:'2026-11-01'}],[],[],'2026-12-28');assert.equal(unknown.amount,null);assert.equal(unknown.missingCount,1);
- assert.equal(finance.monthlyPending([{studentId:'zero',monthlyFee:0,nextDueDate:''}],[],[],'2026-12-28').amount,0);assert.equal(finance.monthlyPending(accounts,[{...obligations[0],status:'VOID'}],[],'2026-12-28').amount,0);
+ assert.equal(finance.monthlyPending([{studentId:'zero',monthlyFee:0,nextDueDate:''}],[],[],'2026-12-28').amount,null);assert.equal(finance.monthlyPending(accounts,[{...obligations[0],status:'VOID'}],[],'2026-12-28').amount,0);
 });
 test('default sorting prioritizes overdue, month due, unconfigured/no-pay then next-month dates',()=>{const account=(id,status,date)=>({studentId:id,student:id,status,nextDueDate:date});const rows=[account('jan','VENCE_PRONTO','2027-01-02'),account('none','SIN_CONFIGURAR',''),account('dec','VENCE_PRONTO','2026-12-31'),account('old','VENCIDA','2026-11-01')];assert.deepEqual(rows.sort((a,b)=>finance.comparePaymentAccounts(a,b,'2026-12-28')).map(r=>r.studentId),['old','dec','none','jan']);});
 
@@ -28,4 +28,18 @@ test('server read model is isolated, read-only, excludes inactive accounts and c
  const read=loader({'@/lib/prisma':{prisma:db},'@/lib/coached-students':{coachedStudentsWhere:{coached:true}},'@/lib/trainer-workspace':{requireTrainerWorkspace:async()=>({workspaceId})}},Clock);const{paymentDashboard}=read('lib/payments.ts');let result=await paymentDashboard();assert.equal(result.asOf,'2026-12-28');assert.deepEqual(result.students.map(s=>s.studentId),['active']);assert.equal(result.summary.collectedThisMonth,190);assert.equal(result.summary.paymentCountThisMonth,2);assert.equal(result.summary.pendingThisMonth,200);assert.equal(result.summary.dueSoonCount,1);
  rows[0].payments.push(payment('rest','active',200));payments.push(rows[0].payments.at(-1));result=await paymentDashboard();assert.equal(result.summary.pendingThisMonth,0);assert.equal(result.summary.collectedThisMonth,390);
  workspaceId='b';result=await paymentDashboard();assert.equal(result.summary.pendingThisMonth,450);assert.equal(result.summary.collectedThisMonth,50);assert.deepEqual(result.students.map(s=>s.studentId),['foreign']);assert.ok(queries.length<=15);
+});
+
+test('partial pending preserves known obligations across month boundaries and explains exclusions without duplicates',()=>{
+ const a=(studentId,monthlyFee=100,nextDueDate='2026-12-31')=>({studentId,monthlyFee,nextDueDate});
+ const o=(studentId,expectedAmount=100,dueDate='2026-12-31')=>({studentId,expectedAmount,dueDate,status:'PENDING'});
+ const accounts=[a('overdue'),a('later'),a('unconfigured',0,''),a('unconfigured',0,''),a('missing'),a('bad-amount'),a('bad-date'),a('future',100,'2027-01-01')];
+ const obligations=[o('overdue',100,'2026-12-01'),o('overdue',100,'2026-12-01'),o('later',200),o('bad-amount',NaN),o('bad-date',100,'invalid'),o('future',999,'2027-01-01'),o('foreign',999)];
+ const payment={id:'partial',studentId:'overdue',amount:40,billingPeriod:'2026-12-01',status:'PAGADO',paidDate:'2026-12-02',method:'',createdAt:''};
+ const result=finance.monthlyPending(accounts,obligations,[payment,payment],'2026-12-02');
+ assert.equal(result.amount,260);assert.deepEqual(result.studentIds,['overdue','later']);assert.equal(result.missingCount,4);assert.deepEqual(result.exclusions,{unconfigured:1,missingObligation:1,invalidAmount:1,invalidDate:1});
+ const paid=finance.monthlyPending([a('overdue'),a('unconfigured',0,'')],[o('overdue')],[{...payment,amount:100}],'2026-12-31');assert.equal(paid.amount,0);assert.equal(paid.missingCount,1);
+ assert.equal(finance.monthlyPending([a('unconfigured',0,'')],[],[],'2027-01-01').amount,null);
+ assert.equal(finance.monthlyPending([],[],[],'2027-01-01').amount,0);
+ assert.equal(finance.monthlyPending([a('leap',100,'2024-02-29')],[o('leap',100,'2024-02-29')],[],'2024-02-01').amount,100);
 });

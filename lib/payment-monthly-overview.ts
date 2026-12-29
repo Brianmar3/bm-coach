@@ -19,10 +19,25 @@ export type MonthlyPendingObligation = { studentId: string; expectedAmount: numb
 export function monthlyPending(accounts: Pick<PaymentStudentAccount, "studentId" | "monthlyFee" | "nextDueDate">[], obligations: MonthlyPendingObligation[], payments: TraceablePayment[], asOf: string) {
   const { monthStart, nextMonthStart } = argentinaMonthBounds(asOf), ids = new Set(accounts.map(item => item.studentId));
   const recorded = new Map(obligations.filter(item => ids.has(item.studentId)).map(item => [item.studentId, item]));
-  const due = [...recorded.values()].filter(item => item.status !== "VOID" && item.dueDate >= monthStart && item.dueDate < nextMonthStart);
+  const exclusions = { unconfigured: 0, missingObligation: 0, invalidAmount: 0, invalidDate: 0 };
+  const due: MonthlyPendingObligation[] = [];
+  for (const account of new Map(accounts.map(item => [item.studentId, item])).values()) {
+    const obligation = recorded.get(account.studentId);
+    if (!obligation) {
+      if (!Number.isFinite(account.monthlyFee) || account.monthlyFee <= 0 || !isDateKey(account.nextDueDate)) exclusions.unconfigured++;
+      else if (account.nextDueDate < nextMonthStart) exclusions.missingObligation++;
+      continue;
+    }
+    if (obligation.status === "VOID") continue;
+    if (!isDateKey(obligation.dueDate)) { exclusions.invalidDate++; continue; }
+    if (obligation.dueDate < monthStart || obligation.dueDate >= nextMonthStart) continue;
+    if (!Number.isFinite(obligation.expectedAmount) || obligation.expectedAmount < 0) { exclusions.invalidAmount++; continue; }
+    due.push(obligation);
+  }
   const valid = payments.filter(item => ids.has(item.studentId) && item.billingPeriod === monthStart && item.status === "PAGADO" && item.paidDate);
   const paid = new Map<string, number>(); for (const item of new Map(valid.map(item => [item.id, item])).values()) paid.set(item.studentId, (paid.get(item.studentId) ?? 0) + item.amount);
-  const missing = accounts.filter(item => item.monthlyFee > 0 && isDateKey(item.nextDueDate) && item.nextDueDate < nextMonthStart && !recorded.has(item.studentId));
+  const missingCount = Object.values(exclusions).reduce((sum, count) => sum + count, 0);
   const knownAmount = Math.round(reconcileMonthlyFinances(valid, due).pendingTotal * 100) / 100;
-  return { amount: missing.length ? null : knownAmount, knownAmount, missingCount: missing.length, studentIds: due.filter(item => item.expectedAmount > (paid.get(item.studentId) ?? 0)).map(item => item.studentId) };
+  // Zero is known only when there are calculable obligations, or no excluded accounts.
+  return { amount: missingCount && !due.length ? null : knownAmount, knownAmount, missingCount, exclusions, studentIds: due.filter(item => item.expectedAmount > (paid.get(item.studentId) ?? 0)).map(item => item.studentId) };
 }

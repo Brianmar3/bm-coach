@@ -143,7 +143,7 @@ export async function paymentDashboard(): Promise<PaymentDashboard> {
       noPaymentCount: count("SIN_PAGOS"),
       unconfiguredCount: count("SIN_CONFIGURAR"),
       estimatedOutstanding: pending.knownAmount,
-      pendingThisMonth: pending.amount, pendingMissingCount: pending.missingCount, pendingStudentIds: pending.studentIds,
+      pendingThisMonth: pending.amount, pendingMissingCount: pending.missingCount, pendingExclusions: pending.exclusions, pendingStudentIds: pending.studentIds,
       paymentCountThisMonth: monthAggregate._count._all,
     },
   };

@@ -232,6 +232,7 @@ export type PaymentDashboardSummary = {
   estimatedOutstanding: number;
   pendingThisMonth?: number | null;
   pendingMissingCount?: number;
+  pendingExclusions?: { unconfigured: number; missingObligation: number; invalidAmount: number; invalidDate: number };
   pendingStudentIds?: string[];
   paymentCountThisMonth?: number;
 };

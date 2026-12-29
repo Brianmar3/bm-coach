@@ -12,9 +12,9 @@
 
 Se reutilizan MonthlyStudentObligation del período y la conciliación existente con pagos asignados mediante billingPeriod. Solo se incluyen obligaciones no anuladas cuyo vencimiento pertenece al mes; los pagos duplicados por ID no se suman dos veces. Un sobrepago no genera un saldo negativo ni se convierte automáticamente en crédito de otro cliente.
 
-No se generan obligaciones, deudas ni pagos. No se deducen importes desde la tarifa actual para sustituir registros faltantes. Si falta una obligación mensual para una cuenta configurada con vencimiento anterior al siguiente mes, el total muestra «No disponible», informa la cobertura incompleta y desactiva su filtro. Deben revisarse los registros mediante el procedimiento existente de Resumen mensual. Esta es una limitación de los datos existentes, no requiere migración.
+No se generan obligaciones, deudas ni pagos. No se deducen importes desde la tarifa actual para sustituir registros faltantes. El indicador muestra el saldo conocido de las obligaciones válidas, aunque existan cuentas excluidas. Se identifica como «Cálculo parcial» y detalla cantidades reales por motivo: sin configuración de pago, sin obligación mensual, importe inválido o fecha inválida. No se excluye una obligación válida por la configuración actual del cliente. Si existen exclusiones y ninguna obligación mensual calculable, muestra «No disponible»; si las obligaciones calculables están saldadas, muestra $0 (parcial cuando corresponda). Sin clientes ni exclusiones el saldo es $0. No requiere migración.
 
-El campo heredado estimatedOutstanding conserva el tipo numérico y contiene únicamente el subtotal registrado; la nueva interfaz usa pendingThisMonth, que admite null para representar falta de información.
+El campo heredado estimatedOutstanding conserva el tipo numérico y contiene únicamente el subtotal registrado; la nueva interfaz usa pendingThisMonth, que admite null solo si no hay obligaciones calculables y existen exclusiones. pendingExclusions informa cada motivo sin duplicar clientes.
 
 ## Dashboard y privacidad
 
@@ -24,8 +24,8 @@ El control compartido de privacidad oculta cobrado, pendiente, importes de filas
 
 ## Validación
 
-- 6 pruebas de reglas/lectura/privacidad: límites de mes, diciembre-enero, febrero bisiesto, zona horaria y DST, obligaciones reales, pagos parciales, duplicados, deudas anteriores, clientes inactivos y aislamiento de workspaces.
-- 4 pruebas de interfaz: filtros/orden, privacidad persistida, cobertura incompleta, formulario existente y actualización posterior al pago, cambio de fecha con borrador abierto.
+- 7 pruebas de reglas/lectura/privacidad: límites de mes, diciembre-enero, febrero bisiesto, zona horaria y DST, obligaciones reales, pagos parciales, duplicados, deudas anteriores, clientes inactivos y aislamiento de workspaces.
+- 6 pruebas de interfaz: filtros/orden, privacidad persistida, cobertura incompleta, formulario existente y actualización posterior al pago, cambio de fecha con borrador abierto.
 - ESLint focalizado: aprobado.
 - TypeScript de aplicación: aprobado; build Next.js con su validación de tipos: aprobado.
 - Revisión visual local con datos ficticios del componente real: escritorio y móvil (390/320 px), claro/oscuro, acento dorado y azul, filtro mensual y falta de cobertura.
@@ -33,3 +33,7 @@ El control compartido de privacidad oculta cobrado, pendiente, importes de filas
 No se usó la base de Production. Pendiente una comprobación en Android físico con la aplicación completa después de la publicación manual; la revisión local utiliza una envoltura de prueba y no reproduce la navegación nativa completa.
 
 Sin dependencias, migraciones ni variables de entorno nuevas. Sin push ni despliegue.
+
+## Corrección del cálculo parcial
+
+Validaciones focalizadas adicionales: mezcla de obligaciones vencidas y futuras dentro del mes completo, fin de mes y febrero bisiesto, exclusión del mes siguiente, pagos parciales y duplicados, cuentas ajenas, motivos reales de exclusión y cero conocido frente a ausencia de obligaciones calculables. Pruebas de interfaz comprueban texto parcial, filtro accionable y privacidad. No se modifican los demás indicadores ni las fechas o mecanismos de registro.
