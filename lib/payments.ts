@@ -1,6 +1,6 @@
 import { requireTrainerWorkspace } from "@/lib/trainer-workspace";
-import { financialBoundary, financialDateKey, monthlyDueSoon, comparePaymentAccounts } from "@/lib/payment-monthly-overview";
-import { readMonthlyPending, workspaceFinancialTimeZone } from "@/lib/payment-monthly-server";
+import { financialBoundary, financialDateKey, monthlyDueSoon, comparePaymentAccounts, currentMonthlyEstimate } from "@/lib/payment-monthly-overview";
+import { workspaceFinancialTimeZone } from "@/lib/payment-monthly-server";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 import { Prisma, type StudentPaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -130,7 +130,7 @@ export async function paymentDashboard(): Promise<PaymentDashboard> {
     })
     .sort((left, right) => comparePaymentAccounts(left, right, asOf));
 
-  const pending = await readMonthlyPending(workspaceId, students, asOf);
+  const pending = currentMonthlyEstimate(students, records.flatMap(record => record.payments.map(payment => ({ id: payment.id, studentId: record.id, amount: Number(payment.amount), status: payment.status, paidDate: payment.paidDate?.toISOString() ?? null, billingPeriod: payment.billingPeriod ? databaseDateKey(payment.billingPeriod) : null, dueDate: payment.dueDate ? databaseDateKey(payment.dueDate) : undefined, method: payment.method, createdAt: payment.createdAt.toISOString() }))), asOf);
   const count = (status: PaymentStudentAccount["status"]) => students.filter((student) => student.status === status).length;
   return {
     asOf, timeZone,
@@ -143,7 +143,7 @@ export async function paymentDashboard(): Promise<PaymentDashboard> {
       noPaymentCount: count("SIN_PAGOS"),
       unconfiguredCount: count("SIN_CONFIGURAR"),
       estimatedOutstanding: pending.knownAmount,
-      pendingThisMonth: pending.amount, pendingMissingCount: pending.missingCount, pendingExclusions: pending.exclusions, pendingStudentIds: pending.studentIds,
+      pendingThisMonth: pending.amount, pendingMissingCount: pending.missingCount, pendingStudentIds: pending.studentIds,
       paymentCountThisMonth: monthAggregate._count._all,
     },
   };

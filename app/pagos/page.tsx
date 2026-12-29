@@ -46,7 +46,7 @@ const filters: Array<{ value: AccountFilter; label: string }> = [
   { value: "VENCIDA", label: "Vencidos" },
   { value: "VENCE_MES", label: "Por vencer este mes" },
   { value: "VENCE_PRONTO", label: "Vencen pronto (todos los meses)" },
-  { value: "PENDIENTES_MES", label: "Pendientes del mes" },
+  { value: "PENDIENTES_MES", label: "Pendientes estimados del mes" },
   { value: "AL_DIA", label: "Al día" },
   { value: "SIN_CONFIGURAR", label: "Sin configurar" },
   { value: "SIN_PAGOS", label: "Sin pagos" },

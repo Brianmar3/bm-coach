@@ -41,3 +41,23 @@ export function monthlyPending(accounts: Pick<PaymentStudentAccount, "studentId"
   // Zero is known only when there are calculable obligations, or no excluded accounts.
   return { amount: missingCount && !due.length ? null : knownAmount, knownAmount, missingCount, exclusions, studentIds: due.filter(item => item.expectedAmount > (paid.get(item.studentId) ?? 0)).map(item => item.studentId) };
 }
+
+/** Estimate from the current configured installment; never creates or rolls forward debt. */
+export function currentMonthlyEstimate(accounts: Pick<PaymentStudentAccount, "studentId" | "monthlyFee" | "nextDueDate">[], payments: (TraceablePayment & { dueDate?: string })[], asOf: string) {
+  const { monthStart, nextMonthStart } = argentinaMonthBounds(asOf);
+  const uniqueAccounts = [...new Map(accounts.map(account => [account.studentId, account])).values()];
+  const valid = [...new Map(payments.filter(payment => payment.status === "PAGADO" && payment.paidDate).map(payment => [payment.id, payment])).values()];
+  let knownAmount = 0, missingCount = 0, configuredCount = 0;
+  const studentIds: string[] = [];
+  for (const account of uniqueAccounts) {
+    if (!Number.isFinite(account.monthlyFee) || account.monthlyFee <= 0 || !isDateKey(account.nextDueDate)) { missingCount++; continue; }
+    configuredCount++;
+    if (account.nextDueDate < monthStart || account.nextDueDate >= nextMonthStart) continue;
+    const paid = valid.filter(payment => payment.studentId === account.studentId && (payment.dueDate ? payment.dueDate === account.nextDueDate : payment.billingPeriod === monthStart)).reduce((sum, payment) => sum + payment.amount, 0);
+    const balance = Math.max(0, account.monthlyFee - paid);
+    knownAmount += balance;
+    if (balance > 0) studentIds.push(account.studentId);
+  }
+  knownAmount = Math.round(knownAmount * 100) / 100;
+  return { amount: missingCount && !configuredCount ? null : knownAmount, knownAmount, missingCount, studentIds };
+}
