@@ -1,10 +1,10 @@
 "use client";
 import { KeyboardMenu } from "@/componentes/keyboard-menu";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
-import { TrainerFilters } from "@/componentes/trainer-filters";
+import { EvaluationsManagementPanel } from "@/componentes/evaluations-management-panel";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BmSearchIcon, BmChevronRightIcon, BmCloseIcon } from "@/componentes/icons";
+import { BmChevronRightIcon, BmCloseIcon } from "@/componentes/icons";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
 import { TrainerFloatingActions } from "@/componentes/trainer-floating-actions";
 import { EvaluationBodyMap, EvaluationLineChart, EvaluationStatusSummary, EvaluationTests } from "@/componentes/evaluation-insights";
@@ -13,7 +13,6 @@ import { EvaluationWizard } from "@/componentes/student-evaluations";
 import { calculateAgeAtDate } from "@/lib/evaluation-workflow";
 import { interpretEvaluation } from "@/lib/evaluation-interpretation";
 import { compareEvaluations } from "@/lib/evaluation-progress";
-import { filterEvaluationStudents, type EvaluationServiceFilter, type EvaluationStatusFilter, type EvaluationStudentStatusFilter } from "@/lib/evaluation-student-filter";
 import { buildEvaluationWorkspaceStudents, evaluationSequenceLabel, type EvaluationListItem, type EvaluationWorkspaceStudent } from "@/lib/evaluation-workspace";
 import type { NormalizedEvaluation } from "@/types/evaluation-read-model";
 import type { EvaluationStudentSummary } from "@/types/evaluation-progress";
@@ -71,14 +70,10 @@ function Overlay({ title, close, children, wide = false, sheet = false }: { titl
 
 export function ProfessionalEvaluationsDashboard() {
   const [summary, setSummary] = useState<SummaryPayload>({ students: [], evaluations: [] });
+  const [summaryReady, setSummaryReady] = useState(false);
   const [history, setHistory] = useState<NormalizedEvaluation[]>([]);
   const [studentId, setStudentId] = useState("");
   const [tab, setTab] = useState<WorkspaceTab>("summary");
-  const [query, setQuery] = useState("");
-  const [service, setService] = useState<EvaluationServiceFilter>("ALL");
-  const [studentStatus, setStudentStatus] = useState<EvaluationStudentStatusFilter>("ACTIVE");
-  const [scheduleId, setScheduleId] = useState("");
-  const [status, setStatus] = useState<EvaluationStatusFilter>("ALL");
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState("");
@@ -95,6 +90,7 @@ export function ProfessionalEvaluationsDashboard() {
   const loadSummary = useCallback(async () => {
     const payload = await apiJson<SummaryPayload>("/api/admin/evaluaciones/progreso?view=summary");
     setSummary(payload);
+    setSummaryReady(true);
     return payload;
   }, []);
 
@@ -134,8 +130,6 @@ export function ProfessionalEvaluationsDashboard() {
   }, [studentId, loadDetail]);
 
   const students = useMemo(() => buildEvaluationWorkspaceStudents(summary.students, summary.evaluations, today()), [summary]);
-  const matches = useMemo(() => filterEvaluationStudents(students, { query, service, studentStatus, scheduleId, status, validity: "ALL" }), [students, query, service, studentStatus, scheduleId, status]);
-  const classSchedules = useMemo(() => [...new Map(students.filter((item) => item.serviceType === "CLASSES").flatMap((item) => item.schedules ?? []).map((schedule) => [schedule.id, schedule])).values()].sort((left, right) => left.label.localeCompare(right.label, "es")), [students]);
   const student = students.find((item) => item.id === studentId);
   const latest = history[0];
   const initial = history.at(-1);
@@ -205,7 +199,7 @@ export function ProfessionalEvaluationsDashboard() {
   return <ModuleShell compactHeader unified title="Evaluaciones" subtitle="">
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/25 bg-red-400/[.08] p-3 text-sm text-red-200">{error}</p>}
     {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[.06] p-3 text-sm text-emerald-200">{notice}</p>}
-    {!studentId ? <StudentDirectory students={matches} schedules={classSchedules} query={query} service={service} studentStatus={studentStatus} scheduleId={scheduleId} status={status} onQuery={setQuery} onService={(value) => { setService(value); setScheduleId(""); }} onStudentStatus={setStudentStatus} onSchedule={setScheduleId} onStatus={setStatus} onChoose={chooseStudent} onCreate={(id) => { chooseStudent(id); window.setTimeout(() => void createEvaluation("", id), 0); }} /> : student ? <StudentWorkspace student={student} history={history} loading={detailLoading} tab={tab} setTab={setTab} latest={latest} initial={initial} latestComparison={latestComparison} fullComparison={fullComparison} interpretation={currentInterpretation} menuId={menuId} setMenuId={setMenuId} creating={creating} onBack={closeStudent} onCreate={() => void createEvaluation()} onView={(id) => { setSelectedEvaluationId(id); setMenuId(""); }} onEdit={(id) => void openEditor(id)} onDuplicate={(id) => void createEvaluation(id)} onDelete={(item) => { setDeleteTarget(item); setMenuId(""); }} /> : <Card className="p-5"><p className="text-sm text-[var(--foreground-muted)]">El cliente seleccionado ya no está disponible.</p><div className="mt-4"><ActionButton onClick={closeStudent}>Volver al listado</ActionButton></div></Card>}
+    {!studentId ? (summaryReady ? <EvaluationsManagementPanel students={summary.students} evaluations={summary.evaluations} onChoose={chooseStudent} onHistory={(id) => { chooseStudent(id); setTab("evaluations"); }} onCreate={(id) => { chooseStudent(id); window.setTimeout(() => void createEvaluation("", id), 0); }} /> : <Card className="p-5"><p>No se pudo cargar el listado de clientes.</p><button type="button" className="mt-3 min-h-11 text-[var(--brand-text)]" onClick={() => void loadSummary().then(() => setError("")).catch((cause: Error) => setError(cause.message))}>Reintentar</button></Card>) : student ? <StudentWorkspace student={student} history={history} loading={detailLoading} tab={tab} setTab={setTab} latest={latest} initial={initial} latestComparison={latestComparison} fullComparison={fullComparison} interpretation={currentInterpretation} menuId={menuId} setMenuId={setMenuId} creating={creating} onBack={closeStudent} onCreate={() => void createEvaluation()} onView={(id) => { setSelectedEvaluationId(id); setMenuId(""); }} onEdit={(id) => void openEditor(id)} onDuplicate={(id) => void createEvaluation(id)} onDelete={(item) => { setDeleteTarget(item); setMenuId(""); }} /> : <Card className="p-5"><p className="text-sm text-[var(--foreground-muted)]">El cliente seleccionado ya no está disponible.</p><div className="mt-4"><ActionButton onClick={closeStudent}>Volver al listado</ActionButton></div></Card>}
 
     {selectedEvaluation && <EvaluationDetail evaluation={selectedEvaluation} history={history} onClose={() => setSelectedEvaluationId("")} onEdit={() => void openEditor(selectedEvaluation.id)} />}
     {deleteTarget && <Overlay title="Eliminar evaluación" close={() => !deleting && setDeleteTarget(null)}><p className="mt-5 text-sm leading-6 text-zinc-300">¿Querés eliminar la evaluación del <strong className="text-white">{showDate(deleteTarget.date)}</strong>?</p><p className="mt-3 rounded-xl border border-red-400/15 bg-red-400/[.05] p-3 text-sm text-[var(--foreground-muted)]">Se eliminarán los datos asociados exclusivamente a esta evaluación. Esta acción no se puede deshacer.</p><div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><ActionButton onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancelar</ActionButton><button type="button" disabled={deleting} onClick={() => void deleteEvaluation()} className="min-h-11 rounded-xl border border-red-400/35 bg-red-400/10 px-4 text-sm font-bold text-red-200 disabled:opacity-50">{deleting ? "Eliminando…" : "Eliminar evaluación"}</button></div></Overlay>}
@@ -213,26 +207,6 @@ export function ProfessionalEvaluationsDashboard() {
     {newEvaluationOpen && <Overlay sheet title="Nueva evaluación · Elegí un cliente" close={() => setNewEvaluationOpen(false)}><input autoFocus type="search" aria-label="Buscar cliente para evaluar" value={newEvaluationQuery} onChange={(event) => setNewEvaluationQuery(event.target.value)} placeholder="Buscar cliente" className={`${inputClass} mt-5`} /><div className="mt-3 max-h-[55dvh] space-y-1 overflow-y-auto" aria-label="Clientes disponibles">{students.filter((item) => `${item.firstName} ${item.lastName}`.toLocaleLowerCase("es").includes(newEvaluationQuery.trim().toLocaleLowerCase("es"))).map((item) => <button key={item.id} type="button" disabled={creating} onClick={() => { setNewEvaluationOpen(false); chooseStudent(item.id); void createEvaluation("", item.id); }} className="flex min-h-12 w-full items-center justify-between rounded-xl border border-[var(--border)] px-3 text-left text-sm hover:bg-[var(--bm-accent-soft)]"><span>{item.firstName} {item.lastName}</span><span className="text-[var(--brand-text)]">Crear →</span></button>)}{students.length === 0 && <p className="p-4 text-sm text-[var(--foreground-muted)]">No hay clientes disponibles.</p>}</div></Overlay>}
     <TrainerFloatingActions mode="direct" enabled={!studentId && !editor && !selectedEvaluation && !deleteTarget && !newEvaluationOpen && !creating} actions={[{ label: "Nueva evaluación", symbol: "+", onSelect: startNewEvaluation }]} />
   </ModuleShell>;
-}
-
-function StudentDirectory({ students, schedules, query, service, studentStatus, scheduleId, status, onQuery, onService, onStudentStatus, onSchedule, onStatus, onChoose, onCreate }: { students: EvaluationWorkspaceStudent[]; schedules: Array<{ id: string; label: string }>; query: string; service: EvaluationServiceFilter; studentStatus: EvaluationStudentStatusFilter; scheduleId: string; status: EvaluationStatusFilter; onQuery: (value: string) => void; onService: (value: EvaluationServiceFilter) => void; onStudentStatus: (value: EvaluationStudentStatusFilter) => void; onSchedule: (value: string) => void; onStatus: (value: EvaluationStatusFilter) => void; onChoose: (id: string) => void; onCreate: (id: string) => void }) {
-  const serviceFilters: Array<[EvaluationServiceFilter, string]> = [["ALL", "Todos"], ["CLASSES", "Clases"], ["PERSONALIZED", "Personalizados"], ["MIXED", "Mixtos"]];
-  const studentStatusFilters: Array<[EvaluationStudentStatusFilter, string]> = [["ACTIVE", "Activos"], ["INACTIVE", "Inactivos"], ["ALL", "Todos"]];
-  const statusFilters: Array<[EvaluationStatusFilter, string]> = [["ALL", "Todos"], ["NONE", "Sin evaluación"], ["IN_PROGRESS", "En curso"], ["COMPLETED", "Completadas"], ["REASSESSMENT_RECOMMENDED", "Reevaluación pendiente"]];
-  return <div className="space-y-4">
-    <Card><TrainerFilters search={<><label htmlFor="evaluation-student-search" className="sr-only">Buscar cliente</label><div className="relative"><span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"><BmSearchIcon size={20} /></span><input data-keyboard-results-search id="evaluation-student-search" type="search" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Buscar cliente..." className={`${inputClass} pl-9`} /></div></>} filters={[
- {label:"Servicio",value:service,defaultValue:"ALL",options:serviceFilters,change:value=>onService(value as EvaluationServiceFilter)},
- ...(service === "CLASSES" ? [{label:"Horario / grupo",value:scheduleId,defaultValue:"",options:[["","Todos los horarios"] as [string,string],...schedules.map(schedule=>[schedule.id,schedule.label] as [string,string])],change:onSchedule}] : []),
- {label:"Estado del cliente",value:studentStatus,defaultValue:"ALL",options:studentStatusFilters,change:value=>onStudentStatus(value as EvaluationStudentStatusFilter)},
- {label:"Estado de evaluación",value:status,defaultValue:"ALL",options:statusFilters,change:value=>onStatus(value as EvaluationStatusFilter)}
- ]}/></Card>
-    <div aria-label="Resultados de clientes" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{students.length ? students.map((student) => <StudentCard key={student.id} student={student} onChoose={() => onChoose(student.id)} onCreate={() => onCreate(student.id)} />) : <Card className="p-8 text-center md:col-span-2 xl:col-span-3"><p className="text-sm text-[var(--foreground-muted)]">No hay clientes que coincidan con la búsqueda y los filtros.</p></Card>}</div>
-  </div>;
-}
-
-function StudentCard({ student, onChoose, onCreate }: { student: EvaluationWorkspaceStudent; onChoose: () => void; onCreate: () => void }) {
-  const pending = student.validity === "REASSESSMENT_RECOMMENDED";
-  return <Card className="flex flex-col p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-base font-black">{student.firstName} {student.lastName}</h2><div className="mt-2"><Badge>{serviceLabel[student.serviceType]}</Badge></div></div><StatusBadge status={student.latestStatus} pending={pending} /></div><div className="mt-3 flex-1 space-y-1 text-sm">{student.serviceType === "CLASSES" && Boolean(student.schedules?.length) && <p><span className="text-[var(--foreground-muted)]">Horario / grupo:</span> <span className="text-zinc-300">{student.schedules?.map((schedule) => schedule.label).join(", ")}</span></p>}<p><span className="text-[var(--foreground-muted)]">Objetivo:</span> <span className="text-zinc-300">{student.latestGoal || "Sin registro"}</span></p><p><span className="text-[var(--foreground-muted)]">Estado del cliente:</span> <span className="text-zinc-300">{student.studentStatus === "INACTIVE" ? "Inactivo" : "Activo"}</span></p>{student.evaluationCount ? <><p><span className="text-[var(--foreground-muted)]">Última evaluación:</span> <span className="text-zinc-300">{showDate(student.latestDate)}</span></p><p className="text-xs text-[var(--foreground-muted)]">{student.evaluationCount} {student.evaluationCount === 1 ? "evaluación" : "evaluaciones"} · {pending ? "Reevaluación pendiente" : statusLabel[student.latestStatus]}</p></> : <p className="text-sm text-[var(--foreground-muted)]">Sin evaluación</p>}</div><button type="button" data-keyboard-result onClick={student.evaluationCount ? onChoose : onCreate} className="mt-4 min-h-11 w-full rounded-xl border border-yellow-400/25 bg-yellow-400/[.05] px-4 text-sm font-bold text-[var(--brand-text)] transition hover:border-yellow-400/50">{student.evaluationCount ? "Abrir ficha" : "Iniciar evaluación"}</button></Card>;
 }
 
 function StudentWorkspace({ student, history, loading, tab, setTab, latest, initial, latestComparison, fullComparison, interpretation, menuId, setMenuId, creating, onBack, onCreate, onView, onEdit, onDuplicate, onDelete }: { student: EvaluationWorkspaceStudent; history: NormalizedEvaluation[]; loading: boolean; tab: WorkspaceTab; setTab: (tab: WorkspaceTab) => void; latest?: NormalizedEvaluation; initial?: NormalizedEvaluation; latestComparison: ReturnType<typeof compareEvaluations> | null; fullComparison: ReturnType<typeof compareEvaluations> | null; interpretation: ReturnType<typeof interpretEvaluation> | null; menuId: string; setMenuId: (id: string) => void; creating: boolean; onBack: () => void; onCreate: () => void; onView: (id: string) => void; onEdit: (id: string) => void; onDuplicate: (id: string) => void; onDelete: (item: NormalizedEvaluation) => void }) {

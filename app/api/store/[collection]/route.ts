@@ -176,6 +176,8 @@ async function saveCoachSettings(items: Array<{ id: string }>, workspaceId: stri
       void _displayName;
       const settings: CoachSettings = {
         ...persistedRequested,
+        // La preferencia se guarda desde Evaluaciones; no sobrescribirla desde una configuración abierta antes.
+        evaluationReminderDays: current?.evaluationReminderDays ?? 0,
         consistencyEnabled: requested.consistencyEnabled ?? current?.consistencyEnabled ?? false,
         accentColor,
         logoMode,

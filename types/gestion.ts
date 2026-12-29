@@ -152,6 +152,7 @@ export type AttendanceGeneralSummary = {
 };
 
 export type CoachSettings = {
+  evaluationReminderDays?: 0 | 30 | 60 | 90;
   consistencyEnabled?: boolean;
   id?: string;
   systemName: string;
