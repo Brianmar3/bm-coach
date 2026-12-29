@@ -1,6 +1,10 @@
 "use client";
 import { TrainerFilters } from "@/componentes/trainer-filters";
-import { MoneyVisibilityButton, useMoneyVisibility } from "@/componentes/money-visibility";
+import { PaymentMonthlySummary, type MonthlyOverviewFilter } from "@/componentes/payment-monthly-summary";
+import monthlyStyles from "@/componentes/payment-monthly-summary.module.css";
+import { useFinancialPeriodRefresh } from "@/componentes/use-financial-period-refresh";
+import { monthlyDueSoon, comparePaymentAccounts } from "@/lib/payment-monthly-overview";
+import { useMoneyVisibility } from "@/componentes/money-visibility";
 
 import { type FormEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -18,7 +22,7 @@ import { actionMenuPosition } from "@/lib/action-menu-position";
 import { paymentWhatsappUrl } from "@/lib/payment-whatsapp";
 import type { Payment, PaymentDashboard, PaymentStudentAccount } from "@/types/gestion";
 
-type AccountFilter = "TODOS" | PaymentStudentAccount["status"] | "PAGADOS_MES";
+type AccountFilter = MonthlyOverviewFilter | PaymentStudentAccount["status"];
 type PaymentForm = {
   paymentId?: string;
   studentId: string;
@@ -40,7 +44,9 @@ const emptyDashboard: PaymentDashboard = {
 const filters: Array<{ value: AccountFilter; label: string }> = [
   { value: "TODOS", label: "Todos" },
   { value: "VENCIDA", label: "Vencidos" },
-  { value: "VENCE_PRONTO", label: "Vencen pronto" },
+  { value: "VENCE_MES", label: "Por vencer este mes" },
+  { value: "VENCE_PRONTO", label: "Vencen pronto (todos los meses)" },
+  { value: "PENDIENTES_MES", label: "Pendientes del mes" },
   { value: "AL_DIA", label: "Al día" },
   { value: "SIN_CONFIGURAR", label: "Sin configurar" },
   { value: "SIN_PAGOS", label: "Sin pagos" },
@@ -101,6 +107,7 @@ export default function PagosPage() {
   const [notice, setNotice] = useState("");
   const [savingId, setSavingId] = useState("");
   const paymentSaveLock = useRef(false);
+  useFinancialPeriodRefresh(data.asOf, data.timeZone, !form && !historyAccount && !savingId, () => setReload(value => value + 1));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,15 +135,18 @@ export default function PagosPage() {
 
   const visible = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("es");
+    const pending = new Set(data.summary.pendingStudentIds ?? []);
     return data.students.filter((account) => {
       const status = statusDetails[account.status].label;
       const matchesQuery = !normalized || `${account.student} ${account.plan} ${account.phone} ${status}`.toLocaleLowerCase("es").includes(normalized);
       const matchesFilter = filter === "TODOS"
         || account.status === filter
-        || (filter === "PAGADOS_MES" && account.paidThisMonth);
+        || (filter === "PAGADOS_MES" && account.paidThisMonth)
+        || (filter === "VENCE_MES" && monthlyDueSoon(account, data.asOf))
+        || (filter === "PENDIENTES_MES" && pending.has(account.studentId));
       return matchesQuery && matchesFilter;
-    });
-  }, [data.students, filter, query]);
+    }).sort((a,b) => comparePaymentAccounts(a,b,data.asOf));
+  }, [data.students, data.asOf, data.summary.pendingStudentIds, filter, query]);
 
   function blankForm(account?: PaymentStudentAccount, mode: PaymentForm["mode"] = "create"): PaymentForm {
     const paidDate = argentinaDateKey();
@@ -254,7 +264,7 @@ export default function PagosPage() {
     }
   }
 
-  const summary = data.summary;
+  const formatAmount = (value: number) => visibility.amount(money(value));
   function retryLoad() {
     setLoadError("");
     if (!data.students.length) setReady(false);
@@ -266,51 +276,40 @@ export default function PagosPage() {
     {(error || notice) && !form && <p role={error ? "alert" : "status"} className={`mb-4 rounded-xl border p-3 text-sm ${error ? "border-red-400/30 bg-red-400/10 text-red-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}>{error || notice}</p>}
     {loadError && <div className="mb-4"><ErrorState compact title="No pudimos actualizar los pagos." description="Seguís viendo la última información disponible." retry={retryLoad}/></div>}
 
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 shadow-lg shadow-black/10 sm:p-5">
-      <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-zinc-500">Cobrado este mes</p><div className="mt-1 flex items-center gap-1"><p className="text-3xl font-bold tracking-tight text-emerald-300 sm:text-4xl">{ready ? visibility.amount(money(summary.collectedThisMonth)) : <span className="inline-block h-9 w-40 animate-pulse rounded bg-zinc-800" />}</p><MoneyVisibilityButton {...visibility} /></div></div><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-yellow-400/15 bg-yellow-400/5 text-yellow-300"><PaymentIcon name="trend" /></span></div>
-      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <MiniSummary label="Vencidos" value={summary.overdueCount} tone="text-red-300" icon="overdue" ready={ready} />
-        <MiniSummary label="Vencen pronto" value={summary.dueSoonCount} tone="text-orange-300" icon="calendar" ready={ready} />
-        <MiniSummary label="Al día" value={summary.currentCount} tone="text-emerald-300" icon="check" ready={ready} />
-        <MiniSummary label="Sin pagos" value={summary.noPaymentCount} tone="text-yellow-200" icon="student" ready={ready} />
-        <div className="col-span-2 flex min-h-16 items-center justify-between rounded-xl border border-yellow-400/10 bg-black/25 px-3.5 py-3 lg:col-span-4"><div><p className="text-xs text-zinc-500">Pendiente estimado</p>{ready ? <p className="mt-0.5 text-lg font-bold text-yellow-300">{visibility.amount(money(summary.estimatedOutstanding))}</p> : <span className="mt-1 block h-5 w-24 animate-pulse rounded bg-zinc-800" />}</div><span className="text-yellow-300/60"><PaymentIcon name="wallet" /></span></div>
-      </div>
-    </section>
+    <PaymentMonthlySummary data={data} ready={ready} filter={filter} select={setFilter} visibility={visibility}/>
 
     <section aria-label="Buscar y filtrar pagos" className="mt-4 space-y-3">
       <TrainerFilters search={<div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"><PaymentIcon name="search" /></span><input data-keyboard-results-search type="search" aria-label="Buscar pagos" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nombre, plan, teléfono o estado" className={`${inputClass} w-full pl-11`} /></div>} filters={[{label:"Estado",value:filter,defaultValue:"TODOS",options:filters.map(item=>[item.value,item.label] as const),change:value=>setFilter(value as AccountFilter)}]}/>
     </section>
 
+    {(filter !== "TODOS" || query.trim()) && <div className={monthlyStyles.filter}><span>{visible.length} clientes · {filters.find(item => item.value === filter)?.label}{query.trim() && ` · “${query.trim()}”`}</span><button type="button" onClick={() => { setFilter("TODOS"); setQuery(""); }}>Quitar filtros</button></div>}
+
     <section aria-label="Clientes y cuotas" className="mt-4 space-y-2">
       {!ready ? <div className="space-y-2">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-24 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4"><div className="h-4 w-36 rounded bg-zinc-800" /><div className="mt-2 h-3 w-52 rounded bg-zinc-800" /></div>)}</div>
         : visible.length === 0 ? <p className="p-10 text-center text-zinc-500">No hay clientes que coincidan con el filtro.</p>
-        : visible.map((account) => <AccountRow key={account.studentId} account={account} expanded={expandedId === account.studentId} saving={savingId === account.studentId} toggle={() => setExpandedId((value) => value === account.studentId ? "" : account.studentId)} begin={() => begin(account)} paidToday={() => paidToday(account)} history={() => loadHistory(account)} />)}
+        : visible.map((account) => <AccountRow key={account.studentId} formatAmount={formatAmount} account={account} expanded={expandedId === account.studentId} saving={savingId === account.studentId} toggle={() => setExpandedId((value) => value === account.studentId ? "" : account.studentId)} begin={() => begin(account)} paidToday={() => paidToday(account)} history={() => loadHistory(account)} />)}
     </section>
 
     {form && <PaymentModal form={form} accounts={data.students} setForm={setForm} error={error} saving={Boolean(savingId)} close={() => { setForm(null); setError(""); }} submit={submit} />}
-    {historyAccount && <HistoryModal account={historyAccount} payments={history} loading={historyLoading} savingId={savingId} close={() => setHistoryAccount(null)} edit={editPayment} voidPayment={voidPayment} />}
+    {historyAccount && <HistoryModal formatAmount={formatAmount} account={historyAccount} payments={history} loading={historyLoading} savingId={savingId} close={() => setHistoryAccount(null)} edit={editPayment} voidPayment={voidPayment} />}
     <TrainerFloatingActions mode="direct" enabled={!form && !historyAccount} actions={[{ label: "Registrar pago", symbol: "+", onSelect: () => begin() }]} />
   </ModuleShell>;
 }
 
-function MiniSummary({ label, value, tone, icon, ready }: { label: string; value: string | number; tone: string; icon: PaymentIconName; ready: boolean }) {
-  return <div className="flex min-h-20 items-center justify-between rounded-xl border border-zinc-800 bg-black/25 px-3.5 py-3"><div><p className="text-xs text-zinc-500">{label}</p>{ready ? <p className={`mt-1 text-xl font-bold ${tone}`}>{value}</p> : <span className="mt-1 block h-5 w-12 animate-pulse rounded bg-zinc-800" />}</div><span className={`${tone} opacity-70`}><PaymentIcon name={icon} /></span></div>;
-}
-
-function AccountRow({ account, expanded, saving, toggle, begin, paidToday, history }: { account: PaymentStudentAccount; expanded: boolean; saving: boolean; toggle: () => void; begin: () => void; paidToday: () => void; history: () => void }) {
+function AccountRow({ formatAmount, account, expanded, saving, toggle, begin, paidToday, history }: { formatAmount: (value: number) => string; account: PaymentStudentAccount; expanded: boolean; saving: boolean; toggle: () => void; begin: () => void; paidToday: () => void; history: () => void }) {
   const status = statusDetails[account.status];
   const canMessage = Boolean(account.phone) && (account.status === "VENCIDA" || account.status === "VENCE_PRONTO");
-  return <article className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/80 shadow-lg shadow-black/10">
+  return <article data-status={account.status} className={`${monthlyStyles.account} relative overflow-hidden rounded-2xl border shadow-lg shadow-black/10`}>
     <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${statusAccent[account.status]}`} />
     <div className="flex items-center gap-2 p-3 pl-4 sm:gap-3 sm:p-4 sm:pl-5">
       <button type="button" data-keyboard-result onClick={toggle} aria-expanded={expanded} className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_auto]">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-zinc-700 bg-black/30 text-sm font-bold text-yellow-300">{initials(account.student)}</span>
-        <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><strong className="text-sm leading-tight text-white sm:text-base">{account.student}</strong><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 sm:hidden ${status.className}`}>{status.label}</span></span><span className="mt-1 block text-xs leading-relaxed text-zinc-400">{account.plan || "Sin plan"} · {money(account.monthlyFee)}</span><span className="mt-0.5 block text-[11px] leading-relaxed text-zinc-500">Vence: {showDate(account.nextDueDate)}{account.lastPaymentDate ? ` · Último: ${showDate(account.lastPaymentDate)}` : " · Sin pagos"}</span></span>
-        <span className="hidden min-w-24 text-right sm:block"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ${status.className}`}>{status.label}</span><strong className="mt-2 block whitespace-nowrap text-sm text-white">{money(account.monthlyFee)}</strong></span>
+        <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><strong data-account-name className="text-sm leading-tight text-[var(--foreground)] sm:text-base">{account.student}</strong><span data-account-state className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 sm:hidden ${status.className}`}>{status.label}</span></span><span className="mt-1 block text-xs leading-relaxed text-zinc-400">{account.plan || "Sin plan"} · {formatAmount(account.monthlyFee)}</span><span className="mt-0.5 block text-[11px] leading-relaxed text-zinc-500">Vence: {showDate(account.nextDueDate)}{account.lastPaymentDate ? ` · Último: ${showDate(account.lastPaymentDate)}` : " · Sin pagos"}</span></span>
+        <span className="hidden min-w-24 text-right sm:block"><span data-account-state className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ${status.className}`}>{status.label}</span><strong className="mt-2 block whitespace-nowrap text-sm text-white">{formatAmount(account.monthlyFee)}</strong></span>
       </button>
       <AccountActions account={account} saving={saving} canMessage={canMessage} begin={begin} paidToday={paidToday} history={history} />
     </div>
-    {expanded && <div className="grid gap-3 border-t border-zinc-800 bg-black/25 p-4 text-sm sm:grid-cols-4"><Info label="Cuota mensual" value={money(account.monthlyFee)} /><Info label="Próximo vencimiento" value={showDate(account.nextDueDate)} /><Info label="Último pago" value={showDate(account.lastPaymentDate)} /><Info label="Importe último pago" value={account.lastPaymentAmount === null ? "Sin pagos" : money(account.lastPaymentAmount)} /><div className="flex flex-wrap gap-2 sm:col-span-4"><button onClick={begin} className="min-h-10 rounded-lg border border-yellow-400/40 px-3 text-xs font-bold text-yellow-300">Agregar pago</button><button onClick={history} className="min-h-10 rounded-lg border border-zinc-700 px-3 text-xs font-bold text-zinc-300">Ver historial</button></div></div>}
+    {expanded && <div className="grid gap-3 border-t border-zinc-800 bg-black/25 p-4 text-sm sm:grid-cols-4"><Info label="Cuota mensual" value={formatAmount(account.monthlyFee)} /><Info label="Próximo vencimiento" value={showDate(account.nextDueDate)} /><Info label="Último pago" value={showDate(account.lastPaymentDate)} /><Info label="Importe último pago" value={account.lastPaymentAmount === null ? "Sin pagos" : formatAmount(account.lastPaymentAmount)} /><div className="flex flex-wrap gap-2 sm:col-span-4"><button onClick={begin} className="min-h-10 rounded-lg border border-yellow-400/40 px-3 text-xs font-bold text-yellow-300">Agregar pago</button><button onClick={history} className="min-h-10 rounded-lg border border-zinc-700 px-3 text-xs font-bold text-zinc-300">Ver historial</button></div></div>}
   </article>;
 }
 
@@ -467,10 +466,10 @@ function PaymentModal({ form, accounts, setForm, error, saving, close, submit }:
   </form></div>;
 }
 
-function HistoryModal({ account, payments, loading, savingId, close, edit, voidPayment }: { account: PaymentStudentAccount; payments: Payment[]; loading: boolean; savingId: string; close: () => void; edit: (payment: Payment) => void; voidPayment: (payment: Payment) => void }) {
+function HistoryModal({ formatAmount, account, payments, loading, savingId, close, edit, voidPayment }: { formatAmount: (value: number) => string; account: PaymentStudentAccount; payments: Payment[]; loading: boolean; savingId: string; close: () => void; edit: (payment: Payment) => void; voidPayment: (payment: Payment) => void }) {
   return <div className="fixed inset-0 z-40 overflow-y-auto bg-black/85 p-3"><KeyboardDialog as="section" onClose={close} aria-label={`Historial de pagos de ${account.student}`} className="mx-auto my-4 w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-white shadow-2xl sm:my-10">
     <div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-widest text-yellow-400">Historial de pagos</p><h2 className="mt-1 text-xl font-bold">{account.student}</h2></div><button onClick={close} className="p-2 text-zinc-400">Cerrar</button></div>
-    <div className="mt-5 space-y-2">{loading ? <p className="rounded-xl bg-zinc-950 p-8 text-center text-zinc-500">Cargando historial…</p> : payments.length === 0 ? <p className="rounded-xl bg-zinc-950 p-8 text-center text-zinc-500">Este cliente todavía no tiene pagos.</p> : payments.map((payment) => <article key={payment.id} className={`rounded-xl border p-3 ${payment.status === "anulado" ? "border-red-400/20 bg-red-400/5 opacity-70" : "border-zinc-800 bg-zinc-950"}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold">{showDate(payment.paidDate)} {payment.status === "anulado" && <span className="ml-2 rounded bg-red-400/10 px-2 py-0.5 text-[10px] text-red-300">ANULADO</span>}</p><p className="mt-1 text-sm text-zinc-300">{money(payment.amount)} · {monthLabel(payment.billingPeriod)}</p><p className="mt-1 text-xs text-zinc-500">{payment.method} · Cargado {showDate(payment.createdAt)}</p>{payment.notes && <p className="mt-2 text-xs text-zinc-400">{payment.notes}</p>}{payment.voidReason && <p className="mt-2 text-xs text-red-300">Motivo: {payment.voidReason}</p>}</div>{payment.status !== "anulado" && <details className="relative"><summary className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-lg bg-zinc-800 text-lg">⋮</summary><div className="absolute right-0 z-10 mt-1 w-36 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl"><button onClick={() => edit(payment)} className="block w-full rounded px-2 py-2 text-left text-xs hover:bg-zinc-800">Editar pago</button><button onClick={() => voidPayment(payment)} disabled={savingId === payment.id} className="block w-full rounded px-2 py-2 text-left text-xs text-red-300 hover:bg-zinc-800 disabled:opacity-50">Anular pago</button></div></details>}</div></article>)}</div>
+    <div className="mt-5 space-y-2">{loading ? <p className="rounded-xl bg-zinc-950 p-8 text-center text-zinc-500">Cargando historial…</p> : payments.length === 0 ? <p className="rounded-xl bg-zinc-950 p-8 text-center text-zinc-500">Este cliente todavía no tiene pagos.</p> : payments.map((payment) => <article key={payment.id} className={`rounded-xl border p-3 ${payment.status === "anulado" ? "border-red-400/20 bg-red-400/5 opacity-70" : "border-zinc-800 bg-zinc-950"}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold">{showDate(payment.paidDate)} {payment.status === "anulado" && <span className="ml-2 rounded bg-red-400/10 px-2 py-0.5 text-[10px] text-red-300">ANULADO</span>}</p><p className="mt-1 text-sm text-zinc-300">{formatAmount(payment.amount)} · {monthLabel(payment.billingPeriod)}</p><p className="mt-1 text-xs text-zinc-500">{payment.method} · Cargado {showDate(payment.createdAt)}</p>{payment.notes && <p className="mt-2 text-xs text-zinc-400">{payment.notes}</p>}{payment.voidReason && <p className="mt-2 text-xs text-red-300">Motivo: {payment.voidReason}</p>}</div>{payment.status !== "anulado" && <details className="relative"><summary className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-lg bg-zinc-800 text-lg">⋮</summary><div className="absolute right-0 z-10 mt-1 w-36 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl"><button onClick={() => edit(payment)} className="block w-full rounded px-2 py-2 text-left text-xs hover:bg-zinc-800">Editar pago</button><button onClick={() => voidPayment(payment)} disabled={savingId === payment.id} className="block w-full rounded px-2 py-2 text-left text-xs text-red-300 hover:bg-zinc-800 disabled:opacity-50">Anular pago</button></div></details>}</div></article>)}</div>
     <p className="mt-4 text-xs text-zinc-600">Registrado por el entrenador autenticado de ArezGES.</p>
   </KeyboardDialog></div>;
 }

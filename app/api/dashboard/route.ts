@@ -1,4 +1,6 @@
 import { classOpinionsReceivedToday } from "@/lib/class-communication-service";
+import { financialDateKey, financialBoundary } from "@/lib/payment-monthly-overview";
+import { readMonthlyPending, workspaceFinancialTimeZone } from "@/lib/payment-monthly-server";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 import { Prisma, type ClassWeekday } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -72,9 +74,13 @@ export async function GET() {
     const unauthorized = await requireAdminApiResponse();
     if (unauthorized) return unauthorized;
     const { workspaceId } = await requireTrainerWorkspace();
+    const financialTimeZone = await workspaceFinancialTimeZone(workspaceId);
+    const financialAsOf = financialDateKey(new Date(), financialTimeZone);
+    const financialMonthStart = financialAsOf.slice(0, 7) + "-01";
+    const financialNextMonth = addMonthsToDateKey(financialMonthStart);
+    const financialPreviousMonth = addMonthsToDateKey(financialMonthStart, -1);
     const today = argentinaDateKey();
     const monthStart = `${today.slice(0, 7)}-01`;
-    const nextMonthStart = addMonthsToDateKey(monthStart);
     const threeDaysFromToday = addDays(today, 3);
     const previousMonthStart = addMonthsToDateKey(monthStart, -1);
     const weekStart = startOfWeek(today);
@@ -98,7 +104,7 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.studentPayment.findMany({
-        where: { student: { workspaceId }, status: "PAGADO", paidDate: { gte: argentinaDateTimeBoundary(previousMonthStart), lt: argentinaDateTimeBoundary(nextMonthStart) } },
+        where: { student: { workspaceId }, status: "PAGADO", paidDate: { gte: financialBoundary(financialPreviousMonth, financialTimeZone), lt: financialBoundary(financialNextMonth, financialTimeZone) } },
         select: { id: true, studentId: true, amount: true, paidDate: true, billingPeriod: true },
         orderBy: { paidDate: "asc" },
       }),
@@ -229,8 +235,8 @@ export async function GET() {
       ? threeDayAccounts.reduce((sum, account) => sum + account.amount, 0)
       : null;
 
-    const currentPayments = paymentRecords.filter((payment) => payment.paidDate && argentinaDateKey(payment.paidDate) >= monthStart);
-    const previousPayments = paymentRecords.filter((payment) => payment.paidDate && argentinaDateKey(payment.paidDate) < monthStart);
+    const currentPayments = paymentRecords.filter((payment) => payment.paidDate && financialDateKey(payment.paidDate, financialTimeZone) >= financialMonthStart);
+    const previousPayments = paymentRecords.filter((payment) => payment.paidDate && financialDateKey(payment.paidDate, financialTimeZone) < financialMonthStart);
     const monthIncome = currentPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
     const previousIncome = previousPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
     const todayPaymentSummary = registeredTodaySummary(todayPaymentRecords.map((payment): TraceablePayment => ({
@@ -297,15 +303,15 @@ export async function GET() {
     const paymentsByDate = new Map<string, NonNullable<DashboardData["income"][number]["payments"]>>();
     for (const payment of currentPayments) {
       if (!payment.paidDate) continue;
-      const key = argentinaDateKey(payment.paidDate);
+      const key = financialDateKey(payment.paidDate, financialTimeZone);
       incomeByDate.set(key, (incomeByDate.get(key) ?? 0) + Number(payment.amount));
       const rows = paymentsByDate.get(key) ?? [];
       rows.push({ id: payment.id, studentName: namesByStudent.get(payment.studentId) ?? "Cliente", amount: Number(payment.amount), paidDate: key, billingPeriod: payment.billingPeriod ? databaseDateKey(payment.billingPeriod).slice(0, 7) : null });
       paymentsByDate.set(key, rows);
     }
-    const elapsedDays = Number(today.slice(8, 10));
+    const elapsedDays = Number(financialAsOf.slice(8, 10));
     const income = Array.from({ length: elapsedDays }, (_, index) => {
-      const date = addDays(monthStart, index);
+      const date = addDays(financialMonthStart, index);
       return { date, label: String(index + 1), amount: incomeByDate.get(date) ?? 0, payments: paymentsByDate.get(date) ?? [] };
     });
 
@@ -360,13 +366,16 @@ export async function GET() {
       const key = databaseDateKey(createdAt);
       return key >= previousMonthStart && key < monthStart;
     }).length;
+    const monthlyPending = await readMonthlyPending(workspaceId, active.map(({id,student}) => ({studentId:id,monthlyFee:Number(student.monthlyFee ?? 0),nextDueDate:student.dueDate ?? ""})), financialAsOf);
     const data: DashboardData = {
+      financialAsOf, financialTimeZone,
       generatedAt: new Date().toISOString(),
       today,
       metrics: {
         activeStudents: active.length,
         activeStudentsMonthChange: currentNewStudents - previousNewStudents,
         monthIncome,
+        pendingThisMonth: monthlyPending.amount, pendingMissingCount: monthlyPending.missingCount,
         monthPaymentCount: currentPayments.length,
         incomeChangePercent: previousIncome > 0 ? Math.round(((monthIncome - previousIncome) / previousIncome) * 100) : null,
         pendingCount: paymentAttention.attentionCount,

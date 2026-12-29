@@ -22,12 +22,16 @@ export type DashboardLowActivityStudent = {
 };
 
 export type DashboardData = {
+  financialAsOf?: string;
+  financialTimeZone?: string;
   generatedAt: string;
   today: string;
   metrics: {
     activeStudents: number;
     activeStudentsMonthChange: number;
     monthIncome: number;
+    pendingThisMonth?: number | null;
+    pendingMissingCount?: number;
     monthPaymentCount: number;
     incomeChangePercent: number | null;
     pendingCount: number;

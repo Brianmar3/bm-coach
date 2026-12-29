@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useFinancialPeriodRefresh } from "@/componentes/use-financial-period-refresh";
 import { StudentConsistencyCard } from "@/componentes/student-consistency-card";
 import { DashboardClassActions } from "@/componentes/dashboard-class-actions";
 import { DashboardLayoutSections } from "@/componentes/dashboard-layout-sections";
@@ -51,6 +52,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  useFinancialPeriodRefresh(data?.financialAsOf ?? "", data?.financialTimeZone, Boolean(data), () => setReload(value => value + 1));
   const [weather, setWeather] = useState<CurrentWeather | null | undefined>(undefined);
   const { items: settings } = useBrowserStore<CoachSettings>("bm-coach-settings", []);
   const coachName = settings[0]?.coachName?.trim() || "Profe";
@@ -220,6 +222,7 @@ function PaymentsPanel({ data, metrics, visibility }: { data: DashboardData["inc
   function selectDay(date: string) { setSelectedDate(date); if (detail.current) detail.current.open = true; }
   return <Panel title="Cobros" subtitle="Mes actual · fecha efectiva de cobro" action={<SectionLink href="/pagos">Ver pagos</SectionLink>}>
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><strong className={styles.moneyValue}><MotionValue value={visibility.amount(money(metrics.monthIncome))} /></strong><MoneyVisibilityButton {...visibility} /><span className="text-xs text-[var(--foreground-muted)]">{metrics.monthPaymentCount} pagos registrados</span></div>
+    <p className="mt-2 text-xs text-[var(--foreground-muted)]">Pendiente del mes: <strong className="text-[var(--brand-text)]">{metrics.pendingThisMonth == null ? "No disponible" : visibility.amount(money(metrics.pendingThisMonth))}</strong>{Boolean(metrics.pendingMissingCount) && " · Información mensual incompleta"}</p>
     <div className={`${styles.chart} mt-3 flex h-28 items-end gap-1`} data-empty={data.length === 0} role="group" aria-label="Cobros diarios del mes">{data.length === 0 && <p className={styles.emptyChart}>Sin cobros registrados en este período.</p>}{data.map(item => <button key={item.date} type="button" aria-label={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} aria-pressed={selectedDate === item.date} title={`${showDate(item.date)}: ${visibility.amount(money(item.amount))}`} onClick={() => selectDay(item.date)} className="group flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]"><span className={`block w-full rounded-t-sm bg-gradient-to-t from-yellow-600/40 to-yellow-400 ${selectedDate === item.date ? "ring-1 ring-[var(--brand-text)]" : "group-hover:brightness-125"}`} data-motion-chart-bar style={{ height: `${item.amount ? Math.max(6, (item.amount / max) * 100) : 2}%` }}/></button>)}</div>
     <div aria-hidden className="mt-1 flex justify-between text-[10px] text-[var(--foreground-muted)]"><span>{data[0]?.label}</span><span>Día del mes</span><span>{data.at(-1)?.label}</span></div>
     <details ref={detail} className="mt-3 border-t border-[var(--input-border)] pt-2">

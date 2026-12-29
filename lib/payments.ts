@@ -1,4 +1,6 @@
 import { requireTrainerWorkspace } from "@/lib/trainer-workspace";
+import { financialBoundary, financialDateKey, monthlyDueSoon, comparePaymentAccounts } from "@/lib/payment-monthly-overview";
+import { readMonthlyPending, workspaceFinancialTimeZone } from "@/lib/payment-monthly-server";
 import { coachedStudentsWhere } from "@/lib/coached-students";
 import { Prisma, type StudentPaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +8,6 @@ import {
   argentinaDateKey,
   argentinaMonthBounds,
   databaseDateKey,
-  argentinaDateTimeBoundary,
   paymentAccountStatus,
 } from "@/lib/payment-dates";
 import type { Payment, PaymentDashboard, PaymentStatus, PaymentStudentAccount, PortalPaymentAccount, Student } from "@/types/gestion";
@@ -14,7 +15,7 @@ import type { Payment, PaymentDashboard, PaymentStatus, PaymentStudentAccount, P
 export const PAYMENT_METHODS = ["Efectivo", "Transferencia", "Mercado Pago", "Otro"] as const;
 export type PaymentMethod = typeof PAYMENT_METHODS[number];
 
-const accountOrder = { SIN_CONFIGURAR: 0, SIN_PAGOS: 1, VENCIDA: 2, VENCE_PRONTO: 3, AL_DIA: 4 } as const;
+
 
 export function storedStudent(data: Prisma.JsonValue) {
   return data as unknown as Student;
@@ -83,10 +84,11 @@ export function portalPaymentAccount(student: Student, payments: PaymentAccountR
 
 export async function paymentDashboard(): Promise<PaymentDashboard> {
   const { workspaceId } = await requireTrainerWorkspace();
-  const asOf = argentinaDateKey();
+  const timeZone = await workspaceFinancialTimeZone(workspaceId);
+  const asOf = financialDateKey(new Date(), timeZone);
   const { monthStart, nextMonthStart } = argentinaMonthBounds(asOf);
-  const start = argentinaDateTimeBoundary(monthStart);
-  const end = argentinaDateTimeBoundary(nextMonthStart);
+  const start = financialBoundary(monthStart, timeZone);
+  const end = financialBoundary(nextMonthStart, timeZone);
   const [records, monthAggregate] = await Promise.all([
     prisma.studentRecord.findMany({
       where: { AND: [coachedStudentsWhere], workspaceId },
@@ -95,7 +97,7 @@ export async function paymentDashboard(): Promise<PaymentDashboard> {
     }),
     prisma.studentPayment.aggregate({
       where: { student: { workspaceId }, status: "PAGADO", paidDate: { gte: start, lt: end } },
-      _sum: { amount: true },
+      _sum: { amount: true }, _count: { _all: true },
     }),
   ]);
 
@@ -126,26 +128,23 @@ export async function paymentDashboard(): Promise<PaymentDashboard> {
         status,
       };
     })
-    .sort((left, right) =>
-      accountOrder[left.status] - accountOrder[right.status]
-      || (left.nextDueDate || "9999-12-31").localeCompare(right.nextDueDate || "9999-12-31")
-      || left.student.localeCompare(right.student, "es"),
-    );
+    .sort((left, right) => comparePaymentAccounts(left, right, asOf));
 
+  const pending = await readMonthlyPending(workspaceId, students, asOf);
   const count = (status: PaymentStudentAccount["status"]) => students.filter((student) => student.status === status).length;
   return {
-    asOf,
+    asOf, timeZone,
     students,
     summary: {
       collectedThisMonth: Number(monthAggregate._sum.amount ?? 0),
       overdueCount: count("VENCIDA"),
-      dueSoonCount: count("VENCE_PRONTO"),
+      dueSoonCount: students.filter(account => monthlyDueSoon(account, asOf)).length,
       currentCount: count("AL_DIA"),
       noPaymentCount: count("SIN_PAGOS"),
       unconfiguredCount: count("SIN_CONFIGURAR"),
-      estimatedOutstanding: students
-        .filter((student) => student.status === "VENCIDA" || student.status === "VENCE_PRONTO" || student.status === "SIN_PAGOS")
-        .reduce((sum, student) => sum + Math.max(student.monthlyFee, 0), 0),
+      estimatedOutstanding: pending.knownAmount,
+      pendingThisMonth: pending.amount, pendingMissingCount: pending.missingCount, pendingStudentIds: pending.studentIds,
+      paymentCountThisMonth: monthAggregate._count._all,
     },
   };
 }

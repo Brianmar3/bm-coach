@@ -230,10 +230,15 @@ export type PaymentDashboardSummary = {
   noPaymentCount: number;
   unconfiguredCount: number;
   estimatedOutstanding: number;
+  pendingThisMonth?: number | null;
+  pendingMissingCount?: number;
+  pendingStudentIds?: string[];
+  paymentCountThisMonth?: number;
 };
 
 export type PaymentDashboard = {
   asOf: string;
+  timeZone?: string;
   summary: PaymentDashboardSummary;
   students: PaymentStudentAccount[];
 };
