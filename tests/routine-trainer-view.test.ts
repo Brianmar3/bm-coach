@@ -278,10 +278,11 @@ function routineListItem(id: string, kind: TrainingRoutine["kind"], status: Trai
 }
 
 test("Rutinas expone navegación visible para Activas, Borradores y Archivadas con contadores reales", () => {
-  assert.match(page, /aria-label="Estado de las rutinas"/);
-  for (const section of ["Activas", "Borradores", "Archivadas"]) assert.match(page, new RegExp(`"${section}"`));
-  assert.match(page, /statusCounts\[value\]/);
-  assert.match(page, /grid grid-cols-3/);
+  const overview = readFileSync(new URL("../componentes/routine-management-overview.tsx", import.meta.url), "utf8");
+  assert.match(page, /RoutineManagementIndicators counts=\{statusCounts\}/);
+  assert.match(overview, /aria-label="Indicadores de rutinas"/);
+  for (const title of ["Rutinas activas", "Clientes sin rutina", "Borradores", "Archivadas"]) assert.ok(overview.includes(title));
+  assert.match(overview, /aria-pressed=\{selected === key\}/);
   assert.doesNotMatch(page, /Todos los estados/);
 
   const routines = [

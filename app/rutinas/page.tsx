@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { ClientsWithoutRoutine, RoutineManagementIndicators, routineManagementLabels, type RoutineManagementFilter } from "@/componentes/routine-management-overview";
+import { clientsWithoutRoutineFilter, type RoutineManagementOverview } from "@/lib/routine-management-overview";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
 import { SearchWithFilters } from "@/componentes/search-with-filters";
 import { RoutineReview } from "@/componentes/routine-review";
@@ -188,8 +190,14 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
   const [trackingSessionIds] = useState(() => typeof window === "undefined" ? [] : (new URLSearchParams(window.location.search).get("sessionIds") ?? "").split(",").filter(Boolean));
   const [requestedStudentView] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "active");
   const [items, setItems] = useState<TrainingRoutine[]>([]);
+  const [listLoaded, setListLoaded] = useState(false);
   const [students, setStudents] = useState<Student[]>([]);
   const [query, setQuery] = useState("");
+  const [withoutRoutine, setWithoutRoutine] = useState(false);
+  const [overviewData, setOverviewData] = useState<RoutineManagementOverview | null>(null);
+  const [overviewSource, setOverviewSource] = useState<TrainingRoutine[] | null>(null);
+  const [overviewError, setOverviewError] = useState("");
+  const [overviewReload, setOverviewReload] = useState(0);
   const [routineSection, setRoutineSection] = useState<RoutineStatusSection>("activas");
   const [libraryBlocks, setLibraryBlocks] = useState<TrainingLibraryBlock[]>([]);
   const [suggestedBlocks, setSuggestedBlocks] = useState<SuggestedTrainingBlock[]>([]);
@@ -252,6 +260,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
       fetch("/api/alumnos", { signal: controller.signal, cache: "no-store" }).then(async (response) => { if (!response.ok) throw new Error(await responseError(response, "No se pudieron cargar los clientes.")); return response.json() as Promise<Student[]>; }),
     ]).then(([routines, realStudents]) => {
       setItems(routines);
+      setListLoaded(true);
       setStudents(realStudents);
       if (requestedStudentView && trackingStudentId) {
         const activeRoutine = routines.find((routine) =>
@@ -274,6 +283,33 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
     ]).then(([blocks, folders, suggested]) => { setLibraryBlocks(blocks); setLibraryFolders(folders); setSuggestedBlocks(suggested); }).catch((loadError: unknown) => { if (loadError instanceof Error && loadError.name !== "AbortError") setLibraryLoadError(loadError.message); }).finally(() => setLibraryReady(true));
     return () => controller.abort();
   }, [libraryReload]);
+
+  useEffect(() => {
+    if (!ready || classLibraryOnly || activeTab !== "rutinas") return;
+    const controller = new AbortController();
+    void fetch("/api/rutinas/resumen", { cache: "no-store", signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error("No se pudo actualizar el resumen de rutinas.");
+      return response.json() as Promise<RoutineManagementOverview>;
+    }).then(result => { if (!controller.signal.aborted) { setOverviewData(result); setOverviewSource(items); setOverviewError(""); } }).catch(error => {
+      if (!controller.signal.aborted) { setOverviewData(null); setOverviewSource(null); setOverviewError(error instanceof Error ? error.message : "No se pudo actualizar el resumen."); }
+    });
+    return () => controller.abort();
+  }, [ready, classLibraryOnly, activeTab, items, overviewReload]);
+
+  useEffect(() => {
+    const refresh = () => setOverviewReload(value => value + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+
+  const overview = overviewSource === items ? overviewData : null;
+  const managementFilter: RoutineManagementFilter = withoutRoutine ? "sin-rutina" : routineSection;
+  function selectManagementFilter(filter: RoutineManagementFilter) {
+    setWithoutRoutine(filter === "sin-rutina");
+    if (filter !== "sin-rutina") setRoutineSection(filter);
+    setQuery(""); setObjectiveFilter("todos"); setStudentFilter("todos");
+  }
+  const missingRoutineClients = useMemo(() => clientsWithoutRoutineFilter(students, overview?.clientsWithoutRoutine ?? [], query, studentFilter), [students, overview, studentFilter, query]);
 
   const objectiveOptions = useMemo(() => [...new Set([...objectives, ...items.map((item) => item.objective)])].sort((a, b) => a.localeCompare(b, "es")), [items]);
   const statusCounts = useMemo(() => routineStatusCounts(items), [items]);
@@ -640,10 +676,17 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
         <TrainingLibraryBlocksPanel blocks={libraryBlocks} folders={libraryFolders} ready={libraryReady} loadError={libraryLoadError} retry={() => { setLibraryLoadError(""); if (!libraryBlocks.length) setLibraryReady(false); setLibraryReload((value) => value + 1); }} onNew={() => beginLibraryBlock()} onEdit={beginLibraryBlock} onDuplicate={duplicateLibraryBlock} onBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} onBlockDeleted={(blockId) => setLibraryBlocks((current) => current.filter((item) => item.id !== blockId))} onFoldersChanged={setLibraryFolders} />
       </>}
     </> : <>
-      <div className="mb-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => setDuplicatesOpen(true)} className="min-h-11 rounded-xl border border-[var(--border-soft)] px-3.5 text-xs font-bold text-[var(--foreground-muted)] transition hover:text-[var(--brand-text)]">Revisar duplicados</button><button type="button" onClick={() => setCreationOpen(true)} className="min-h-11 rounded-xl bg-[var(--bm-accent)] px-4 text-sm font-black text-[var(--bm-accent-contrast)]">+ Nueva rutina</button></div>
-      <nav aria-label="Estado de las rutinas" className="mb-3 grid grid-cols-3 border-b border-zinc-800 bg-black/10">{([["activas", "Activas"], ["borradores", "Borradores"], ["archivadas", "Archivadas"]] as const).map(([value, title]) => <button key={value} type="button" aria-current={routineSection === value ? "page" : undefined} onClick={() => setRoutineSection(value)} className={`relative min-h-11 min-w-0 px-1 text-xs font-bold transition sm:px-3 sm:text-sm ${routineSection === value ? "bg-white/[.025] text-yellow-300 after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:bg-yellow-400 sm:after:inset-x-3" : "text-zinc-400 hover:bg-white/[.02] hover:text-zinc-200"}`}><span className="truncate">{title}</span> <span className="text-[10px] tabular-nums text-zinc-500 sm:text-xs">{statusCounts[value]}</span></button>)}</nav>
-      <section className="mb-4 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><SearchWithFilters search={<input data-keyboard-results-search type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar rutina o cliente…" className={inputClass} />} activeCount={Number(objectiveFilter !== "todos")+Number(studentFilter !== "todos")}><div className="filter-fields"><select aria-label="Objetivo" value={objectiveFilter} onChange={(event) => setObjectiveFilter(event.target.value)} className={inputClass}><option value="todos">Todos los objetivos</option>{objectiveOptions.map((objective) => <option key={objective}>{objective}</option>)}</select><select aria-label="Cliente" value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)} className={inputClass}><option value="todos">Todos los clientes</option>{students.map((student) => <option key={student.id} value={student.id}>{student.firstName} {student.lastName}</option>)}</select><button type="button" className="trainer-filter-clear" onClick={()=>{setObjectiveFilter("todos");setStudentFilter("todos");}}>Limpiar filtros</button></div></SearchWithFilters></section>
-      <RoutineManagementPanel routines={visible} mode="rutinas" routineSection={routineSection} ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />
+      <RoutineManagementIndicators counts={statusCounts} overview={overview} ready={listLoaded} selected={managementFilter} select={selectManagementFilter} />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--foreground-muted)]">
+        <div className="flex flex-wrap items-center gap-2"><strong className="text-[var(--brand-text)]">{routineManagementLabels[managementFilter]}</strong>
+          {managementFilter !== "activas" && <button type="button" className="min-h-10 px-2 underline" onClick={() => selectManagementFilter("activas")}>Quitar filtro</button>}
+          {managementFilter === "activas" && overview && <span>· {overview.assignedClients} clientes con rutina vigente</span>}
+        </div>
+        <button type="button" onClick={() => setDuplicatesOpen(true)} className="min-h-10 rounded-xl border border-[var(--border-soft)] px-3 font-semibold">Revisar duplicados</button>
+      </div>
+      {overviewError && <p role="alert" className="mb-3 text-sm text-[var(--foreground-muted)]">{overviewError} <button type="button" className="min-h-10 px-2 underline" onClick={() => setOverviewReload(value => value + 1)}>Reintentar</button></p>}
+      <section className="mb-4 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><SearchWithFilters search={<input data-keyboard-results-search type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={withoutRoutine ? "Buscar cliente…" : "Buscar rutina o cliente…"} className={inputClass} />} activeCount={Number(objectiveFilter !== "todos")+Number(studentFilter !== "todos")}><div className="filter-fields">{!withoutRoutine && <select aria-label="Objetivo" value={objectiveFilter} onChange={(event) => setObjectiveFilter(event.target.value)} className={inputClass}><option value="todos">Todos los objetivos</option>{objectiveOptions.map((objective) => <option key={objective}>{objective}</option>)}</select>}<select aria-label="Cliente" value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)} className={inputClass}><option value="todos">Todos los clientes</option>{students.map((student) => <option key={student.id} value={student.id}>{student.firstName} {student.lastName}</option>)}</select><button type="button" className="trainer-filter-clear" onClick={()=>{setObjectiveFilter("todos");setStudentFilter("todos");}}>Limpiar filtros</button></div></SearchWithFilters></section>
+      {withoutRoutine ? <ClientsWithoutRoutine students={missingRoutineClients} ready={Boolean(overview)} failed={Boolean(overviewError)} /> : <RoutineManagementPanel key={`${routineSection}:${query}:${objectiveFilter}:${studentFilter}`} overview={overview} overviewLoading={!overview && !overviewError} overviewFailed={Boolean(overviewError)} filtered={Boolean(query.trim() || objectiveFilter !== "todos" || studentFilter !== "todos")} routines={visible} mode="rutinas" routineSection={routineSection} ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />}
     </>}
     {open && <RoutineValidationContext.Provider value={{ issues: validationIssues, activeDay }}>{form.kind === "template" && form.days.length === 1
       ? <ClassTemplateEditor form={form} setForm={updateEditorForm} error={error} validationIssues={validationIssues} notice={editorNotice} close={() => { setOpen(false); setBaseDraftDestination(null); }} submit={submit} editing={Boolean(editing)} saving={saving} libraryBlocks={libraryBlocks} libraryFolders={libraryFolders} libraryReady={libraryReady} libraryLoadError={libraryLoadError} saveBlockToLibrary={saveBlockFromEditor} onLibraryBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} />
