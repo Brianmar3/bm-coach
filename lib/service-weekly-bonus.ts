@@ -1,5 +1,5 @@
 import { effectivePointDate, type ValidPointEvent } from "./point-event-rules.ts";
-import { sportsWeeklyBonusKey, SPORTS_WEEKLY_BONUS, type SportsContract } from "./sports-point-policy.ts";
+import { recoveredWeeklyFrequency, sportsWeeklyBonusKey, SPORTS_WEEKLY_BONUS, type SportsContract } from "./sports-point-policy.ts";
 import { weekRange } from "./weekly-attendance.ts";
 import type { PersonalizedWeeklyGoal } from "./personalized-weekly-goal.ts";
 import type { StudentServiceType } from "../types/gestion.ts";
@@ -20,8 +20,15 @@ export function serviceWeeklyBonus(events: ValidPointEvent[], input: {
     eventKey: sportsWeeklyBonusKey(currentWeek), eventType: "WEEKLY_MISSION", sourceType: "WEEKLY_MISSION", sourceId: currentWeek,
     occurredAt: effectivePointDate(goal.completedAt), points: SPORTS_WEEKLY_BONUS, description: "Objetivo semanal completado",
   });
-  // Closed-week rewards are historical facts; do not replace them with today's routine or commercial plan.
-  const preserved = input.previous.filter(row => row.active && row.eventKey.startsWith("sports:weekly:") &&
-    row.eventKey.slice("sports:weekly:".length) < currentWeek && personalizedWeek(row.eventKey.slice("sports:weekly:".length))).map(row => row.eventKey);
+  // Keep closed personalized rewards and earned recoveries; never mint a missing historical recovery bonus.
+  const preserved = input.previous.filter(row => {
+    if (!row.active || !row.eventKey.startsWith("sports:weekly:")) return false;
+    const week = row.eventKey.slice("sports:weekly:".length);
+    if (week >= currentWeek) return false;
+    // A recovery earned while the week was open must not disappear when recovery is disabled for closed weeks.
+    const end = weekRange(week)?.end;
+    return personalizedWeek(week) || Boolean(end && input.contracts.some(period => period.start >= week && period.start <= end &&
+      recoveredWeeklyFrequency(week, input.contracts, period.start)));
+  }).map(row => row.eventKey);
   return { events: adjusted, preserved };
 }

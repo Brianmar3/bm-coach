@@ -2,6 +2,7 @@
 import { argentinaDateKey } from "./payment-dates.ts";
 import { effectivePointDate, type ValidPointEvent } from "./point-event-rules.ts";
 import { weekRange } from "./weekly-attendance.ts";
+import { normalizePlanName } from "./coach-plans.ts";
 import type { StudentServiceType } from "@/types/gestion";
 
 export const SPORTS_WEEKLY_BONUS = 5;
@@ -32,6 +33,8 @@ export type SportsContract = {
   serviceType: StudentServiceType;
   active: boolean;
   frequencyDays: number | null;
+  planName?: string;
+  workspaceId?: string;
 };
 
 export type SportsActivity = {
@@ -63,15 +66,35 @@ export function sportsTrainingDays(
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function sportsWeeklyGoal(weekStart: string, days: SportsActivity[], contracts: SportsContract[]) {
+function weeklyContract(weekStart: string, contracts: SportsContract[], today: string) {
   const week = weekRange(weekStart);
-  if (!week) return null;
+  if (!week || week.start > today) return null;
   // A midweek plan change does not move the goal. A new enrolment can use its first contract.
-  const contract = contractOn(contracts, week.start) ??
-    contracts.findLast(item => item.start < week.endExclusive && item.start >= week.start && item.active);
-  const target = contract?.active ? contractualFrequency(contract.frequencyDays) : null;
+  return contractOn(contracts, week.start) ??
+    contracts.findLast(item => item.start < week.endExclusive && item.start >= week.start && item.start <= today && item.active);
+}
+
+/** Recovery requires the same verifiable plan/tenant and a contract already effective on the reference day. */
+export function recoveredWeeklyFrequency(weekStart: string, contracts: SportsContract[], today: string) {
+  const contract = weeklyContract(weekStart, contracts, today);
+  if (!contract?.active || contract.frequencyDays !== null || contract.serviceType === "PERSONALIZED") return null;
+  const current = contractOn(contracts, today);
+  if (!current?.active || current.start <= contract.start || current.serviceType !== contract.serviceType ||
+      !contract.workspaceId || current.workspaceId !== contract.workspaceId ||
+      !contract.planName?.trim() || !current.planName?.trim() ||
+      normalizePlanName(current.planName) !== normalizePlanName(contract.planName)) return null;
+  return contractualFrequency(current.frequencyDays);
+}
+
+export function sportsWeeklyGoal(weekStart: string, days: SportsActivity[], contracts: SportsContract[], today = argentinaDateKey()) {
+  const week = weekRange(weekStart);
+  if (!week || week.start > today) return null;
+  const contract = weeklyContract(weekStart, contracts, today);
+  // Never introduce recovery-based bonuses into closed weeks during reconciliation.
+  const target = (contract?.active ? contractualFrequency(contract.frequencyDays) : null) ??
+    (week.start === weekRange(today)?.start ? recoveredWeeklyFrequency(weekStart, contracts, today) : null);
   if (!target) return null;
-  const eligible = days.filter(day => day.date >= week.start && day.date < week.endExclusive);
+  const eligible = days.filter(day => day.date >= week.start && day.date < week.endExclusive && day.date <= today);
   return { weekStart: week.start, weekEnd: week.end, target, progress: eligible.length, completedAt: eligible[target - 1]?.date ?? null };
 }
 
@@ -102,7 +125,7 @@ export function buildSportsPointEvents(input: {
       sourceType, sourceId: day.id, occurredAt, points: 1, description: "Pesos registrados en el entrenamiento" });
   }
   for (const week of weeks) {
-    const goal = sportsWeeklyGoal(week, days, contracts);
+    const goal = sportsWeeklyGoal(week, days, contracts, today);
     if (!goal?.completedAt || !valid(goal.completedAt)) continue;
     events.push({ eventKey: sportsWeeklyBonusKey(week), eventType: "WEEKLY_MISSION", sourceType: "WEEKLY_MISSION",
       sourceId: week, occurredAt: effectivePointDate(goal.completedAt), points: SPORTS_WEEKLY_BONUS, description: "Objetivo semanal completado" });

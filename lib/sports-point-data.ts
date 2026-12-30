@@ -29,7 +29,7 @@ export async function loadSportsActivity(studentId: string, start: string, today
     select: {
       workspaceId: true, serviceType: true, data: true,
       membershipHistory: { orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
-        select: { startDate: true, endDate: true, frequencyDays: true, status: true, serviceType: true } },
+        select: { startDate: true, endDate: true, frequencyDays: true, status: true, serviceType: true, planName: true } },
     },
   });
   if (!student) return { days: [], contracts: [], serviceType: undefined, active: false };
@@ -55,6 +55,7 @@ export async function loadSportsActivity(studentId: string, start: string, today
   const contracts = student.membershipHistory.map(period => ({
     start: databaseDateKey(period.startDate), end: period.endDate && databaseDateKey(period.endDate),
     active: period.status === "ACTIVE", serviceType: period.serviceType, frequencyDays: period.frequencyDays,
+    planName: period.planName, workspaceId: student.workspaceId,
   }));
   const days = sportsTrainingDays([
     ...attendance.map(row => ({ id: row.id, date: row.date, kind: "class" as const, hasWeight: weights.has(row.id) })),
@@ -73,7 +74,7 @@ export async function loadSportsWeeklyMission(studentId: string, start: string, 
   const classDays = serviceType === "MIXED"
     ? [...new Set((await loadVerifiedSportsAttendance(studentId, (await prisma.studentRecord.findUniqueOrThrow({ where: { id: studentId }, select: { workspaceId: true } })).workspaceId, week.start, addDateDays(today, 1), prisma)).map(row => row.date))].map(date => ({ id: date, date, kind: "class" as const, hasWeight: false }))
     : days;
-  const goal = personal ?? sportsWeeklyGoal(week.start, classDays, contracts);
+  const goal = personal ?? sportsWeeklyGoal(week.start, classDays, contracts, today);
   if (!goal) return null;
   const key = sportsWeeklyBonusKey(week.start);
   const completedAt = goal.completedAt && goal.completedAt >= start ? goal.completedAt : null;
