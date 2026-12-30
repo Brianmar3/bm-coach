@@ -235,11 +235,11 @@ export function weeklyAttendanceCsv(data: WeeklyAttendanceResponse, students = d
       student.service ?? "No disponible",
       student.percentage === null ? "No disponible" : student.percentage,
     ]),
-    ...Array.from({ length: student.automaticAbsent }, () => [
+    ...Array.from({ length: Math.max(0, student.automaticAbsent - student.entries.filter(entry => entry.method === "AUTOMATIC").length) }, () => [
       data.metadata.label,
       student.name,
       "Cierre semanal",
-      data.metadata.end,
+      `${data.metadata.start} al ${data.metadata.end}`,
       "",
       "Ausente",
       "Automático por cierre semanal",

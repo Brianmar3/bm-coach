@@ -68,7 +68,7 @@ function recordKey(studentId: string, date: string, scheduleId: string | null, o
   return `${studentId}|${date}|${scheduleId ?? occurrenceId ?? "unassigned"}`;
 }
 
-export async function loadWeeklyAttendance(referenceDate: string, workspaceId: string): Promise<WeeklyAttendanceResponse> {
+export async function loadWeeklyAttendance(referenceDate: string, workspaceId: string, db: Prisma.TransactionClient = prisma): Promise<WeeklyAttendanceResponse> {
   if (!workspaceId) throw new Error("Workspace requerido.");
   const range = weekRange(referenceDate);
   if (!range) throw new Error("INVALID_WEEK");
@@ -76,7 +76,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
   const endDate = dateKeyToDatabase(range.endExclusive);
 
   const [attendanceRecords, occurrences, students, memberships, statusEvents] = await Promise.all([
-    prisma.classAttendance.findMany({
+    db.classAttendance.findMany({
       where: { student: { workspaceId }, date: { gte: startDate, lt: endDate } },
       select: {
         id: true,
@@ -90,7 +90,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
       },
       orderBy: [{ date: "asc" }, { scheduleStartTime: "asc" }],
     }),
-    prisma.classOccurrence.findMany({
+    db.classOccurrence.findMany({
       where: { workspaceId, date: { gte: startDate, lt: endDate } },
       select: {
         id: true,
@@ -121,11 +121,11 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
       },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     }),
-    prisma.studentRecord.findMany({
+    db.studentRecord.findMany({
       where: { workspaceId, AND: [coachedStudentsWhere] },
       select: { id: true, data: true, serviceType: true },
     }),
-    prisma.studentMembershipHistory.findMany({
+    db.studentMembershipHistory.findMany({
       where: {
         student: { workspaceId }, startDate: { lt: endDate },
         OR: [{ endDate: null }, { endDate: { gte: startDate } }],
@@ -133,7 +133,7 @@ export async function loadWeeklyAttendance(referenceDate: string, workspaceId: s
       select: { studentId: true, startDate: true, endDate: true, planName: true, serviceType: true, frequencyDays: true, status: true },
       orderBy: { startDate: "asc" },
     }),
-    prisma.studentStatusEvent.findMany({
+    db.studentStatusEvent.findMany({
       where: { student: { workspaceId }, eventDate: { lt: endDate } },
       select: { studentId: true, type: true, eventDate: true },
       orderBy: { eventDate: "asc" },

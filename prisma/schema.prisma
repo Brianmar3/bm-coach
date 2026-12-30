@@ -356,6 +356,7 @@ model StudentRecord {
   nutritionAIRequests      NutritionAIRequest[]
   nutritionQuizAttempts    NutritionEducationQuizAttempt[]
   membershipHistory        StudentMembershipHistory[]
+  attendanceClosures       StudentAttendanceClosure[]
   monthlyObligations       MonthlyStudentObligation[]
   statusEvents             StudentStatusEvent[]
   workspace                Workspace                       @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
@@ -390,6 +391,24 @@ enum MonthlyObligationStatus {
 enum MonthlySummaryStatus {
   DRAFT
   CLOSED
+}
+
+model StudentAttendanceClosure {
+  id          String   @id @default(cuid())
+  workspaceId String
+  studentId   String
+  weekStart   DateTime @db.Date
+  mode        String
+  dismissed   String[] @default([])
+  correctionReason String?
+  correctedBy String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  student     StudentRecord @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, studentId, weekStart], map: "attendance_closure_workspace_student_week_key")
+  @@index([workspaceId, weekStart], map: "attendance_closure_workspace_week_idx")
+  @@map("student_attendance_closures")
 }
 
 model StudentMembershipHistory {

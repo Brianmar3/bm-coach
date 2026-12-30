@@ -5,12 +5,18 @@ import { loadConstancy } from "@/lib/student-consistency-data";
 import { publishConstancy } from "@/lib/student-consistency-delivery";
 import { sendStudentPush } from "@/lib/push-notifications";
 import { dispatchTrainerPush } from "@/lib/trainer-notifications";
+import { closeAutomaticAbsenceWeek } from "@/lib/automatic-absence-data";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
 const duplicate=(error:unknown)=>error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002";
 export async function GET(request:Request){
   if(!process.env.CRON_SECRET||request.headers.get("authorization")!==`Bearer ${process.env.CRON_SECRET}`)return Response.json({error:"No autorizado."},{status:401});
+  // Attendance closure is independent of push delivery and uses the existing weekly task.
+  if (process.env.AUTOMATIC_ABSENCES_ENABLED === "true") {
+    const workspaces = [...new Set((process.env.AUTOMATIC_ABSENCES_WORKSPACE_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean))];
+    for (const workspaceId of workspaces) await closeAutomaticAbsenceWeek(workspaceId);
+  }
   if(process.env.CONSISTENCY_NOTIFICATIONS_ENABLED!=="true")return Response.json({enabled:false});
   const allowedIds=consistencyAllowedWorkspaceIds();
   if(!allowedIds.length)return Response.json({enabled:false,created:0});

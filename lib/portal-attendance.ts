@@ -12,6 +12,8 @@ export type PortalAttendanceRecord = {
   status: PortalAttendanceStatus;
   source: "current" | "legacy" | "weekly-closure";
   scheduleId: string | null;
+  weekStart?: string;
+  weekEnd?: string;
 };
 
 export type PortalAttendanceSummary = {

@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
 import { argentinaDateKey } from "@/lib/payment-dates";
 import { attendanceOriginHref, type StudentAttendanceHistory } from "@/lib/student-attendance-history";
+import { AutomaticAttendanceClosures } from "@/componentes/automatic-attendance-closures";
 
 const statuses = {
   presente: { label: "Presente", style: "bg-emerald-400/15 text-emerald-300" },
@@ -65,6 +66,7 @@ function HistoryContent({ studentId, returnTo, query }: { studentId: string; ret
       <button type="submit" className="bm-button bm-button-primary min-h-11 self-end rounded-xl bg-yellow-400 px-4 py-3 text-sm font-bold text-zinc-950">Aplicar filtros</button>
     </form>
     {error && <div role="alert" className="rounded-xl border border-red-400/30 p-4 text-red-300"><p>{error}</p><button type="button" onClick={() => { setLoading(true); setError(""); setRetry(value => value + 1); }} className="mt-2 min-h-11 font-bold">Reintentar</button></div>}
+    {!loading && data && <AutomaticAttendanceClosures closures={data.automaticClosures ?? []} studentId={studentId} onSaved={() => setRetry(value => value + 1)} />}
     <section aria-label="Registros de asistencias" aria-busy={loading}>
       {loading ? <p role="status" className="bm-surface rounded-xl p-5 text-zinc-400">Cargando historial…</p> : !error && data && <>
         <p className="mb-3 text-sm text-zinc-400">{data.totalRecords} registros · Del más antiguo al más reciente. Los totales cuentan únicamente presentes.</p>

@@ -9,6 +9,7 @@ import { constancyWeek, constancyState, type ConstancyStudent } from "@/lib/stud
 import type { Student } from "@/types/gestion";
 import { personalizedWeeklyGoal } from "@/lib/personalized-weekly-goal";
 import { combinedConstancy } from "@/lib/student-consistency";
+import { loadAutomaticAbsences } from "@/lib/automatic-absence-data";
 export async function loadConstancy(workspaceId: string, today = argentinaDateKey()) {
   const current = weekRange(today)!;
   if (!consistencyWorkspaceAllowed(workspaceId)) return {enabled:false, week:current.start, students:[] as ConstancyStudent[]};
@@ -18,6 +19,7 @@ export async function loadConstancy(workspaceId: string, today = argentinaDateKe
   const students = await prisma.studentRecord.findMany({where:{workspaceId,AND:[coachedStudentsWhere]},select:{id:true,serviceType:true,data:true,createdAt:true,membershipHistory:{orderBy:{startDate:"desc"}},statusEvents:{select:{eventDate:true,type:true}}}});
   const suspensions = await prisma.classDaySuspension.findMany({where:{workspaceId,date:{gte:new Date(addDateDays(current.start,-28)+"T00:00:00Z"),lt:new Date(current.start+"T00:00:00Z")}}});
   const weeks = await Promise.all([7,14,21,28].map(days=>loadWeeklyAttendance(addDateDays(current.start,-days),workspaceId)));
+  const closures = await loadAutomaticAbsences(workspaceId, null, addDateDays(current.start, -28), current.start, today);
   const [routineAssignments, sessions] = await Promise.all([
     prisma.trainingRoutineAssignment.findMany({ where: { active: true, archivedAt: null, student: { workspaceId }, routine: { workspaceId, kind: "ASSIGNED", status: "ACTIVA", archivedAt: null } },
       select: { studentId: true, assignedAt: true, routine: { select: { id: true, updatedAt: true, days: { where: { active: true, archivedAt: null, OR: [{ exercises: { some: { active: true, archivedAt: null } } }, { blocks: { some: { active: true, archivedAt: null } } }] }, select: { id: true, dayNumber: true } } } } }, orderBy: { routine: { updatedAt: "desc" } } }),
@@ -35,6 +37,9 @@ export async function loadConstancy(workspaceId: string, today = argentinaDateKe
       const closed=suspensions.some(day=>databaseDateKey(day.date)>=start&&databaseDateKey(day.date)<=end);
       const statusChanged=student.statusEvents.some(event=>databaseDateKey(event.eventDate)>=start&&databaseDateKey(event.eventDate)<=end);
       const eligible=!closed&&!statusChanged&&joined<=start&&overlapping.length===1&&member?.status==="ACTIVE"&&member.serviceType!=="PERSONALIZED"&&databaseDateKey(member.startDate)<=start&&(!member.endDate||databaseDateKey(member.endDate)>=end);
+      const closure = closures.find(item => item.studentId === student.id && item.weekStart === start);
+      if (closure) return { start, target: closure.expected, present: closure.present,
+        reason: !eligible ? "Sin plan histórico estable para una semana completa" : closure.reason ?? (closure.dismissed.length ? "Semana con corrección manual" : null) };
       return constancyWeek(start,week.students.find(s=>s.id===student.id),Boolean(eligible));
     });
     const routineWeeks = weeks.map(week => {

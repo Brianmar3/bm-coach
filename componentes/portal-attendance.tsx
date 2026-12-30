@@ -92,9 +92,9 @@ export function PortalAttendanceView() {
         <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-yellow-400">Detalle</p><h2 className="mt-1 text-lg font-black">Historial de asistencias</h2></div><span className="text-xs text-zinc-500">{data.records.length} registros</span></div>
         {data.records.length > 0 ? <div className="mt-3 space-y-2">{data.records.map((record) => {
           const state = statusStyle[record.status];
-          const schedule = record.startTime ? `${record.startTime}${record.endTime ? `–${record.endTime}` : ""}` : "Horario no registrado";
+          const schedule = record.weekStart ? "Cierre semanal · sin fecha de clase" : record.startTime ? `${record.startTime}${record.endTime ? `–${record.endTime}` : ""}` : "Horario no registrado";
           return <article key={`${record.source}:${record.id}`} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-4 transition hover:border-zinc-700 sm:grid-cols-[140px_1fr_150px_auto]">
-            <time dateTime={record.date} className="text-sm font-bold text-zinc-200">{formatDate(record.date)}</time>
+            {record.weekStart && record.weekEnd ? <span className="text-sm font-bold text-zinc-200">Semana del {formatDate(record.weekStart)} al {formatDate(record.weekEnd)}</span> : <time dateTime={record.date} className="text-sm font-bold text-zinc-200">{formatDate(record.date)}</time>}
             <div className="min-w-0 sm:col-start-2"><p className="truncate text-sm font-semibold text-white">{record.className || "Clase"}</p><p className="mt-1 text-xs text-zinc-500 sm:hidden">{schedule}</p></div>
             <p className="hidden text-sm text-zinc-400 sm:block">{schedule}</p>
             <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${state.className}`}>{state.label}</span>

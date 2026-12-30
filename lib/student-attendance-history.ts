@@ -1,5 +1,10 @@
 import { argentinaDateKey, isDateKey } from "./payment-dates";
 import type { AttendanceEntry } from "../types/gestion";
+import type { AbsenceEvaluation } from "./automatic-absence";
+
+export type AttendanceClosureView = AbsenceEvaluation & {
+  id: string; studentId: string; dismissed: string[]; correctionReason: string | null; updatedAt: string;
+};
 
 export const ATTENDANCE_HISTORY_PAGE_SIZE = 30;
 export type AttendanceHistoryFilter = { filter: "all" | "month" | "range"; from?: string; to?: string; month: string; page: number };
@@ -10,6 +15,7 @@ export type StudentAttendanceHistory = {
   totalRecords: number;
   page: number;
   pages: number;
+  automaticClosures?: AttendanceClosureView[];
 };
 
 export function parseAttendanceHistoryFilter(params: URLSearchParams, today = argentinaDateKey()): AttendanceHistoryFilter {

@@ -15,6 +15,8 @@ import { weeklyCompliance } from "@/lib/weekly-compliance";
 import { hasGroupClasses } from "@/lib/student-service";
 import { planDays } from "@/lib/student-enrollment";
 import type { Student } from "@/types/gestion";
+import { automaticAbsenceEnabled, automaticAbsenceStart } from "@/lib/automatic-absence";
+import { loadAutomaticAbsences } from "@/lib/automatic-absence-data";
 
 export async function loadPortalAttendanceRange(studentId: string, workspaceId: string, start: string, endExclusive: string, db: Prisma.TransactionClient = prisma) {
   const range = { gte: dateKeyToDatabase(start), lt: dateKeyToDatabase(endExclusive) };
@@ -104,9 +106,20 @@ export async function loadPortalAttendance(studentId: string, workspaceId: strin
   ]);
   const currentWeek = weekRange(todayKey)?.start ?? todayKey;
   const derived: PortalAttendanceRecord[] = [];
+  const automaticStart = automaticAbsenceEnabled(workspaceId) ? automaticAbsenceStart() : null;
+  if (automaticStart) {
+    const closures = await loadAutomaticAbsences(workspaceId, studentId, expandedStart, expandedEnd, todayKey);
+    for (const closure of closures) for (const absence of closure.absences) derived.push({
+      id: `${closure.id}:${absence.key}`, date: absence.date ?? closure.weekEnd,
+      className: absence.date ? "Inasistencia automática" : "Incumplimiento semanal automático",
+      startTime: "", endTime: "", status: "ABSENT", source: "weekly-closure", scheduleId: null,
+      ...(absence.date ? {} : { weekStart: closure.weekStart, weekEnd: closure.weekEnd }),
+    });
+  }
   if (student) {
     for (let weekStart = expandedStart; weekStart < expandedEnd; weekStart = addDateDays(weekStart, 7)) {
       if (weekStart >= currentWeek) continue;
+      if (automaticStart && weekStart >= automaticStart) continue;
       const range = weekRange(weekStart);
       if (!range) continue;
       const membership = student.membershipHistory.filter((item) => {
