@@ -2,7 +2,7 @@
 import { argentinaDateKey } from "./payment-dates.ts";
 import { effectivePointDate, type ValidPointEvent } from "./point-event-rules.ts";
 import { weekRange } from "./weekly-attendance.ts";
-import { normalizePlanName } from "./coach-plans.ts";
+import { isPersistentPlanId, normalizePlanName } from "./coach-plans.ts";
 import type { StudentServiceType } from "@/types/gestion";
 
 export const SPORTS_WEEKLY_BONUS = 5;
@@ -35,6 +35,8 @@ export type SportsContract = {
   frequencyDays: number | null;
   planName?: string;
   workspaceId?: string;
+  /** Populated only after matching the profile's planId against this workspace's configured plans. */
+  verifiedPlanId?: string;
 };
 
 export type SportsActivity = {
@@ -71,7 +73,13 @@ function weeklyContract(weekStart: string, contracts: SportsContract[], today: s
   if (!week || week.start > today) return null;
   // A midweek plan change does not move the goal. A new enrolment can use its first contract.
   return contractOn(contracts, week.start) ??
-    contracts.findLast(item => item.start < week.endExclusive && item.start >= week.start && item.start <= today && item.active);
+    contracts.findLast(item => item.start < week.endExclusive && item.start >= week.start && item.start <= today && item.active &&
+      (!item.end || item.start < item.end));
+}
+
+export function hasUnconfiguredWeeklyContract(weekStart: string, contracts: SportsContract[], today: string) {
+  const contract = weeklyContract(weekStart, contracts, today);
+  return Boolean(contract?.active && contract.frequencyDays === null && !contract.planName?.trim());
 }
 
 /** Recovery requires the same verifiable plan/tenant and a contract already effective on the reference day. */
@@ -81,8 +89,17 @@ export function recoveredWeeklyFrequency(weekStart: string, contracts: SportsCon
   const current = contractOn(contracts, today);
   if (!current?.active || current.start <= contract.start || current.serviceType !== contract.serviceType ||
       !contract.workspaceId || current.workspaceId !== contract.workspaceId ||
-      !contract.planName?.trim() || !current.planName?.trim() ||
-      normalizePlanName(current.planName) !== normalizePlanName(contract.planName)) return null;
+      !current.planName?.trim()) return null;
+  const name = normalizePlanName(current.planName);
+  const week = weekRange(weekStart)!;
+  if (contract.planName?.trim()) {
+    if (normalizePlanName(contract.planName) !== name) return null;
+  } else {
+    if (week.start !== weekRange(today)?.start || !isPersistentPlanId(current.verifiedPlanId)) return null;
+    if (contracts.some(item => item.start > contract.start && item.start <= today &&
+        (!item.end || (item.start < item.end && item.end > week.start)) && item.planName?.trim() &&
+        normalizePlanName(item.planName) !== name)) return null;
+  }
   return contractualFrequency(current.frequencyDays);
 }
 

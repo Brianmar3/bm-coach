@@ -1,5 +1,5 @@
 import { effectivePointDate, type ValidPointEvent } from "./point-event-rules.ts";
-import { recoveredWeeklyFrequency, sportsWeeklyBonusKey, SPORTS_WEEKLY_BONUS, type SportsContract } from "./sports-point-policy.ts";
+import { hasUnconfiguredWeeklyContract, recoveredWeeklyFrequency, sportsWeeklyBonusKey, SPORTS_WEEKLY_BONUS, type SportsContract } from "./sports-point-policy.ts";
 import { weekRange } from "./weekly-attendance.ts";
 import type { PersonalizedWeeklyGoal } from "./personalized-weekly-goal.ts";
 import type { StudentServiceType } from "../types/gestion.ts";
@@ -27,8 +27,9 @@ export function serviceWeeklyBonus(events: ValidPointEvent[], input: {
     if (week >= currentWeek) return false;
     // A recovery earned while the week was open must not disappear when recovery is disabled for closed weeks.
     const end = weekRange(week)?.end;
-    return personalizedWeek(week) || Boolean(end && input.contracts.some(period => period.start >= week && period.start <= end &&
-      recoveredWeeklyFrequency(week, input.contracts, period.start)));
+    return personalizedWeek(week) || Boolean(end && (hasUnconfiguredWeeklyContract(week, input.contracts, end) ||
+      input.contracts.some(period => period.start >= week && period.start <= end &&
+        recoveredWeeklyFrequency(week, input.contracts, period.start))));
   }).map(row => row.eventKey);
   return { events: adjusted, preserved };
 }

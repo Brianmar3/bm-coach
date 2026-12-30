@@ -7,7 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { loadPortalAttendanceRange } from "@/lib/portal-attendance-data";
 import { addDateDays, weekRange } from "@/lib/weekly-attendance";
 import { databaseDateKey, dateKeyToDatabase } from "@/lib/payment-dates";
-import { sportsTrainingDays, sportsWeeklyBonusKey, sportsWeeklyGoal, SPORTS_WEEKLY_BONUS, validTrainingWeight } from "@/lib/sports-point-policy";
+import { sportsTrainingDays, sportsWeeklyBonusKey, sportsWeeklyGoal, SPORTS_WEEKLY_BONUS, validTrainingWeight, type SportsContract } from "@/lib/sports-point-policy";
+import { isPersistentPlanId, normalizePlanName, studentPlanOptions } from "@/lib/coach-plans";
+import type { CoachSettings } from "@/types/gestion";
 import { getWeeklyMissionProgress } from "@/lib/weekly-mission";
 
 export async function loadVerifiedSportsAttendance(
@@ -52,16 +54,30 @@ export async function loadSportsActivity(studentId: string, start: string, today
   const hasWeight = (exercises: Array<{ sets: Array<{ weight: unknown }> }>) =>
     exercises.some(exercise => exercise.sets.some(set => validTrainingWeight(set.weight)));
   const weights = new Set(classWeights.filter(log => hasWeight(log.exercises)).flatMap(log => log.occurrence.responses.map(response => response.id)));
-  const contracts = student.membershipHistory.map(period => ({
+  const contracts: SportsContract[] = student.membershipHistory.map(period => ({
     start: databaseDateKey(period.startDate), end: period.endDate && databaseDateKey(period.endDate),
     active: period.status === "ACTIVE", serviceType: period.serviceType, frequencyDays: period.frequencyDays,
     planName: period.planName, workspaceId: student.workspaceId,
   }));
+  const profile = student.data as { status?: string; lifecycleStatus?: string; planId?: unknown };
+  if (student.serviceType !== "PERSONALIZED" && isPersistentPlanId(profile.planId) &&
+      contracts.some(contract => contract.active && contract.frequencyDays === null && !contract.planName?.trim())) {
+    const settings = await db.coachSettingsRecord.findFirst({ where: { workspaceId: student.workspaceId },
+      orderBy: { updatedAt: "desc" }, select: { workspaceId: true, data: true } });
+    const matches = settings?.workspaceId === student.workspaceId
+      ? studentPlanOptions(settings.data as unknown as CoachSettings).filter(plan => plan.persistentId === profile.planId) : [];
+    if (matches.length === 1) {
+      for (const contract of contracts) {
+        if (contract.planName?.trim() && normalizePlanName(contract.planName) === normalizePlanName(matches[0].name)) {
+          contract.verifiedPlanId = matches[0].persistentId;
+        }
+      }
+    }
+  }
   const days = sportsTrainingDays([
     ...attendance.map(row => ({ id: row.id, date: row.date, kind: "class" as const, hasWeight: weights.has(row.id) })),
     ...sessions.map(session => ({ id: session.id, date: databaseDateKey(session.date), kind: "routine" as const, hasWeight: hasWeight(session.exercises) })),
   ], contracts, student.serviceType);
-  const profile = student.data as { status?: string; lifecycleStatus?: string };
   return { days, contracts, serviceType: student.serviceType, active: profile.status === "activo" && !["inactivo", "suspendido"].includes(profile.lifecycleStatus ?? "") };
 }
 
