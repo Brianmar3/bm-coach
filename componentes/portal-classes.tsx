@@ -275,7 +275,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
     );
 
   return (
-    <div className="mx-auto w-full max-w-5xl pb-4">
+    <div data-portal-tour="agenda" className="mx-auto w-full max-w-5xl pb-4">
       <PortalSectionHeading icon={BmCalendarIcon} kicker="Agenda presencial" title="Tus próximas clases" subtitle="Consultá tus horarios y confirmá tu asistencia." action={showQuickLogAction ? <QuickNoteButton placement="inline" /> : undefined} />
 
       <nav aria-label="Vista de clases" className="portal-home-class-row mt-6 portal-class-tabs grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[.1] bg-zinc-950/80 shadow-[inset_0_1px_rgba(255,255,255,.03)]" style={{ animationDelay: "65ms" }}>
@@ -481,7 +481,7 @@ function ResponseButtons({
   compact?: boolean;
 }) {
   return (
-    <div className={`${compact ? "col-span-2 grid-cols-2 min-[420px]:col-span-1 min-[420px]:grid-cols-1" : "mt-3 grid-cols-2 sm:mt-4"} grid gap-2`}>
+    <div data-portal-tour="confirmation" className={`${compact ? "col-span-2 grid-cols-2 min-[420px]:col-span-1 min-[420px]:grid-cols-1" : "mt-3 grid-cols-2 sm:mt-4"} grid gap-2`}>
       <button
         type="button"
         disabled={saving}

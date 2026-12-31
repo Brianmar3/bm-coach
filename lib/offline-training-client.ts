@@ -1,4 +1,5 @@
 "use client";
+import { isPortalTourRunning } from "@/lib/portal-tour";
 import { rememberAccessProfile } from "./access-profile";
 import { offlineStore } from "./offline-training-store";
 import { nextOfflineRecord, offlineRecordKey, type OfflineTrainingSnapshot, type OfflineWorkoutRecord } from "./offline-training-types";
@@ -80,6 +81,7 @@ export function offlineWorkoutDraft(routineId: string, dayId: string, week: stri
 }
 export function hasOfflineTraining(studentId: string) { return snapshot?.studentId === studentId && !localStorage.getItem(LOGOUT_PENDING); }
 export async function stageOfflineWorkout(payload: PortalWorkoutSession) {
+  if (isPortalTourRunning()) throw new Error("El tutorial no guarda entrenamientos.");
   const current = snapshot;
   if (!current || localStorage.getItem(LOGOUT_PENDING)) throw new Error("No hay una rutina disponible sin conexión en esta cuenta.");
   const epoch = generation;
@@ -116,6 +118,7 @@ export async function reconcileOfflineLogin(identity?: { studentId: string; work
   if (current) await verifiedSession(current);
 }
 async function flush() {
+  if (isPortalTourRunning()) return new Map<string, { id?: string }>();
   const confirmations = new Map<string, { id?: string; [field: string]: unknown }>();
   await writes;
   const current = snapshot;
@@ -136,6 +139,7 @@ async function flush() {
   return confirmations;
 }
 export function refreshOfflineTraining() {
+  if (isPortalTourRunning()) return Promise.resolve();
   if (refreshing) return refreshing;
   const epoch = generation;
   refreshing = (async () => {

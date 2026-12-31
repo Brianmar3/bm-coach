@@ -45,7 +45,7 @@ export function NutritionAssistantDock({ children }: { children: ReactNode }) {
   return (
     <div className="nutrition-with-assistant">
       {children}
-      <button ref={trigger} type="button" className="bm-button bm-button-secondary nutrition-assistant-trigger"
+      <button data-portal-tour="assistant" ref={trigger} type="button" className="bm-button bm-button-secondary nutrition-assistant-trigger"
         aria-haspopup="dialog" aria-controls="nutrition-assistant-dialog" aria-expanded={opened}
         onClick={() => {
           dialog.current?.showModal();

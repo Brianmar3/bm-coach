@@ -1,3 +1,4 @@
+import { portalTourReadOnly } from "@/lib/portal-tour-server";
 import { activeSportsPointStart } from "@/lib/sports-point-policy";
 import { studentProfilePhoto } from "@/lib/student-media";
 import type { ReactNode } from "react";
@@ -22,7 +23,7 @@ export default async function StudentPortalLayout({ children }: { children: Reac
     session.credential.student.workspaceId
       ? hasActivePortalRoutine(session.studentId, session.credential.student.workspaceId)
       : Promise.resolve(false),
-    establishAchievementBaseline(session.studentId),
+    (await portalTourReadOnly()) ? Promise.resolve() : establishAchievementBaseline(session.studentId),
     loadWorkspaceBranding(session.credential.student.workspaceId),
   ]);
   const { workspaceId, serviceType } = session.credential.student;

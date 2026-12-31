@@ -79,7 +79,7 @@ export function PortalProgressView() {
 function ProgressContent({ data }: { data: PortalProgressData }) {
   const summary = data.summary;
   const adherence = summary.adherencePercentage;
-  return <div className="mx-auto max-w-5xl space-y-5 overflow-x-clip pb-2">
+  return <div data-portal-tour="loads" className="mx-auto max-w-5xl space-y-5 overflow-x-clip pb-2">
     <PortalSectionHeading icon={BmProgressIcon} kicker="Tu evolución" title="Mi progreso" subtitle="Tu historial, evolución y avances" action={<Link href="/portal/rutina" aria-label="Volver a la rutina" className="grid size-11 shrink-0 place-items-center rounded-2xl border border-white/10 bg-zinc-900 text-zinc-200 outline-none transition hover:border-yellow-400/30 hover:text-yellow-300 focus-visible:ring-2 focus-visible:ring-yellow-300"><BmBackIcon size={22} /></Link>} />
 
     <section className="overflow-hidden rounded-[26px] border border-white/[.08] bg-[radial-gradient(circle_at_8%_8%,rgba(250,204,21,.08),transparent_32%),linear-gradient(145deg,#181818,#090909)] p-4 shadow-[0_18px_42px_rgba(0,0,0,.32)] sm:p-6">

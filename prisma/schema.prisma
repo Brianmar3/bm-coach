@@ -324,6 +324,7 @@ model StudentRecord {
   weeklyClasses            WeeklyClassAssignment[]
   attendances              ClassAttendance[]
   primarySchedule          WeeklyClassSchedule?            @relation("StudentPrimarySchedule", fields: [primaryScheduleId], references: [id], onDelete: SetNull)
+  portalTours              StudentPortalTour[]
   portalCredential         StudentPortalCredential?
   workoutSessions          WorkoutSession[]
   followUpComments         FollowUpComment[]
@@ -2198,4 +2199,15 @@ model ClassSession {
 
   @@index([workspaceId, date])
   @@map("classes")
+}
+
+model StudentPortalTour {
+  studentId String
+  workspaceId String
+  tourKey String
+  state Json
+  updatedAt DateTime @updatedAt
+  student StudentRecord @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  @@id([studentId, workspaceId, tourKey])
+  @@map("student_portal_tours")
 }

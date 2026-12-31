@@ -1,4 +1,5 @@
 "use client";
+import { isPortalTourRunning } from "@/lib/portal-tour";
 import { MOTION } from "@/lib/motion";
 import { safeStudentFeeReturn } from "@/lib/student-notification-destination";
 import feeStyles from "./portal-fee.module.css";
@@ -182,13 +183,13 @@ export function PortalSection({ section, dataEndpoint = "/api/portal/data", self
   if (changeRequired) return <ChangePasswordCard forced onSuccess={() => { setChangeRequired(false); void refreshPortalData(true); }} />;
   if (error) return <Notice tone="error"><p>{error}</p><button onClick={() => { setError(""); void refreshPortalData(true); }} className="mt-3 rounded-lg bg-red-300 px-3 py-2 font-bold text-zinc-950">Reintentar</button></Notice>;
   if (!data) return null;
-  if (section === "rutina") return <WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} />;
+  if (section === "rutina") return <div data-portal-tour="routine"><WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} /></div>;
   if (section === "historial") return <WorkoutHistoryView data={data} />;
   if (section === "entrenamiento") return <WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} />;
   if (section === "comentarios") return <CommentsView data={data} />;
-  if (section === "evaluaciones") return <ComparativeEvaluationsView data={data} />;
-  if (section === "pagos") return <PaymentsView data={data} />;
-  if (section === "puntos") return <PointsAndAchievementsView data={data} />;
+  if (section === "evaluaciones") return <div data-portal-tour="evaluations"><ComparativeEvaluationsView data={data} /></div>;
+  if (section === "pagos") return <div data-portal-tour="fee"><PaymentsView data={data} /></div>;
+  if (section === "puntos") return <div data-portal-tour="points"><PointsAndAchievementsView data={data} /></div>;
   if (section === "puntos-historial") return <PointsHistoryPageView data={data} />;
   if (section === "perfil") return <StudentProfileView profile={data.profile} />;
   if (section === "avatar") return <StudentAvatarPage profile={data.profile} />;
@@ -206,7 +207,7 @@ function PortalOverview({ data }: { data: PortalData }) {
   const routineFocused = data.profile.serviceType === "PERSONALIZED";
   const showRoutineHomeCard = hasPersonalizedService(data.profile.serviceType) && (routineFocused || Boolean(data.routine));
   const homePlan = showRoutineHomeCard ? personalizedHomePlan(data) : null;
-  return <div className={`portal-home-layout portal-home-sequence mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 ${routineFocused ? "portal-home-personalized" : ""}`}>
+  return <div data-portal-tour="home" className={`portal-home-layout portal-home-sequence mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 ${routineFocused ? "portal-home-personalized" : ""}`}>
     <PortalHeroFrame>
       <span aria-hidden="true" className="portal-home-light-sweep" />
       <div className={`relative ${groupClassesEnabled && !routineFocused ? "min-h-[7.5rem] pr-[5.6rem] min-[390px]:pr-[6.4rem] sm:min-h-[9rem] sm:pr-36" : "min-h-[7rem] sm:min-h-[9rem]"}`}>
@@ -334,8 +335,8 @@ export function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankin
     return () => window.clearTimeout(advanceTimeout);
   }, [mission.id, mission.percentage, mission.progress, mission.state, mission.target]);
 
-  if (mission.unavailable) return <section aria-live="polite" className="bm-surface-featured portal-home-enter rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px]"><div className="flex items-center gap-2.5"><span className="grid size-11 shrink-0 place-items-center rounded-full border border-yellow-400/25 text-[var(--brand-text)]"><BmMedalIcon size={22}/></span><div><p className="text-[11px] font-black uppercase tracking-[.18em] text-[var(--brand-text)]">Objetivo semanal</p><p className="mt-1 text-sm text-[var(--foreground-muted)]">{mission.unavailable}</p></div></div><PersonalizedGoalProgress goal={mission.personalizedGoal}/></section>;
-  if (completed && showSummary && !mission.personalizedGoal) return <section aria-live="polite" className="bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)]">
+  if (mission.unavailable) return <section data-portal-tour="weekly" aria-live="polite" className="bm-surface-featured portal-home-enter rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px]"><div className="flex items-center gap-2.5"><span className="grid size-11 shrink-0 place-items-center rounded-full border border-yellow-400/25 text-[var(--brand-text)]"><BmMedalIcon size={22}/></span><div><p className="text-[11px] font-black uppercase tracking-[.18em] text-[var(--brand-text)]">Objetivo semanal</p><p className="mt-1 text-sm text-[var(--foreground-muted)]">{mission.unavailable}</p></div></div><PersonalizedGoalProgress goal={mission.personalizedGoal}/></section>;
+  if (completed && showSummary && !mission.personalizedGoal) return <section data-portal-tour="weekly" aria-live="polite" className="bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border border-yellow-400/35 bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)]">
     <div aria-hidden="true" className="invisible">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5">
         <span className="size-11" />
@@ -356,7 +357,7 @@ export function WeeklyObjectiveCard({ mission, showSummary, weeklyPoints, rankin
     </div>
   </section>;
 
-  return <section aria-live="polite" className={`bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)] ${completed ? "border-emerald-400/25" : "border-yellow-400/35"} ${advancing ? "portal-home-objective-advancing" : ""}`}>
+  return <section data-portal-tour="weekly" aria-live="polite" className={`bm-surface-featured portal-home-enter relative overflow-hidden rounded-[22px] border bg-[linear-gradient(145deg,#151515,#090909)] px-5 py-[15px] shadow-[0_14px_34px_rgba(0,0,0,.28)] ${completed ? "border-emerald-400/25" : "border-yellow-400/35"} ${advancing ? "portal-home-objective-advancing" : ""}`}>
     <div className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-2.5">
       <span aria-hidden="true" className={`portal-home-objective-icon grid size-11 place-items-center rounded-full border ${completed ? "border-emerald-400/30 bg-emerald-400/[.08] text-emerald-300" : "border-yellow-400/25 bg-yellow-400/[.05] text-[var(--brand-text)]"}`}>{completed ? <BmCheckIcon size={22} className="portal-home-objective-check" /> : <BmMedalIcon size={22} />}</span>
       <div className="min-w-0">
@@ -539,7 +540,7 @@ function MonthlyAttendanceIndicator({ data }: { data: PortalData }) {
   const detail = percentage === null ? "Sin registros este mes" : `${attended} ${attended === 1 ? "presente" : "presentes"} este mes`;
   const finalDisplay = percentage === null ? "—" : `${percentage.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%`;
   const display = percentage === null ? "—" : `${visiblePercentage.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%`;
-  return <Link href="/portal/asistencias" aria-label={`Ver detalle de asistencia mensual. ${percentage === null ? "Sin registros este mes." : `${finalDisplay}. ${detail}.`}`} className="portal-home-interactive group absolute right-0 top-0 z-10 flex w-[5.4rem] cursor-pointer flex-col items-center gap-1 rounded-2xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 min-[390px]:w-[6.2rem] sm:w-[9rem] sm:gap-1.5" title="Ver detalle de asistencias">
+  return <Link data-portal-tour="attendance" href="/portal/asistencias" aria-label={`Ver detalle de asistencia mensual. ${percentage === null ? "Sin registros este mes." : `${finalDisplay}. ${detail}.`}`} className="portal-home-interactive group absolute right-0 top-0 z-10 flex w-[5.4rem] cursor-pointer flex-col items-center gap-1 rounded-2xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 min-[390px]:w-[6.2rem] sm:w-[9rem] sm:gap-1.5" title="Ver detalle de asistencias">
     <span className="relative grid size-[82px] place-items-center rounded-full border border-zinc-700/70 shadow-[0_8px_22px_rgba(0,0,0,.28)] transition group-hover:border-yellow-400/40 min-[390px]:size-[86px] sm:size-[6.5rem]" style={{ background: `conic-gradient(var(--bm-accent) ${angle}deg,var(--border-soft) 0deg)` }}><span className="absolute inset-[7px] rounded-full bg-[#0b0b0b] sm:inset-2" /><strong className="relative text-lg font-black tabular-nums text-[var(--brand-text)] sm:text-xl">{display}</strong></span>
     <span className="text-[11px] font-bold uppercase tracking-[.2em] text-[var(--foreground-muted)] sm:text-[11px]">Asistencia</span>
     <span className="text-[11px] font-semibold leading-none text-[var(--brand-text)] sm:text-xs">Ver detalle <BmChevronRightIcon size={16} className="inline" /></span>
@@ -789,6 +790,7 @@ function PortalSchedules({ data }: { data: PortalData }) {
 
 export function WorkoutView({ data, selfService = false }: { data: OfflineWorkoutData; selfService?: boolean }) {
   const requestWorkout = useCallback(async <T,>(input: RequestInfo | URL, init: RequestInit | undefined, options: { fallback: string; scope: "portal" }): Promise<T> => {
+    if (isPortalTourRunning()) throw new Error("El tutorial no guarda entrenamientos.");
     if (!selfService && hasOfflineTraining(data.profile.id) && typeof init?.body === "string") return await saveOfflineWorkout(JSON.parse(init.body) as PortalWorkoutSession) as T;
     return apiRequest<T>(input, init, options);
   }, [data.profile.id, selfService]);
@@ -807,7 +809,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
   const [draft, setDraft] = useState<PortalWorkoutSession | null>(inProgress);
   const [saving, setSaving] = useState(false);
   const [savingAction, setSavingAction] = useState<"draft" | "final" | null>(null);
-  const [started, setStarted] = useState(Boolean(inProgress));
+  const [started, setStarted] = useState(isPortalTourRunning() ? false : Boolean(inProgress));
   const [finalOpen, setFinalOpen] = useState(false);
   const [allowIncomplete, setAllowIncomplete] = useState(false);
   const [finishComment, setFinishComment] = useState("");
@@ -869,6 +871,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
     return routine ? workoutDraftStorageKey(data.profile.id, routine.id, dayId, weekKey) : "";
   }, [data.profile.id, routine, weekKey]);
   const persistDraft = useCallback((value: PortalWorkoutSession) => {
+    if (isPortalTourRunning()) return;
     if (!selfService && hasOfflineTraining(data.profile.id)) void stageOfflineWorkout(value).catch((error: Error) => setError(error.message));
     else window.localStorage.setItem(storageKey(value.dayId), JSON.stringify(value));
   }, [data.profile.id, selfService, storageKey]);
@@ -881,13 +884,13 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
     if (databaseSession) return databaseSession;
     const currentStorageKey = storageKey(dayId);
     const saved = offlineWorkoutDraft(routine.id, dayId, weekKey) ?? (typeof window === "undefined" ? null : window.localStorage.getItem(currentStorageKey));
-    if (typeof window !== "undefined") window.localStorage.removeItem(legacyWorkoutDraftStorageKey(data.profile.id, dayId));
+    if (!isPortalTourRunning() && typeof window !== "undefined") window.localStorage.removeItem(legacyWorkoutDraftStorageKey(data.profile.id, dayId));
     if (saved) {
       try {
         const parsed = JSON.parse(saved) as PortalWorkoutSession;
         if (parsed.routineId === routine.id && parsed.dayId === dayId && parsed.status === "en_progreso" && sessionBelongsToWeek(parsed, weekKey)) return parsed;
-        window.localStorage.removeItem(currentStorageKey);
-      } catch { window.localStorage.removeItem(currentStorageKey); }
+        if (!isPortalTourRunning()) window.localStorage.removeItem(currentStorageKey);
+      } catch { if (!isPortalTourRunning()) window.localStorage.removeItem(currentStorageKey); }
     }
     const now = new Date();
     const dateKey = todayKey;
@@ -907,7 +910,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
       setDraft(next);
       setOpenExerciseId(null);
       const saved = window.localStorage.getItem(storageKey(selectedDayId));
-      setStarted(next?.status === "en_progreso" && Boolean(next.id || saved || offlineWorkoutDraft(routine?.id ?? "", selectedDayId, weekKey)));
+      setStarted(!isPortalTourRunning() && next?.status === "en_progreso" && Boolean(next.id || saved || offlineWorkoutDraft(routine?.id ?? "", selectedDayId, weekKey)));
     }, 0);
     return () => window.clearTimeout(timer);
     // freshDraft reads the current server payload; this initialization only runs while draft is empty.
@@ -972,6 +975,14 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
     setError("");
     setFinalOpen(false);
   }
+
+  useEffect(() => {
+    const preview = () => {
+      if (isPortalTourRunning() && document.documentElement.dataset.portalTourStep === "training" && draft?.exercises[0]) setFocusExerciseId(draft.exercises[0].exerciseId);
+    };
+    preview(); window.addEventListener("arez:tour:target", preview);
+    return () => window.removeEventListener("arez:tour:target", preview);
+  }, [draft]);
 
   function beginWith(next: PortalWorkoutSession) {
     if (started) return next;
@@ -1084,7 +1095,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
   }
 
   useEffect(() => {
-    if (sessionFinalizingRef.current || !started || !draft || draft.status === "finalizado") return;
+    if (isPortalTourRunning() || sessionFinalizingRef.current || !started || !draft || draft.status === "finalizado") return;
     persistDraft(draft);
     if (workoutDurationError(draft.durationMinutes)) return;
     const signature = JSON.stringify(draft);
@@ -1269,7 +1280,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
           {instructions.structural.length > 0 && <div data-structural-instructions className="space-y-2 border-t border-yellow-400/10 bg-yellow-400/[.035] px-3 py-3 sm:px-4">{instructions.structural.map((instruction) => <div key={`${instruction.label}-${instruction.text}`} className="flex items-start gap-2.5 rounded-xl border border-yellow-400/20 bg-zinc-950/70 px-3 py-2.5"><span className="mt-0.5 shrink-0 rounded-md bg-yellow-400/10 px-2 py-1 text-[11px] font-black tracking-wide text-[var(--brand-text)]">{instruction.label}</span><p className="min-w-0 text-xs leading-relaxed text-zinc-200">{instruction.text}</p></div>)}</div>}
           {focused && <div className="workout-focus-guidance" aria-live="polite"><p className="workout-focus-eyebrow">{!started ? "Prepará tu primera serie" : completed ? "Ejercicio completado" : `Serie ${currentFocusSet(exercise) + 1} de ${exercise.sets.length}`}</p><p>{!started ? "Revisá la carga y empezá cuando estés listo." : focusFeedback || (exerciseRestTimer.timer?.status === "running" || exerciseRestTimer.timer?.status === "paused" ? "Recuperá el aire. Tu próxima serie ya está lista." : "Completá la serie y registrá tu esfuerzo.")}</p></div>}
           {open && <div id={`exercise-${exercise.exerciseId}`} className="border-t border-zinc-800 px-3 pb-4 pt-3 sm:px-4">
-            <div className="portal-routine-sets overflow-hidden rounded-xl border">
+            <div data-portal-tour={focused ? "training" : undefined} className="portal-routine-sets overflow-hidden rounded-xl border">
               <div aria-hidden="true" className="grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1 border-b border-zinc-800 px-2 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-[var(--foreground-muted)]"><span>Serie</span><span>Kg</span><span>Reps</span><span>{programmed?.effortType ?? "RIR"}</span><span>✓</span></div>
               {exercise.sets.map((set, setIndex) => <div key={set.setNumber} data-current={(!focused || started) && !set.completed && setIndex === exercise.sets.findIndex((item) => !item.completed)} className={`grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1 border-b border-zinc-800/70 px-2 py-0 last:border-0 ${set.completed ? "portal-routine-set-complete" : ""}`}><span className="text-center text-xs font-black text-[var(--brand-text)]">{set.setNumber}</span><label><span className="sr-only">Kilogramos de la serie {set.setNumber}</span><input aria-label={`Kg de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" step=".25" value={set.weight ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">Repeticiones de la serie {set.setNumber}</span><input aria-label={`Reps de la serie ${set.setNumber}`} inputMode="numeric" type="number" min="0" value={set.repetitions ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { repetitions: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">{programmed?.effortType ?? "RIR"} de la serie {set.setNumber}</span><input aria-label={`${programmed?.effortType ?? "RIR"} de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" max="10" step=".5" value={set.effort ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { effort: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label className="grid min-h-10 place-items-center"><span className="sr-only">Serie {set.setNumber} completada</span><input aria-label={`Serie ${set.setNumber} completada`} type="checkbox" disabled={focused && (!started || (!set.completed && Boolean(focusSetValidation(set))))} checked={set.completed} onChange={(event) => void updateSetCompletion(exerciseIndex, setIndex, event.target.checked)} className="h-5 w-5 accent-yellow-400" /></label></div>)}
             </div>

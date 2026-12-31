@@ -13,7 +13,7 @@ import { isCompetitiveGamificationEligible, wasCompetitiveDuringMembership } fro
 import { reconcileInformativeQuickLogPoints } from "@/lib/quick-log-point-reconciliation";
 import { pointLevel } from "@/lib/point-level";
 
-export async function loadPointRanking(period: PointRankingPeriod, workspaceId: string, selectedMonth?: string) {
+export async function loadPointRanking(period: PointRankingPeriod, workspaceId: string, selectedMonth?: string, readOnly = false) {
   if (!workspaceId) throw new Error("Workspace requerido para ranking.");
   const monthBounds = period === "month" && selectedMonth ? pointMonthBounds(selectedMonth) : null;
   const from = monthBounds?.from ?? pointPeriodStart(period);
@@ -23,7 +23,7 @@ export async function loadPointRanking(period: PointRankingPeriod, workspaceId: 
   const students = allStudents.filter((record) => (record.data as unknown as Student).status !== "inactivo" &&
     (record.data as unknown as Student).rankingParticipation !== false && (sportsStart || isCompetitiveGamificationEligible(record.serviceType)));
   const studentIds = students.map((student) => student.id);
-  if (!sportsStart && (!selectedMonth || selectedMonth === argentinaDateKey().slice(0, 7))) await reconcileInformativeQuickLogPoints(studentIds);
+  if (!readOnly && !sportsStart && (!selectedMonth || selectedMonth === argentinaDateKey().slice(0, 7))) await reconcileInformativeQuickLogPoints(studentIds);
   const [allMovements, membershipPeriods] = await Promise.all([
     prisma.studentPointTransaction.findMany({ where: { active: true, studentId: { in: studentIds } }, select: { id: true, studentId: true, eventKey: true, eventType: true, points: true, description: true, occurredAt: true }, orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }] }),
     prisma.studentMembershipHistory.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, startDate: true, endDate: true, serviceType: true } }),

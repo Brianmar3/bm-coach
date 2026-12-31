@@ -1,4 +1,6 @@
 "use client";
+import { PortalTour } from "@/componentes/portal-tour";
+import { portalLinkActive } from "@/lib/portal-tour";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -140,20 +142,7 @@ export function PortalShell({
   const isHome = pathname === "/portal";
   const showNavigationQuickLog = serviceType !== "MIXED";
   const mobileQuickLogIndex = Math.ceil(links.length / 2);
-  const isLinkActive = (href: string) => {
-    if (href === "/portal/clases" && (pathname.startsWith("/portal/registro") || pathname.startsWith("/portal/asistencias"))) {
-      return true;
-    }
-    if (
-      href === "/portal/rutina" &&
-      ["/portal/entrenamiento", "/portal/historial", "/portal/comentarios", "/portal/progreso"].some(
-        (route) => pathname.startsWith(route),
-      )
-    ) {
-      return true;
-    }
-    return href === "/portal" ? pathname === href : pathname.startsWith(href);
-  };
+  const isLinkActive = (href: string) => portalLinkActive(pathname, href);
   const linkStyle = (href: string) => {
     return isLinkActive(href)
       ? "text-yellow-400"
@@ -201,6 +190,7 @@ export function PortalShell({
       </main>
 
       <RestTimerIndicator />
+      <PortalTour />
 
       <nav
         aria-label="Navegación móvil del portal"

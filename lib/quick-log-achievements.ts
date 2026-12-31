@@ -255,6 +255,7 @@ function numericSummary(item: {
 export async function loadQuickLogAchievements(
   studentId: string,
   transaction?: DbClient,
+  readOnly = false,
 ): Promise<PortalAchievement[]> {
   const db = transaction ?? prisma;
   let [items, count] = await Promise.all([
@@ -278,7 +279,7 @@ export async function loadQuickLogAchievements(
       },
     }),
   ]);
-  if (!transaction && count > 0 && items.length === 0) {
+  if (!readOnly && !transaction && count > 0 && items.length === 0) {
     await prisma.$transaction(
       (transaction) =>
         recalculateQuickLogAchievements(transaction, studentId),

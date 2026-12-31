@@ -6,6 +6,7 @@ import { StudentPhoto } from "@/componentes/student-photo";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OFFLINE_EXERCISES_CHANGED } from "@/lib/offline-classes";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { QuickLog, QuickLogType } from "@/types/quick-log";
 import { normalizeExerciseName } from "@/lib/exercise-name";
 import { announceNewAchievements, type CelebrationAchievement } from "@/componentes/achievement-celebration";
@@ -39,16 +40,17 @@ function QuickLogTypeIcon({ type }: { type: QuickLogType }) {
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 
 export function QuickNoteButton({ placement }: { placement: "navigation" | "inline" }) {
+  const active = usePathname().startsWith("/portal/registro");
   const className = placement === "navigation"
     ? "group relative grid h-14 w-14 aspect-square shrink-0 -translate-y-2 place-items-center self-center justify-self-center rounded-full border border-yellow-400/45 bg-zinc-950 text-xl font-black text-yellow-300 shadow-[0_8px_22px_rgba(250,204,21,.08),0_10px_28px_rgba(0,0,0,.55)] transition-[color,background-color,border-color,transform,box-shadow] duration-150 hover:border-yellow-300/70 hover:bg-yellow-400/[.06] active:-translate-y-1 active:scale-95 active:shadow-[0_0_18px_rgba(250,204,21,.18),0_8px_20px_rgba(0,0,0,.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
     : "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-400/[.05] px-3 text-xs font-black text-yellow-300 transition hover:border-yellow-400/50 hover:bg-yellow-400/[.09] active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300";
-  return <Link href="/portal/registro?new=1" onClick={(event) => {
+  return <Link data-portal-tour="quick-button" aria-current={active ? "page" : undefined} data-active={active || undefined} href="/portal/registro?new=1" onClick={(event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (window.location.pathname === "/portal/registro") {
       event.preventDefault();
       window.dispatchEvent(new Event("quick-log:create"));
     }
-  }} aria-label="Abrir registro rápido" className={className}><BmPlusIcon size={placement === "navigation" ? 24 : 16} /><span className={placement === "navigation" ? "sr-only" : ""}>Registro rápido</span></Link>;
+  }} aria-label="Abrir registro rápido" className={`${className} ${active ? "ring-2 ring-yellow-400 bg-yellow-400/10" : ""}`}><BmPlusIcon size={placement === "navigation" ? 24 : 16} /><span className={placement === "navigation" ? "sr-only" : ""}>Registro rápido</span></Link>;
 }
 
 const KIND_LABEL: Record<QuickLogKind, string> = { strength: "Ejercicio de fuerza", time: "Tiempo", rounds: "Vueltas", amrap: "AMRAP", emom: "EMOM", cardio: "Cardio", intervals: "Intervalos", note: "Nota libre" };
@@ -228,7 +230,7 @@ export function QuickLogHistory({ startCreating = false }: { startCreating?: boo
       setError("No se pudo confirmar la eliminación de la foto. Revisá tu conexión y actualizá los registros antes de reintentar.");
     }
   }
-  return <div><div className="portal-home-class-row"><PortalSectionHeading icon={BmBarbellIcon} kicker="Registro personal" title="Mis registros" subtitle={`${logs.length} ${logs.length === 1 ? "registro" : "registros"} · ${distinctExercises} ${distinctExercises === 1 ? "ejercicio" : "ejercicios"}`} />{!creating && <button onClick={() => setCreating(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 px-4 py-2.5 text-sm font-black text-zinc-950 shadow-[0_10px_28px_rgba(250,204,21,.14)] transition active:scale-[.98]"><BmPlusIcon size={17} />Nuevo registro</button>}</div>
+  return <div data-portal-tour={!loading && !error ? "records" : undefined}><div className="portal-home-class-row"><PortalSectionHeading icon={BmBarbellIcon} kicker="Registro personal" title="Mis registros" subtitle={`${logs.length} ${logs.length === 1 ? "registro" : "registros"} · ${distinctExercises} ${distinctExercises === 1 ? "ejercicio" : "ejercicios"}`} />{!creating && <button onClick={() => setCreating(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 px-4 py-2.5 text-sm font-black text-zinc-950 shadow-[0_10px_28px_rgba(250,204,21,.14)] transition active:scale-[.98]"><BmPlusIcon size={17} />Nuevo registro</button>}</div>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}{notice && <p role="status" className="mt-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{notice}</p>}
     {creating ? <GuidedQuickLogForm close={() => setCreating(false)} saved={async () => { window.dispatchEvent(new Event(OFFLINE_EXERCISES_CHANGED)); setNotice("Registro guardado correctamente."); await load(); }} /> : <>
     <div className="portal-home-class-row mt-5 grid grid-cols-2 rounded-xl border border-zinc-800 bg-zinc-950 p-1" style={{ animationDelay: "65ms" }} role="tablist" aria-label="Vista de registros"><button type="button" role="tab" aria-selected={view === "chronological"} onClick={() => setView("chronological")} className={`min-h-10 rounded-lg border text-sm font-semibold transition ${view === "chronological" ? "border-yellow-400/55 bg-yellow-400/[.08] text-yellow-300" : "border-transparent text-zinc-400"}`}>Cronológico</button><button type="button" role="tab" aria-selected={view === "exercises"} onClick={() => setView("exercises")} className={`min-h-10 rounded-lg border text-sm font-semibold transition ${view === "exercises" ? "border-yellow-400/55 bg-yellow-400/[.08] text-yellow-300" : "border-transparent text-zinc-400"}`}>Por ejercicio</button></div>

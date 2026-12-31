@@ -543,8 +543,11 @@ export async function syncStudentPoints(
 export async function loadStudentPointSummary(
   studentId: string,
   recentLimit = 8,
+  readOnly = false,
 ): Promise<StudentPointSummary> {
-  const { total } = await syncStudentPoints(studentId, { notify: false });
+  const { total } = readOnly
+    ? { total: (await prisma.studentPointTransaction.aggregate({ where: { studentId, active: true }, _sum: { points: true } }))._sum.points ?? 0 }
+    : await syncStudentPoints(studentId, { notify: false });
   const [recent, monthly] = await Promise.all([
     prisma.studentPointTransaction.findMany({
       where: { studentId, active: true },

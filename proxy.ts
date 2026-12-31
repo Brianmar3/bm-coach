@@ -1,3 +1,4 @@
+import { PORTAL_TOUR_COOKIE, portalTourBlocksMutation } from "@/lib/portal-tour";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_SESSION_COOKIE, PLATFORM_SESSION_COOKIE, adminAuthError, verifyAdminSessionValue } from "@/lib/admin-auth";
@@ -39,6 +40,9 @@ function privateMasterResponse(response: NextResponse) {
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (portalTourBlocksMutation(request.cookies.get(PORTAL_TOUR_COOKIE)?.value === "1", path, request.method)) {
+    return NextResponse.json({ error: "Terminá u omití el tutorial para realizar esta acción." }, { status: 409 });
+  }
   // Vercel cron has no trainer session; the route validates CRON_SECRET itself.
   if (path === "/api/cron/payment-reminders") return NextResponse.next();
   if (path === "/api/cron/master-memberships") return NextResponse.next();

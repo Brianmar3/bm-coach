@@ -434,6 +434,7 @@ function NotificationCenter({ audience }: { audience: Audience }) {
     <>
       <button
         ref={triggerRef}
+        data-portal-tour={audience === "student" ? "notifications" : undefined}
         type="button"
         onClick={() => {
           setPosition(null);

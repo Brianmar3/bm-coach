@@ -1,3 +1,4 @@
+import { portalTourReadOnly } from "@/lib/portal-tour-server";
 import { randomUUID } from "node:crypto";
 import { removeStudentPhoto, studentPhotoToken, uploadStudentPhoto } from "@/lib/student-media-storage";
 import { Prisma } from "@prisma/client";
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   const query = params.get("query")?.trim().slice(0, 100) ?? "";
   const from = params.get("from");
   const to = params.get("to");
-  await loadQuickLogAchievements(session.studentId);
+  await loadQuickLogAchievements(session.studentId, undefined, await portalTourReadOnly());
   const logs = await prisma.quickLog.findMany({
     where: {
       studentId: session.studentId,

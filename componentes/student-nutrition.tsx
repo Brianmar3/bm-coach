@@ -157,7 +157,7 @@ export function StudentNutrition() {
   }
 
   return (
-    <div className="nutrition-home mx-auto min-w-0 max-w-5xl">
+    <div data-portal-tour={data && !error ? "nutrition" : undefined} className="nutrition-home mx-auto min-w-0 max-w-5xl">
       <PortalSectionHeading icon={BmNutritionIcon} kicker="Nutrición" title="Mi nutrición" subtitle="Tus hábitos, comidas y planificación" />
       {error && <p role="alert" className="nutrition-feedback is-error">{error}</p>}
       {message && <p role="status" className="nutrition-feedback">{message}</p>}

@@ -1,4 +1,5 @@
 "use client";
+import { isPortalTourRunning } from "@/lib/portal-tour";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -48,7 +49,7 @@ export function AchievementCelebration({ children, isHome = false, achievementsH
     setQueue(existing => reconcileWeeklyCelebration(existing, mission, confirmedRef.current));
   }, []);
   const check = useCallback(async () => {
-    if (checking.current || document.visibilityState !== "visible") return;
+    if (isPortalTourRunning() || checking.current || document.visibilityState !== "visible") return;
     checking.current = true;
     try {
       const response = await fetch("/api/portal/achievements/celebration", { cache: "no-store" });
@@ -97,7 +98,7 @@ export function AchievementCelebration({ children, isHome = false, achievementsH
   }, []);
 
   useEffect(() => {
-    if (!candidate || current || claiming.current || document.visibilityState !== "visible") return;
+    if (isPortalTourRunning() || !candidate || current || claiming.current || document.visibilityState !== "visible") return;
     claiming.current = true;
     void fetch("/api/portal/achievements/celebration", {
       method: "POST", headers: { "Content-Type": "application/json" },

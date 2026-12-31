@@ -1,3 +1,4 @@
+import { portalTourReadOnly } from "@/lib/portal-tour-server";
 import { activeSportsPointStart } from "@/lib/sports-point-policy";
 import { ownedStudentBlob, studentProfilePhoto } from "@/lib/student-media";
 import { offlineScope } from "@/lib/offline-training-types";
@@ -35,7 +36,7 @@ import { normalizeTransferDetails } from "@/lib/transfer-payment";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function loadHomeInsights(studentId: string, workspaceId: string, primaryScheduleId: string | null, joinedAt: string, studentStatus: string, plan: string, todayKey: string, weekStart: Date, includeClasses: boolean, serviceType: "CLASSES" | "PERSONALIZED" | "MIXED", pointMovementLimit = 8) {
+async function loadHomeInsights(studentId: string, workspaceId: string, primaryScheduleId: string | null, joinedAt: string, studentStatus: string, plan: string, todayKey: string, weekStart: Date, includeClasses: boolean, serviceType: "CLASSES" | "PERSONALIZED" | "MIXED", pointMovementLimit = 8, readOnly = false) {
   const activityStartKey = joinedAt && joinedAt > BM_TRAINING_START_DATE ? joinedAt : BM_TRAINING_START_DATE;
   const activityStart = dateKeyToDatabase(activityStartKey);
   const meaningfulEvaluation = {
@@ -70,10 +71,10 @@ async function loadHomeInsights(studentId: string, workspaceId: string, primaryS
     prisma.physicalEvaluation.findMany({ where: { ...meaningfulEvaluation, date: { gte: activityStart } }, select: { date: true }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] }),
     includeClasses ? prisma.classWorkoutLog.findFirst({ where: { studentId, occurrence: { workspaceId }, status: "COMPLETED", classDateSnapshot: { gte: activityStart } }, select: { classDateSnapshot: true }, orderBy: [{ classDateSnapshot: "asc" }, { createdAt: "asc" }] }) : Promise.resolve(null),
     loadStrengthAchievements(studentId, activityStart),
-    loadQuickLogAchievements(studentId),
+    loadQuickLogAchievements(studentId, undefined, readOnly),
     loadUnifiedRecordAchievements(studentId, activityStart),
     prisma.trainingRoutine.count({ where: activePortalRoutineWhere(studentId, workspaceId) }),
-    loadStudentPointSummary(studentId, pointMovementLimit),
+    loadStudentPointSummary(studentId, pointMovementLimit, readOnly),
   ]);
   const currentAttendance: PortalAttendanceRecord[] = newAttendanceDates.map((item) => ({
     id: item.id,
@@ -111,7 +112,7 @@ async function loadHomeInsights(studentId: string, workspaceId: string, primaryS
   const hasClassParticipation = includeClasses && (Boolean(primaryScheduleId) || attendedClassDates.length > 0 || Boolean(firstStrengthLog));
   const weeklyGoal = includeClasses ? planDays(plan) ?? 0 : 0;
   const hasPreviousMonthData = (previousMonthAttendance?.total ?? 0) > 0;
-  const weeklyMission = await withWeeklyCelebrationState(studentId, await loadCurrentWeeklyMission(studentId, todayKey));
+  const weeklyMission = await withWeeklyCelebrationState(studentId, await loadCurrentWeeklyMission(studentId, todayKey, readOnly));
   const currentWeek = weekRange(todayKey);
   const weeklyPoints = weeklyMission?.state === "COMPLETED" && currentWeek
     ? (await prisma.studentPointTransaction.aggregate({
@@ -153,6 +154,7 @@ export async function GET(request: Request) {
     const session = await getPortalSession();
     if (!session) return Response.json({ error: "Sesión no válida." }, { status: 401 });
     if (session.credential.mustChangePassword) return Response.json({ error: "Debés cambiar tu contraseña temporal.", code: "PASSWORD_CHANGE_REQUIRED" }, { status: 403 });
+    const readOnly = await portalTourReadOnly();
     const studentId = session.studentId;
     const serviceType = session.credential.student.serviceType;
     const groupClassesEnabled = hasGroupClasses(serviceType);
@@ -165,7 +167,7 @@ export async function GET(request: Request) {
     const weekStart = new Date(today); weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
     const student = session.credential.student.data as unknown as Student;
     const homeInsightsPromise = section === "inicio" || section === "puntos" || section === "puntos-historial"
-      ? loadHomeInsights(studentId, session.credential.student.workspaceId ?? "", session.credential.student.primaryScheduleId, student.joinedAt, student.status, student.plan, todayKey, weekStart, groupClassesEnabled, serviceType, section === "puntos-historial" ? 40 : 8)
+      ? loadHomeInsights(studentId, session.credential.student.workspaceId ?? "", session.credential.student.primaryScheduleId, student.joinedAt, student.status, student.plan, todayKey, weekStart, groupClassesEnabled, serviceType, section === "puntos-historial" ? 40 : 8, readOnly)
       : Promise.resolve({ weeklyWorkoutCount: 0, classesAttendedThisMonth: 0, monthlyAttendancePercentage: null, classesAttendedPreviousMonth: null, previousMonthAttendancePercentage: null, hasClassParticipation: false, weeklyMission: null, weeklyPoints: null, achievements: [], points: { total: 0, monthlyTotal: 0, latest: null, recent: [], nextTarget: 50, pointsToNextTarget: 50 } });
     const [routine, evaluations, legacyEvaluationRecords, payments, events, workoutSessions, comments, nextClass, homeInsights, settingsRecord, studentSchedules, paymentObligationRecords, paidAmountsByPeriod] = await Promise.all([
       prisma.trainingRoutine.findFirst({ where: activePortalRoutineWhere(studentId, session.credential.student.workspaceId ?? ""), include: routineInclude, orderBy: { updatedAt: "desc" } }),

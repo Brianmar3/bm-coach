@@ -1,3 +1,4 @@
+import { portalTourReadOnly } from "@/lib/portal-tour-server";
 import { activeSportsPointStart } from "@/lib/sports-point-policy";
 import { getPortalSession } from "@/lib/portal-auth";
 import { loadStudentPointSummary } from "@/lib/student-points";
@@ -12,7 +13,8 @@ export async function GET() {
 
   const workspaceId = session.credential.student.workspaceId;
   if (!workspaceId) return Response.json({ error: "Workspace pendiente de configurar." }, { status: 403 });
-  const ranking = await loadPointRanking("month", workspaceId);
+  const readOnly = await portalTourReadOnly();
+  const ranking = await loadPointRanking("month", workspaceId, undefined, readOnly);
   const currentIndex = ranking.findIndex((entry) => entry.studentId === session.studentId);
   return Response.json({
     period: "month",
@@ -20,7 +22,7 @@ export async function GET() {
     currentPosition: currentIndex >= 0 ? currentIndex + 1 : null,
     currentPoints: currentIndex >= 0 ? ranking[currentIndex].total
       : (session.credential.student.data as { rankingParticipation?: boolean }).rankingParticipation === false
-        ? (await loadStudentPointSummary(session.studentId)).monthlyTotal : 0,
+        ? (await loadStudentPointSummary(session.studentId, 8, readOnly)).monthlyTotal : 0,
     ranking: ranking.map(({ studentId, studentName, profileImageUrl, total }) => ({
       studentId,
       studentName,

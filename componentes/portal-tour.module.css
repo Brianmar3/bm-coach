@@ -1,0 +1,18 @@
+.dialog { --tour-safe-top: env(safe-area-inset-top, 0px); --tour-safe-bottom: env(safe-area-inset-bottom, 0px); position: fixed; inset: 0; margin: 0; padding: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; background: transparent; color: var(--foreground); overflow: hidden; }
+.dialog::backdrop { background: transparent; }
+.shade { position: fixed; inset: 0; touch-action: none; }
+.card { box-sizing: border-box; position: fixed; padding: 20px; border: 1px solid var(--brand-text, #d6b56b); border-radius: 20px; background: var(--background, #111); color: var(--foreground, #eee); box-shadow: 0 16px 60px #0008; overflow-y: auto; overscroll-behavior: contain; outline: none; animation: appear .18s ease-out; }
+.card h2 { font-size: 1.15rem; font-weight: 800; line-height: 1.3; margin: 6px 0 10px; }
+.card p { font-size: .875rem; line-height: 1.6; }
+.card .progress { color: var(--brand-text, #d6b56b); font-size: .75rem; margin: 0; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.controls button { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border, #8886); font-size: .8rem; font-weight: 700; cursor: pointer; }
+.controls button[data-primary] { background: var(--bm-accent, #d6b56b); color: var(--bm-accent-contrast, #111); }
+.controls button:disabled { opacity: .4; cursor: default; }
+.controls button:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
+.arrow { position: absolute; width: 10px; height: 10px; background: var(--brand-text); transform: translateX(-50%) rotate(45deg); }
+.arrow[data-direction="up"] { top: 0; }
+.arrow[data-direction="down"] { bottom: 0; }
+.error { color: var(--danger, #d66); }
+@keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
