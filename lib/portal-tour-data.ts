@@ -16,5 +16,5 @@ export async function portalTourCapabilities(studentId: string, workspaceId: str
   ]);
   // Nutrition and evaluations are universal routes in the current client portal.
   // Assistant follows the existing provider + consent + personalization gate.
-  return { classes: active && serviceType !== "PERSONALIZED", routine, weekly: Boolean(weekly && (!weekly.unavailable || weekly.personalizedGoal && !weekly.personalizedGoal.unavailable)), points: Boolean(activeSportsPointStart()) || isCompetitiveGamificationEligible(serviceType), nutrition: true, assistant: nutritionAIStatus().configured && Boolean(nutrition?.consentAt && nutrition.personalizationEnabled) };
+  return { personalized: serviceType !== "CLASSES", classes: active && serviceType !== "PERSONALIZED", routine, weekly: Boolean(weekly), points: Boolean(activeSportsPointStart()) || isCompetitiveGamificationEligible(serviceType), nutrition: true, assistant: nutritionAIStatus().configured && Boolean(nutrition?.consentAt && nutrition.personalizationEnabled) };
 }

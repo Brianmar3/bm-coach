@@ -59,7 +59,7 @@ function EmptyEvaluations() {
   return <section className="evaluation-section evaluation-empty-page" aria-labelledby="evaluation-empty-title">
     <p className="evaluation-empty-eyebrow">TU PRIMERA EVALUACIÓN</p>
     <span className="evaluation-empty-icon" aria-hidden="true"><BmEvaluationIcon size={26}/></span>
-    <h2 id="evaluation-empty-title">Todavía no tenés evaluaciones</h2>
+    <h2 data-portal-tour="evaluations" id="evaluation-empty-title">Todavía no tenés evaluaciones</h2>
     <p className="evaluation-empty-description">Cuando tu entrenador cargue la primera, acá vas a poder seguir tus cambios y comparar tu evolución.</p>
     <ul>
       <li><BmHealthIcon size={20}/><div><strong>Medidas y composición</strong><small>Peso, medidas y datos corporales</small></div></li>
@@ -90,7 +90,7 @@ export function PortalEvaluationsDashboard({ evaluations }: { evaluations: Stude
     </div>;
   }
   return <div className="portal-evaluation">
-    <section className="evaluation-hero"><p className="evaluation-eyebrow">Tu última evaluación</p><h2>{showDate(current.date)}</h2><p>{evaluationName(current)} <span className="evaluation-status">{statusLabel(current.status)}</span></p><p className="evaluation-next">Próxima evaluación: <strong>{current.reassessmentDate ? showDate(current.reassessmentDate) : "Sin fecha programada"}</strong></p></section>
+    <section data-portal-tour="evaluations" className="evaluation-hero"><p className="evaluation-eyebrow">Tu última evaluación</p><h2>{showDate(current.date)}</h2><p>{evaluationName(current)} <span className="evaluation-status">{statusLabel(current.status)}</span></p><p className="evaluation-next">Próxima evaluación: <strong>{current.reassessmentDate ? showDate(current.reassessmentDate) : "Sin fecha programada"}</strong></p></section>
     <Metrics current={current}/>
     <Section title="Tu evolución"><Evolution evaluations={history}/></Section>
     <Section title="Áreas evaluadas"><Areas current={current} previous={history[1]}/></Section>

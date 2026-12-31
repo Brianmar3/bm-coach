@@ -275,10 +275,10 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
     );
 
   return (
-    <div data-portal-tour="agenda" className="mx-auto w-full max-w-5xl pb-4">
+    <div className="mx-auto w-full max-w-5xl pb-4">
       <PortalSectionHeading icon={BmCalendarIcon} kicker="Agenda presencial" title="Tus próximas clases" subtitle="Consultá tus horarios y confirmá tu asistencia." action={showQuickLogAction ? <QuickNoteButton placement="inline" /> : undefined} />
 
-      <nav aria-label="Vista de clases" className="portal-home-class-row mt-6 portal-class-tabs grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[.1] bg-zinc-950/80 shadow-[inset_0_1px_rgba(255,255,255,.03)]" style={{ animationDelay: "65ms" }}>
+      <nav data-portal-tour="agenda" aria-label="Vista de clases" className="portal-home-class-row mt-6 portal-class-tabs grid grid-cols-2 overflow-hidden rounded-2xl border border-white/[.1] bg-zinc-950/80 shadow-[inset_0_1px_rgba(255,255,255,.03)]" style={{ animationDelay: "65ms" }}>
         <button
           type="button"
           aria-pressed={!showWeek}
@@ -348,7 +348,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
       )}
 
       <details className="portal-home-class-row group mt-4 overflow-hidden rounded-2xl border border-white/[.08] bg-[#151517] transition hover:border-yellow-400/25 sm:mt-5" style={{ animationDelay: "195ms" }}>
-        <summary aria-label="Ver mis horarios semanales" className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-3 p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-300">
+        <summary data-portal-tour="schedules" aria-label="Ver mis horarios semanales" className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-3 p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-300">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-yellow-400/25 bg-yellow-400/[.07] text-yellow-300"><BmCalendarIcon size={21} /></span><div className="min-w-0 flex-1">
             <h2 className="font-black text-zinc-100">Mis horarios semanales</h2>
             <p className="mt-0.5 text-[11px] text-zinc-400 sm:mt-1 sm:text-xs">{data.scheduleLabels.length} {data.scheduleLabels.length === 1 ? "horario vigente" : "horarios vigentes"}</p>

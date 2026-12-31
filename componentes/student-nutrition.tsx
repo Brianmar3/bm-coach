@@ -157,7 +157,7 @@ export function StudentNutrition() {
   }
 
   return (
-    <div data-portal-tour={data && !error ? "nutrition" : undefined} className="nutrition-home mx-auto min-w-0 max-w-5xl">
+    <div className="nutrition-home mx-auto min-w-0 max-w-5xl">
       <PortalSectionHeading icon={BmNutritionIcon} kicker="Nutrición" title="Mi nutrición" subtitle="Tus hábitos, comidas y planificación" />
       {error && <p role="alert" className="nutrition-feedback is-error">{error}</p>}
       {message && <p role="status" className="nutrition-feedback">{message}</p>}
@@ -166,12 +166,12 @@ export function StudentNutrition() {
       <section className="nutrition-today bm-surface-featured" aria-labelledby="nutrition-today-title">
         <BmNutritionIcon className="nutrition-hero-icon" size={98} aria-hidden="true" />
         <div><p className="nutrition-eyebrow">Resumen del día</p><h2 id="nutrition-today-title">{data?.recommendation.title}</h2><p className="nutrition-description">{data?.recommendation.message}</p></div>
-        <div className="nutrition-hero-actions">
+        <div data-portal-tour={data && !error ? "nutrition" : undefined} className="nutrition-hero-actions">
           <Link href="/portal/nutricion/ideas" className="bm-button bm-button-primary nutrition-primary-action">Explorar recetas <BmChevronRightIcon size={18} /></Link>
           {data?.recommendation && data.recommendation.href !== "/portal/nutricion/ideas" && <Link href={data.recommendation.href} className="nutrition-text-action">{data.recommendation.action}</Link>}
         </div>
       </section>
-      <nav className="nutrition-primary-nav" aria-label="Herramientas de Nutrición">
+      <nav data-portal-tour="nutrition-plan" className="nutrition-primary-nav" aria-label="Herramientas de Nutrición">
         {primaryLinks.map(([title, description, href, Icon]) => (
           <Link key={href} href={href} className="bm-surface nutrition-destination">
             <span className="nutrition-destination-icon"><Icon size={20} /></span>

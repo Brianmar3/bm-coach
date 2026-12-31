@@ -1,22 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableTourSteps, emptyTourState, normalizeTourState, transitionTour, portalLinkActive, portalTourBlocksMutation, type TourCapabilities } from "../lib/portal-tour.ts";
+import { availableTourSteps, tourStepPath, emptyTourState, normalizeTourState, transitionTour, portalLinkActive, portalTourBlocksMutation, type TourCapabilities } from "../lib/portal-tour.ts";
 import { positionTour } from "../lib/portal-tour-position.ts";
 const classes: TourCapabilities = { classes: true, routine: false, weekly: true, points: true, nutrition: true, assistant: false };
-const personal = { ...classes, classes: false, routine: true };
-const mixed = { ...classes, routine: true };
+const personal = { ...classes, classes: false, routine: true, personalized: true };
+const mixed = { ...classes, routine: true, personalized: true };
+test("Mixto reúne ambas modalidades sin duplicar las herramientas generales", () => {
+  const ids = (caps: TourCapabilities) => availableTourSteps(caps).map(step => step.id);
+  assert.deepEqual(new Set(ids(mixed)), new Set([...ids(classes), ...ids(personal)]));
+  const empty = ids({ ...mixed, routine: false });
+  for (const id of ["routine", "records", "record-history", "loads", "fee-history", "nutrition", "nutrition-plan", "assistant", "evaluations", "settings"]) assert.ok(empty.includes(id));
+  assert.equal(empty.includes("training"), false);
+  const entry = availableTourSteps(mixed).find(step => step.id === "records-entry")!;
+  assert.equal(tourStepPath(entry, mixed), "/portal/clases");
+  assert.equal(tourStepPath(entry, personal), "/portal");
+});
 for (const [service, capabilities] of Object.entries({ classes, personal, mixed })) {
   test(`${service}: pasos adaptativos con numeración sin huecos`, () => {
     const steps = availableTourSteps(capabilities);
     assert.equal(new Set(steps.map(s => s.id)).size, steps.length);
     assert.equal(steps.some(s => s.id === "agenda"), capabilities.classes);
     assert.equal(steps.some(s => s.id === "training"), capabilities.routine);
-    assert.equal(steps.some(s => s.id === "assistant"), false);
+    assert.equal(steps.some(s => s.id === "assistant"), capabilities.nutrition);
   });
 }
 test("sin datos: no inventa objetivos, rutina ni asistente; conserva estados vacíos universales", () => {
   const steps = availableTourSteps({ ...classes, weekly: false, points: false, classes: false, nutrition: false });
-  assert.deepEqual(steps.map(s => s.id), ["home", "records", "fee", "evaluations", "notifications", "profile"]);
+  assert.deepEqual(steps.map(s => s.id), ["home", "navigation", "records-entry", "records", "record-history", "loads", "fee", "fee-history", "evaluations", "notifications", "profile", "profile-info", "settings"]);
 });
 test("invitación única, omisión persistente y repetición voluntaria", () => {
   let state = transitionTour(emptyTourState(), { action: "offer", revision: 0 }, classes);
@@ -40,15 +50,15 @@ test("cambio de servicio: sólo ofrece herramientas nuevas, aunque antes se haya
   state = transitionTour(state, { action: "skip", revision: state.revision }, classes);
   state = transitionTour(state, { action: "offer", revision: state.revision }, mixed);
   state = transitionTour(state, { action: "start", revision: state.revision }, mixed);
-  assert.deepEqual(state.pending, ["routine", "training", "loads"]);
+  assert.deepEqual(state.pending, ["routine", "routine-day", "training", "workout-progress"]);
   state = transitionTour(state, { action: "visit", stepId: "agenda", revision: state.revision }, personal);
   assert.equal(state.seen.includes("agenda"), false);
 });
-test("nuevas funciones: asistente sólo al habilitar permisos; finalización no aprende pasos ausentes", () => {
+test("ampliación de Nutrición no aprende pasos ausentes y no repite la invitación", () => {
   let state = transitionTour(emptyTourState(), { action: "offer", revision: 0 }, classes);
   state = transitionTour(state, { action: "complete", revision: state.revision }, classes);
   state = transitionTour(state, { action: "offer", revision: state.revision }, { ...classes, assistant: true });
-  assert.deepEqual(state.pending, ["assistant"]); assert.deepEqual(state.seen, []);
+  assert.deepEqual(state.pending, []); assert.deepEqual(state.seen, []);
 });
 test("estado recibido se valida y descarta identificadores arbitrarios", () => {
   const state = normalizeTourState({ offered: ["home", "home", "foreign"], seen: [42], status: "invalid", revision: "1" });
@@ -81,4 +91,23 @@ test("demostración bloquea escrituras del portal y permite solamente lectura y 
 test("teclado y ventanas pequeñas nunca producen alturas negativas", () => {
   const p = positionTour(null, { left: 0, top: 30, width: 320, height: 220 }, 260, 100, 140);
   assert.ok(p.maxHeight > 0); assert.ok(p.top >= 30); assert.ok(p.top + p.maxHeight <= 250);
+});
+
+test("viewport desplazado y reducido: limita la tarjeta al espacio real sobre el objetivo", () => {
+  const viewport = { left: 14, top: 32, width: 360, height: 500 };
+  const target = { left: 34, top: 350, width: 290, height: 80 };
+  const p = positionTour(target, viewport, 330, 70, 48);
+  assert.equal(p.arrow, "down");
+  assert.equal(p.maxHeight, 236);
+  assert.ok(p.left >= viewport.left + 12);
+  assert.ok(p.left + p.width <= viewport.left + viewport.width - 12);
+  assert.ok(p.top >= viewport.top + 70);
+  assert.ok(p.top + Math.min(330, p.maxHeight) <= target.top - 12);
+});
+
+test("objetivo enorme: prioriza controles accesibles y no dibuja un spotlight tapado", () => {
+  const viewport = { left: 0, top: 0, width: 320, height: 440 };
+  const p = positionTour({ left: 10, top: 100, width: 300, height: 250 }, viewport, 310, 60, 50);
+  assert.equal(p.overlapsTarget, true); assert.equal(p.arrow, null);
+  assert.ok(p.top + Math.min(310, p.maxHeight) <= 390);
 });

@@ -69,7 +69,7 @@ export function PortalAttendanceView() {
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-400">Consultá la presencia real registrada por tu entrenador.</p>
     </header>
 
-    <div className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-800 bg-zinc-950 p-1" role="group" aria-label="Período de asistencia">
+    <div data-portal-tour="attendance-history" className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-800 bg-zinc-950 p-1" role="group" aria-label="Período de asistencia">
       {periods.map((option) => <button key={option.key} type="button" onClick={() => choosePeriod(option.key)} aria-pressed={period === option.key} className={`min-h-11 rounded-xl px-2 py-2 text-xs font-bold transition sm:text-sm ${period === option.key ? "bg-yellow-400 text-zinc-950 shadow-sm" : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"}`}>{option.label}</button>)}
     </div>
 

@@ -145,12 +145,12 @@ export function PortalRanking() {
   const month = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(today));
   const currentOnPodium = Boolean(ranking?.currentPosition && ranking.currentPosition <= 3);
 
-  return <div data-portal-tour={ranking && !error ? "ranking" : undefined} className="portal-ranking-page sports-ranking-page mx-auto w-full max-w-3xl">
+  return <div  className="portal-ranking-page sports-ranking-page mx-auto w-full max-w-3xl">
     <PortalSectionHeading icon={BmMedalIcon} kicker="Puntos del mes" title="Ranking mensual" subtitle="Tu posición y la tabla completa del mes actual" action={<PortalPointsBackLink />} className="portal-ranking-header portal-ranking-enter-item [--ranking-delay:40ms]" />
 
     {error ? <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-200">{error}</p> : !ranking ? <RankingSkeleton /> : <>
       <div className="sports-arena">
-        <section className="portal-ranking-summary portal-ranking-enter-item [--ranking-delay:110ms]" aria-label="Tu resumen mensual">
+        <section data-portal-tour="ranking" className="portal-ranking-summary portal-ranking-enter-item [--ranking-delay:110ms]" aria-label="Tu resumen mensual">
 
           {currentOnPodium && !reducedMotion && <span aria-hidden="true" className="pointer-events-none absolute inset-0">
             <i className="portal-ranking-celebration left-[18%] top-[25%]" />

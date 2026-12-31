@@ -161,7 +161,7 @@ export function PortalShell({
       <NativePushOnboarding audience="student" />
       <PortalHeader branding={currentBranding} studentName={studentName} profileImageUrl={currentProfileImageUrl} actions={<>{(sportsPoints || isCompetitiveGamificationEligible(serviceType)) && <Link href="/portal/ranking" aria-label="Abrir Ranking" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/20 text-yellow-300 transition-colors hover:bg-yellow-400/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"><BmTrophyIcon size={22} /></Link>}<StudentNotificationCenter /></>}>
         <nav
-          aria-label="Navegación del portal"
+          data-portal-tour="navigation" aria-label="Navegación del portal"
           className="mx-auto hidden max-w-6xl gap-5 px-5 pb-2 md:flex"
         >
           {links.map(([title, href]) => (
@@ -193,7 +193,7 @@ export function PortalShell({
       <PortalTour />
 
       <nav
-        aria-label="Navegación móvil del portal"
+        data-portal-tour="navigation" aria-label="Navegación móvil del portal"
         style={{ gridTemplateColumns: `repeat(${links.length + (showNavigationQuickLog ? 1 : 0)}, minmax(0, 1fr))` }}
         className={PORTAL_MOBILE_NAV_CLASS}
       >

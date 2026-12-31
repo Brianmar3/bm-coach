@@ -1,25 +1,247 @@
 export const PORTAL_TOUR_KEY = "welcome-v1";
 export const PORTAL_TOUR_COOKIE = "arezges_portal_tour";
-export type TourCapabilities = { classes: boolean; routine: boolean; weekly: boolean; points: boolean; nutrition: boolean; assistant: boolean };
-export type TourStep = { id: string; path: string; target: string; title: string; description: string; requires?: keyof TourCapabilities };
+export type TourCapabilities = { classes: boolean; routine: boolean; personalized?: boolean; weekly: boolean; points: boolean; nutrition: boolean; assistant: boolean };
+export type TourStep = { id: string; path: string; target: string; group: string; title: string; description: string; requires?: keyof TourCapabilities };
 export const PORTAL_TOUR_STEPS: TourStep[] = [
-  { id: "home", path: "/portal", target: "home", title: "Inicio", description: "Encontrá un resumen de tus entrenamientos, objetivos y actividad." },
-  { id: "weekly", path: "/portal", target: "weekly", requires: "weekly", title: "Objetivo semanal", description: "Consultá cuánto te falta para completar tu objetivo semanal y conseguir puntos extra." },
-  { id: "attendance", path: "/portal", target: "attendance", requires: "classes", title: "Asistencia", description: "Consultá tu porcentaje de asistencia y el detalle de tus clases." },
-  { id: "agenda", path: "/portal/clases", target: "agenda", requires: "classes", title: "Agenda", description: "Revisá tus horarios y las clases disponibles durante la semana. Si todavía no hay clases, aparecerán acá cuando tu entrenador las programe." },
-  { id: "confirmation", path: "/portal/clases", target: "confirmation", requires: "classes", title: "Confirmación de asistencia", description: "Avisale a tu entrenador si vas a asistir o no a tu próxima clase. Recordá confirmar con anticipación. Durante el recorrido no se enviará ninguna respuesta." },
-  { id: "routine", path: "/portal/rutina", target: "routine", requires: "routine", title: "Rutina personalizada", description: "Seleccioná el día de entrenamiento y consultá los ejercicios indicados por tu entrenador." },
-  { id: "training", path: "/portal/rutina", target: "training", requires: "routine", title: "Entrenamiento guiado", description: "Desde Entrenar podés consultar series, repeticiones y descansos, registrar cargas y marcar las series completadas. Este recorrido no inicia ni guarda un entrenamiento." },
-  { id: "records", path: "/portal/registro", target: "records", title: "Botón (+) y Mis registros", description: "El botón (+) abre tus registros. Registrá ejercicios, pesos, series y repeticiones para llevar un seguimiento, incluso sin una rutina asignada." },
-  { id: "loads", path: "/portal/progreso", target: "loads", requires: "routine", title: "Evolución de cargas", description: "Consultá cómo progresan tus cargas a lo largo del tiempo. Tus avances aparecerán después de registrar entrenamientos." },
-  { id: "fee", path: "/portal/pagos", target: "fee", title: "Mi cuota", description: "Revisá el estado de tu cuota, los vencimientos, el historial y los medios de pago disponibles. Los pagos son confirmados por tu entrenador." },
-  { id: "points", path: "/portal/puntos", target: "points", requires: "points", title: "Puntos y logros", description: "Sumá puntos, completá misiones y desbloqueá medallas con tu progreso y constancia." },
-  { id: "ranking", path: "/portal/ranking", target: "ranking", requires: "points", title: "Ranking mensual", description: "Consultá tu posición y los puntos que acumulaste durante el mes." },
-  { id: "nutrition", path: "/portal/nutricion", target: "nutrition", requires: "nutrition", title: "Nutrición", description: "Descubrí recetas, registrá tus hábitos, organizá tus comidas y prepará tu lista de compras." },
-  { id: "assistant", path: "/portal/nutricion", target: "assistant", requires: "assistant", title: "Asistente de nutrición", description: "Consultá ideas de comidas y recibí orientación para organizar tu alimentación. El recorrido no inicia conversaciones ni consume consultas." },
-  { id: "evaluations", path: "/portal/evaluaciones", target: "evaluations", title: "Evaluaciones", description: "Consultá tus resultados físicos y tu evolución. Si todavía no hay evaluaciones, las verás cuando tu entrenador las publique." },
-  { id: "notifications", path: "/portal", target: "notifications", title: "Notificaciones", description: "La campana reúne avisos importantes, vencimientos y novedades sobre tus logros. Podés consultarlos cuando termines el recorrido." },
-  { id: "profile", path: "/portal/perfil", target: "profile", title: "Perfil", description: "Consultá tus datos y cambiá tu foto o avatar. En Ajustes encontrás Seguridad, Privacidad, Preferencias y Ayuda. Desde acá también podés repetir el Tutorial de la app." },
+  {
+    "id": "home",
+    "path": "/portal",
+    "target": "home",
+    "group": "Inicio",
+    "title": "Inicio",
+    "description": "Tu próxima actividad, tus objetivos y los accesos principales, en un solo lugar."
+  },
+  {
+    "id": "navigation",
+    "path": "/portal",
+    "target": "navigation",
+    "group": "Inicio",
+    "title": "Movete por la app",
+    "description": "Usá esta barra para cambiar de sección. Las opciones se adaptan a tu servicio."
+  },
+  {
+    "id": "weekly",
+    "path": "/portal",
+    "target": "weekly",
+    "group": "Inicio",
+    "title": "Tu objetivo semanal",
+    "description": "Seguí tu avance y la recompensa indicada. Tu entrenador define el objetivo disponible.",
+    "requires": "weekly"
+  },
+  {
+    "id": "attendance",
+    "path": "/portal",
+    "target": "attendance",
+    "group": "Clases",
+    "title": "Tu asistencia",
+    "description": "Desde Ver detalle podés consultar el porcentaje y el historial de tus clases.",
+    "requires": "classes"
+  },
+  {
+    "id": "attendance-history",
+    "path": "/portal/asistencias",
+    "target": "attendance-history",
+    "group": "Clases",
+    "title": "Historial de asistencia",
+    "description": "Consultá tus presentes y ausencias del período. La confirmación de una clase no reemplaza la asistencia registrada.",
+    "requires": "classes"
+  },
+  {
+    "id": "agenda",
+    "path": "/portal/clases",
+    "target": "agenda",
+    "group": "Clases",
+    "title": "Hoy y próximos siete días",
+    "description": "Alterná estas pestañas para revisar tus próximas clases. Si no hay clases, verás el estado vacío real.",
+    "requires": "classes"
+  },
+  {
+    "id": "schedules",
+    "path": "/portal/clases",
+    "target": "schedules",
+    "group": "Clases",
+    "title": "Tus horarios semanales",
+    "description": "Abrí Ver semana para consultar los horarios asignados y la modalidad flexible, cuando corresponda.",
+    "requires": "classes"
+  },
+  {
+    "id": "confirmation",
+    "path": "/portal/clases",
+    "target": "confirmation",
+    "group": "Clases",
+    "title": "Confirmá con anticipación",
+    "description": "Usá Asistiré o No asistiré para avisarle a tu entrenador. Acá sólo te mostramos los controles.",
+    "requires": "classes"
+  },
+  {
+    "id": "routine",
+    "path": "/portal/rutina",
+    "target": "routine",
+    "group": "Tu rutina",
+    "title": "Tu rutina personalizada",
+    "description": "Consultá la planificación asignada. Si todavía no hay rutina, aparecerá cuando tu entrenador la publique.",
+    "requires": "personalized"
+  },
+  {
+    "id": "routine-day",
+    "path": "/portal/rutina",
+    "target": "routine-day",
+    "group": "Tu rutina",
+    "title": "Elegí el día",
+    "description": "Seleccioná un día para ver sus ejercicios, series, repeticiones y descansos.",
+    "requires": "routine"
+  },
+  {
+    "id": "training",
+    "path": "/portal/rutina",
+    "target": "training",
+    "group": "Tu rutina",
+    "title": "Entrenamiento guiado",
+    "description": "Anotá kg, repeticiones y RIR; marcá las series al completarlas. Este recorrido no inicia ni guarda el entrenamiento.",
+    "requires": "routine"
+  },
+  {
+    "id": "records-entry",
+    "path": "/portal",
+    "target": "quick-button",
+    "group": "Tus registros",
+    "title": "Registro rápido (+)",
+    "description": "Desde (+) podés registrar ejercicios, cargas, series y repeticiones, sin necesitar una rutina."
+  },
+  {
+    "id": "records",
+    "path": "/portal/registro",
+    "target": "records",
+    "group": "Tus registros",
+    "title": "Nuevo registro personal",
+    "description": "Elegí Nuevo registro para cargar lo que hiciste. Durante el recorrido no se registra ninguna actividad."
+  },
+  {
+    "id": "record-history",
+    "path": "/portal/registro",
+    "target": "record-history",
+    "group": "Tus registros",
+    "title": "Tu historial",
+    "description": "Consultá los registros por fecha o por ejercicio. Los filtros te ayudan a encontrar una actividad."
+  },
+  {
+    "id": "loads",
+    "path": "/portal/registro",
+    "target": "loads",
+    "group": "Tus registros",
+    "title": "Evolución de cargas",
+    "description": "En Por ejercicio comparás tu última carga, el máximo y el historial. Se completa con tus registros reales."
+  },
+  {
+    "id": "workout-progress",
+    "path": "/portal/progreso",
+    "target": "workout-progress",
+    "group": "Tus registros",
+    "title": "Progreso del entrenamiento",
+    "description": "Revisá tus marcas y sesiones anteriores. Si aún no entrenaste, verás qué información falta.",
+    "requires": "personalized"
+  },
+  {
+    "id": "fee",
+    "path": "/portal/pagos",
+    "target": "fee",
+    "group": "Tu cuenta",
+    "title": "Mi cuota",
+    "description": "Revisá el estado, el importe y el próximo vencimiento de tu plan."
+  },
+  {
+    "id": "fee-history",
+    "path": "/portal/pagos",
+    "target": "fee-history",
+    "group": "Tu cuenta",
+    "title": "Pagos y medios disponibles",
+    "description": "Consultá tu historial y los medios de pago. Sólo tu entrenador confirma los pagos."
+  },
+  {
+    "id": "points",
+    "path": "/portal/puntos",
+    "target": "points",
+    "group": "Tus logros",
+    "title": "Puntos, misiones y medallas",
+    "description": "Consultá tus puntos y rachas. Las misiones muestran tu avance; las medallas reconocen tus hitos.",
+    "requires": "points"
+  },
+  {
+    "id": "ranking",
+    "path": "/portal/ranking",
+    "target": "ranking",
+    "group": "Tus logros",
+    "title": "Ranking mensual",
+    "description": "Compará los puntos del mes y consultá tu posición. El ranking pertenece a tu espacio de entrenamiento.",
+    "requires": "points"
+  },
+  {
+    "id": "nutrition",
+    "path": "/portal/nutricion",
+    "target": "nutrition",
+    "group": "Tu bienestar",
+    "title": "Recetas y hábitos",
+    "description": "Explorá recetas y recomendaciones. Más abajo podés marcar y guardar tus hábitos diarios.",
+    "requires": "nutrition"
+  },
+  {
+    "id": "nutrition-plan",
+    "path": "/portal/nutricion",
+    "target": "nutrition-plan",
+    "group": "Tu bienestar",
+    "title": "Planificación y compras",
+    "description": "Organizá las comidas semanales y gestioná la lista de ingredientes desde estos accesos.",
+    "requires": "nutrition"
+  },
+  {
+    "id": "assistant",
+    "path": "/portal/nutricion",
+    "target": "assistant",
+    "group": "Tu bienestar",
+    "title": "Asistente nutricional",
+    "description": "Abrí Asistente para escribir tu consulta y recibir orientación según las opciones habilitadas.",
+    "requires": "nutrition"
+  },
+  {
+    "id": "evaluations",
+    "path": "/portal/evaluaciones",
+    "target": "evaluations",
+    "group": "Tu bienestar",
+    "title": "Evaluaciones y evolución",
+    "description": "Consultá los resultados y comparaciones publicados por tu entrenador. Sin evaluaciones, verás el estado inicial."
+  },
+  {
+    "id": "notifications",
+    "path": "/portal",
+    "target": "notifications",
+    "group": "Tu perfil",
+    "title": "Tus notificaciones",
+    "description": "La campana reúne avisos, vencimientos y novedades de tus logros."
+  },
+  {
+    "id": "profile",
+    "path": "/portal/perfil",
+    "target": "profile",
+    "group": "Tu perfil",
+    "title": "Tu perfil y avatar",
+    "description": "Desde tu foto podés cambiar la imagen o elegir un avatar."
+  },
+  {
+    "id": "profile-info",
+    "path": "/portal/perfil",
+    "target": "profile-info",
+    "group": "Tu perfil",
+    "title": "Información personal",
+    "description": "Consultá tus datos y usá Editar para actualizar los campos habilitados. El plan y el servicio los gestiona tu entrenador."
+  },
+  {
+    "id": "settings",
+    "path": "/portal/perfil/ayuda",
+    "target": "settings",
+    "group": "Tu perfil",
+    "title": "Ajustes y ayuda",
+    "description": "En Ajustes tenés Seguridad, Privacidad y Preferencias. En Ayuda podés repetir este tutorial cuando quieras."
+  }
 ];
 export type TourState = { offered: string[]; seen: string[]; pending: string[]; current: string | null; status: "idle" | "running" | "skipped" | "completed"; revision: number };
 export const emptyTourState = (): TourState => ({ offered: [], seen: [], pending: [], current: null, status: "idle", revision: 0 });
@@ -30,6 +252,9 @@ export function normalizeTourState(value: unknown): TourState {
   return { offered: list(v.offered), seen: list(v.seen), pending: list(v.pending), current: typeof v.current === "string" && ids.has(v.current) ? v.current : null, status: ["idle", "running", "skipped", "completed"].includes(v.status ?? "") ? v.status! : "idle", revision: Number.isSafeInteger(v.revision) ? v.revision! : 0 };
 }
 export function availableTourSteps(capabilities: TourCapabilities) { return PORTAL_TOUR_STEPS.filter(step => !step.requires || capabilities[step.requires]); }
+export function tourStepPath(step: TourStep, capabilities: TourCapabilities) {
+  return step.id === "records-entry" && capabilities.classes ? "/portal/clases" : step.path;
+}
 export type TourAction = { action: "offer" | "start" | "visit" | "skip" | "complete"; stepId?: string; repeat?: boolean; revision: number };
 export function transitionTour(state: TourState, input: TourAction, capabilities: TourCapabilities): TourState {
   const allowed = availableTourSteps(capabilities).map(step => step.id);
@@ -39,7 +264,7 @@ export function transitionTour(state: TourState, input: TourAction, capabilities
     next.offered = [...new Set([...state.offered, ...allowed])];
   }
   if (input.action === "start") {
-    next.pending = input.repeat ? allowed : state.status === "running" ? state.pending.filter(id => allowed.includes(id)) : state.pending.filter(id => allowed.includes(id));
+    next.pending = input.repeat ? allowed : state.pending.filter(id => allowed.includes(id));
     next.current = next.pending.includes(state.current ?? "") && !input.repeat ? state.current : next.pending[0] ?? null;
     next.status = next.current ? "running" : "completed";
     next.offered = [...new Set([...state.offered, ...allowed])];

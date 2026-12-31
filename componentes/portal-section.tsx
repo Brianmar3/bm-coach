@@ -183,13 +183,13 @@ export function PortalSection({ section, dataEndpoint = "/api/portal/data", self
   if (changeRequired) return <ChangePasswordCard forced onSuccess={() => { setChangeRequired(false); void refreshPortalData(true); }} />;
   if (error) return <Notice tone="error"><p>{error}</p><button onClick={() => { setError(""); void refreshPortalData(true); }} className="mt-3 rounded-lg bg-red-300 px-3 py-2 font-bold text-zinc-950">Reintentar</button></Notice>;
   if (!data) return null;
-  if (section === "rutina") return <div data-portal-tour="routine"><WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} /></div>;
+  if (section === "rutina") return <div><WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} /></div>;
   if (section === "historial") return <WorkoutHistoryView data={data} />;
   if (section === "entrenamiento") return <WorkoutView data={!selfService && hasOfflineTraining(data.profile.id) ? offlineWorkoutData() ?? data : data} selfService={selfService} />;
   if (section === "comentarios") return <CommentsView data={data} />;
-  if (section === "evaluaciones") return <div data-portal-tour="evaluations"><ComparativeEvaluationsView data={data} /></div>;
-  if (section === "pagos") return <div data-portal-tour="fee"><PaymentsView data={data} /></div>;
-  if (section === "puntos") return <div data-portal-tour="points"><PointsAndAchievementsView data={data} /></div>;
+  if (section === "evaluaciones") return <div><ComparativeEvaluationsView data={data} /></div>;
+  if (section === "pagos") return <div><PaymentsView data={data} /></div>;
+  if (section === "puntos") return <div><PointsAndAchievementsView data={data} /></div>;
   if (section === "puntos-historial") return <PointsHistoryPageView data={data} />;
   if (section === "perfil") return <StudentProfileView profile={data.profile} />;
   if (section === "avatar") return <StudentAvatarPage profile={data.profile} />;
@@ -207,12 +207,12 @@ function PortalOverview({ data }: { data: PortalData }) {
   const routineFocused = data.profile.serviceType === "PERSONALIZED";
   const showRoutineHomeCard = hasPersonalizedService(data.profile.serviceType) && (routineFocused || Boolean(data.routine));
   const homePlan = showRoutineHomeCard ? personalizedHomePlan(data) : null;
-  return <div data-portal-tour="home" className={`portal-home-layout portal-home-sequence mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 ${routineFocused ? "portal-home-personalized" : ""}`}>
+  return <div className={`portal-home-layout portal-home-sequence mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 ${routineFocused ? "portal-home-personalized" : ""}`}>
     <PortalHeroFrame>
       <span aria-hidden="true" className="portal-home-light-sweep" />
       <div className={`relative ${groupClassesEnabled && !routineFocused ? "min-h-[7.5rem] pr-[5.6rem] min-[390px]:pr-[6.4rem] sm:min-h-[9rem] sm:pr-36" : "min-h-[7rem] sm:min-h-[9rem]"}`}>
         <p className="flex items-center gap-2.5 text-xs text-[var(--foreground-muted)] sm:text-sm"><BmCalendarIcon size={19} className="shrink-0 text-[var(--brand-text)]" />{todayLabel}</p>
-        <h1 className="mt-4 text-[clamp(1.85rem,8vw,3.15rem)] font-black leading-none tracking-[-.045em] text-zinc-50 sm:mt-7">¡Hola, <span className="text-[var(--brand-text)]">{data.profile.firstName}</span>!</h1>
+        <h1 data-portal-tour="home" className="mt-4 text-[clamp(1.85rem,8vw,3.15rem)] font-black leading-none tracking-[-.045em] text-zinc-50 sm:mt-7">¡Hola, <span className="text-[var(--brand-text)]">{data.profile.firstName}</span>!</h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--foreground-muted)] sm:mt-2.5 sm:text-base">{dailyFocus.title}</p>
         {groupClassesEnabled && <MonthlyAttendanceIndicator data={data} />}
       </div>
@@ -470,7 +470,7 @@ function PointsAndAchievementsView({ data }: { data: PortalData }) {
   );
   const rewardTitle = reward?.description ?? latestAchievement?.name;
   return <div className="portal-points-page sports-points-page mx-auto max-w-3xl">
-    <PortalSectionHeading icon={BmTrophyIcon} kicker={competitive ? "Puntos y logros" : "Tu progreso"} title={competitive ? "Puntos y logros" : "Progreso y logros"} subtitle={competitive ? "Tus avances, movimiento y próximos hitos" : "Tu constancia, evolución y logros personales"} className="portal-points-enter [--points-delay:0ms]" />
+    <PortalSectionHeading tourTarget="points" icon={BmTrophyIcon} kicker={competitive ? "Puntos y logros" : "Tu progreso"} title={competitive ? "Puntos y logros" : "Progreso y logros"} subtitle={competitive ? "Tus avances, movimiento y próximos hitos" : "Tu constancia, evolución y logros personales"} className="portal-points-enter [--points-delay:0ms]" />
     {competitive && <PointsSummary data={data} ranking={ranking} />}
     {data.home.activityStats && <div className="grid grid-cols-3 gap-2" aria-label="Resumen de actividad">
       {[
@@ -721,7 +721,7 @@ function PaymentsView({ data }: { data: PortalData }) {
   const showReminder = account.configured && (copy.tone === "due-soon" || copy.tone === "overdue");
   const openObligations = openTransferObligations(data.paymentObligations);
   return <div className={feeStyles.screen}>
-    <PortalSectionHeading icon={BmPaymentIcon} kicker="Pagos" title="Mi cuota" subtitle="Estado e historial personal de pagos" />
+    <PortalSectionHeading tourTarget="fee" icon={BmPaymentIcon} kicker="Pagos" title="Mi cuota" subtitle="Estado e historial personal de pagos" />
     {showReminder && <aside className={feeStyles.reminder} data-overdue={copy.tone === "overdue"}>
       <BmCalendarIcon size={21} className={feeStyles.icon} />
       <div><strong>{copy.title === "Vence hoy" ? "Tu cuota vence hoy" : copy.tone === "overdue" ? "Tu cuota está vencida" : `Tu cuota ${copy.title.toLocaleLowerCase("es")}`}</strong>
@@ -757,7 +757,7 @@ function PaymentsView({ data }: { data: PortalData }) {
       })}</ul> : <Notice>Todavía no hay pagos registrados.</Notice>}
       {visibleCount < data.payments.length && <button type="button" onClick={() => setVisibleCount((count) => count + 10)} className="mt-3 rounded-lg border border-zinc-700 px-3 py-2 text-sm font-bold text-[var(--brand-text)] focus-visible:ring-2 focus-visible:ring-yellow-400">Ver más pagos</button>}
     </section>
-    <section className={feeStyles.methods} aria-labelledby="fee-methods">
+    <section data-portal-tour="fee-history" className={feeStyles.methods} aria-labelledby="fee-methods">
       <h2 id="fee-methods" className={feeStyles.title}><BmWalletIcon size={20} className={feeStyles.icon} />Medios de pago</h2>
       {data.paymentMethods.length ? <ul className={feeStyles.methodsList}>{data.paymentMethods.map((method) => {
         const transfer = method.trim().toLocaleLowerCase("es") === "transferencia";
@@ -1193,7 +1193,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
       });
     }
   }
-  if (!routine || !selectedDay) return <PageHeader icon={BmRoutineIcon} kicker="Entrenamiento" title="Mi rutina" subtitle="Tu planificación activa"><Notice>Todavía no tenés una rutina activa.</Notice></PageHeader>;
+  if (!routine || !selectedDay) return <PageHeader tourTarget="routine" icon={BmRoutineIcon} kicker="Entrenamiento" title="Mi rutina" subtitle="Tu planificación activa"><Notice>Todavía no tenés una rutina activa.</Notice></PageHeader>;
   const totalSets = draft?.exercises.reduce((total, exercise) => total + exercise.sets.length, 0) ?? 0;
   const completedTotal = draft?.exercises.reduce((total, exercise) => total + exercise.sets.filter((set) => set.completed).length, 0) ?? 0;
   const completedExercises = completedExerciseCount(draft?.exercises ?? []);
@@ -1230,8 +1230,8 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
     <div ref={focusRootRef} className={`portal-routine-screen ${focused ? "workout-focus" : ""}`} role={focused ? "dialog" : undefined} aria-modal={focused ? true : undefined} aria-label={focused ? "Modo enfoque" : undefined} tabIndex={focused ? -1 : undefined} onKeyDown={focusKeyboard}>
     {focused && draft && <WorkoutFocusHeader index={focusIndex} total={draft.exercises.length} progress={focusProgress(draft)} elapsed={started ? workoutElapsedSeconds(draft, focusNow, sessionStartedAtMs) : null} onExit={exitFocus} />}
     <div hidden={focused}>
-    <header className="portal-routine-enter mb-3 px-1"><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--brand-text)]/80">Tu plan activo</p><p className="mt-1 text-sm font-semibold text-zinc-300">{routineDisplayName}</p></header>
-    <div aria-label="Días de la rutina" className="portal-routine-enter mb-4 flex w-fit max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{trainingDays.map((day) => {
+    <header data-portal-tour="routine" className="portal-routine-enter mb-3 px-1"><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--brand-text)]/80">Tu plan activo</p><p className="mt-1 text-sm font-semibold text-zinc-300">{routineDisplayName}</p></header>
+    <div data-portal-tour="routine-day" aria-label="Días de la rutina" className="portal-routine-enter mb-4 flex w-fit max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{trainingDays.map((day) => {
       const usefulName = usefulDayName(day.dayNumber, day.name);
       return <button type="button" key={day.id} onClick={() => chooseDay(day.id)} aria-pressed={day.id === selectedDayId} className="portal-routine-day min-h-11 shrink-0 rounded-full border px-4 py-2 text-left text-sm font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-yellow-300"><span className="block text-xs font-medium">Día {day.dayNumber}</span>{usefulName && <span className="mt-0.5 block max-w-36 truncate text-sm font-bold">{usefulName}</span>}</button>;
     })}</div>
@@ -1280,9 +1280,9 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
           {instructions.structural.length > 0 && <div data-structural-instructions className="space-y-2 border-t border-yellow-400/10 bg-yellow-400/[.035] px-3 py-3 sm:px-4">{instructions.structural.map((instruction) => <div key={`${instruction.label}-${instruction.text}`} className="flex items-start gap-2.5 rounded-xl border border-yellow-400/20 bg-zinc-950/70 px-3 py-2.5"><span className="mt-0.5 shrink-0 rounded-md bg-yellow-400/10 px-2 py-1 text-[11px] font-black tracking-wide text-[var(--brand-text)]">{instruction.label}</span><p className="min-w-0 text-xs leading-relaxed text-zinc-200">{instruction.text}</p></div>)}</div>}
           {focused && <div className="workout-focus-guidance" aria-live="polite"><p className="workout-focus-eyebrow">{!started ? "Prepará tu primera serie" : completed ? "Ejercicio completado" : `Serie ${currentFocusSet(exercise) + 1} de ${exercise.sets.length}`}</p><p>{!started ? "Revisá la carga y empezá cuando estés listo." : focusFeedback || (exerciseRestTimer.timer?.status === "running" || exerciseRestTimer.timer?.status === "paused" ? "Recuperá el aire. Tu próxima serie ya está lista." : "Completá la serie y registrá tu esfuerzo.")}</p></div>}
           {open && <div id={`exercise-${exercise.exerciseId}`} className="border-t border-zinc-800 px-3 pb-4 pt-3 sm:px-4">
-            <div data-portal-tour={focused ? "training" : undefined} className="portal-routine-sets overflow-hidden rounded-xl border">
+            <div className="portal-routine-sets overflow-hidden rounded-xl border">
               <div aria-hidden="true" className="grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1 border-b border-zinc-800 px-2 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-[var(--foreground-muted)]"><span>Serie</span><span>Kg</span><span>Reps</span><span>{programmed?.effortType ?? "RIR"}</span><span>✓</span></div>
-              {exercise.sets.map((set, setIndex) => <div key={set.setNumber} data-current={(!focused || started) && !set.completed && setIndex === exercise.sets.findIndex((item) => !item.completed)} className={`grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1 border-b border-zinc-800/70 px-2 py-0 last:border-0 ${set.completed ? "portal-routine-set-complete" : ""}`}><span className="text-center text-xs font-black text-[var(--brand-text)]">{set.setNumber}</span><label><span className="sr-only">Kilogramos de la serie {set.setNumber}</span><input aria-label={`Kg de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" step=".25" value={set.weight ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">Repeticiones de la serie {set.setNumber}</span><input aria-label={`Reps de la serie ${set.setNumber}`} inputMode="numeric" type="number" min="0" value={set.repetitions ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { repetitions: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">{programmed?.effortType ?? "RIR"} de la serie {set.setNumber}</span><input aria-label={`${programmed?.effortType ?? "RIR"} de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" max="10" step=".5" value={set.effort ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { effort: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label className="grid min-h-10 place-items-center"><span className="sr-only">Serie {set.setNumber} completada</span><input aria-label={`Serie ${set.setNumber} completada`} type="checkbox" disabled={focused && (!started || (!set.completed && Boolean(focusSetValidation(set))))} checked={set.completed} onChange={(event) => void updateSetCompletion(exerciseIndex, setIndex, event.target.checked)} className="h-5 w-5 accent-yellow-400" /></label></div>)}
+              {exercise.sets.map((set, setIndex) => <div key={set.setNumber} data-portal-tour={focused && setIndex === 0 ? "training" : undefined} data-current={(!focused || started) && !set.completed && setIndex === exercise.sets.findIndex((item) => !item.completed)} className={`grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1 border-b border-zinc-800/70 px-2 py-0 last:border-0 ${set.completed ? "portal-routine-set-complete" : ""}`}><span className="text-center text-xs font-black text-[var(--brand-text)]">{set.setNumber}</span><label><span className="sr-only">Kilogramos de la serie {set.setNumber}</span><input aria-label={`Kg de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" step=".25" value={set.weight ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { weight: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">Repeticiones de la serie {set.setNumber}</span><input aria-label={`Reps de la serie ${set.setNumber}`} inputMode="numeric" type="number" min="0" value={set.repetitions ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { repetitions: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label><span className="sr-only">{programmed?.effortType ?? "RIR"} de la serie {set.setNumber}</span><input aria-label={`${programmed?.effortType ?? "RIR"} de la serie ${set.setNumber}`} inputMode="decimal" type="number" min="0" max="10" step=".5" value={set.effort ?? ""} onChange={(event) => updateSet(exerciseIndex, setIndex, { effort: event.target.value ? Number(event.target.value) : null })} className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-black px-1 text-center text-sm text-white outline-none focus:border-yellow-400" /></label><label className="grid min-h-10 place-items-center"><span className="sr-only">Serie {set.setNumber} completada</span><input aria-label={`Serie ${set.setNumber} completada`} type="checkbox" disabled={focused && (!started || (!set.completed && Boolean(focusSetValidation(set))))} checked={set.completed} onChange={(event) => void updateSetCompletion(exerciseIndex, setIndex, event.target.checked)} className="h-5 w-5 accent-yellow-400" /></label></div>)}
             </div>
             {instructions.technicalText && <details className="mt-3 rounded-xl border border-zinc-800 bg-black/30 px-3 py-2 text-sm text-[var(--foreground-muted)]"><summary className="cursor-pointer list-none font-semibold text-[var(--brand-text)] outline-none focus-visible:ring-2 focus-visible:ring-yellow-300">Indicaciones</summary><div className="mt-3 border-t border-zinc-800 pt-3"><p className="whitespace-pre-line text-xs leading-relaxed text-zinc-300">{instructions.technicalText}</p></div></details>}
             {!focused && programmed && <RoutineExerciseMediaButton exercise={programmed} libraryMediaEnabled={data.exerciseMediaEnabled} separated />}
@@ -1481,8 +1481,8 @@ function PortalLogoutCard() {
   );
 }
 
-function PageHeader({ icon, kicker, title, subtitle, children }: Omit<React.ComponentProps<typeof PortalSectionHeading>, "action" | "className"> & { children: ReactNode }) {
-  return <><PortalSectionHeading icon={icon} kicker={kicker} title={title} subtitle={subtitle} className="mb-6" />{children}</>;
+function PageHeader({ icon, kicker, title, subtitle, children, tourTarget }: Omit<React.ComponentProps<typeof PortalSectionHeading>, "action" | "className"> & { children: ReactNode }) {
+  return <><PortalSectionHeading tourTarget={tourTarget} icon={icon} kicker={kicker} title={title} subtitle={subtitle} className="mb-6" />{children}</>;
 }
 function SmallMetric({ title, value }: { title: string; value: string }) { return <div className="rounded-lg bg-zinc-950 p-2"><p className="text-[11px] text-[var(--foreground-muted)]">{title}</p><p className="mt-1 font-semibold">{value}</p></div>; }
 function Notice({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "error" }) { return <section className={`rounded-2xl border p-5 text-sm ${tone === "error" ? "border-red-400/30 bg-red-400/10 text-red-200" : "border-zinc-800 bg-zinc-900 text-[var(--foreground-muted)]"}`}>{children}</section>; }
