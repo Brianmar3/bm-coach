@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 
 import Link from "next/link";
@@ -51,6 +52,7 @@ export function PortalProgressView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  usePortalTourRetry(() => { setError(""); setLoading(true); setAttempt(value => value + 1); });
 
   useEffect(() => {
     const controller = new AbortController();

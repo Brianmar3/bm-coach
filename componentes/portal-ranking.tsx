@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 import { MOTION } from "@/lib/motion";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 import { BmMedalIcon } from "@/componentes/icons";
@@ -113,8 +114,10 @@ function RankingSkeleton() {
 }
 
 export function PortalRanking() {
+  const [attempt, setAttempt] = useState(0);
   const [ranking, setRanking] = useState<PortalRankingResponse | null>(null);
   const [error, setError] = useState("");
+  usePortalTourRetry(() => { setError(""); setAttempt(value => value + 1); });
   const reducedMotion = useReducedMotion();
   const shownPoints = useAnimatedPoints(ranking?.currentPoints ?? 0, reducedMotion);
 
@@ -131,7 +134,7 @@ export function PortalRanking() {
         if (reason instanceof Error && reason.name !== "AbortError") setError(reason.message);
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   const entries = useMemo(() => ranking?.ranking.map((entry, index) => ({ ...entry, position: index + 1 })) ?? [], [ranking]);
   const podium = entries.slice(0, 3);

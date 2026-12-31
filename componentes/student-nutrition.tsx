@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 
 import Link from "next/link";
@@ -83,6 +84,7 @@ export function StudentNutrition() {
     setComment(body.todayCheckin?.comment ?? "");
   }
 
+  usePortalTourRetry(() => { setError(""); setLoading(true); void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudo cargar Nutrición.")).finally(() => setLoading(false)); });
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
@@ -167,13 +169,13 @@ export function StudentNutrition() {
         <BmNutritionIcon className="nutrition-hero-icon" size={98} aria-hidden="true" />
         <div><p className="nutrition-eyebrow">Resumen del día</p><h2 id="nutrition-today-title">{data?.recommendation.title}</h2><p className="nutrition-description">{data?.recommendation.message}</p></div>
         <div data-portal-tour={data && !error ? "nutrition" : undefined} className="nutrition-hero-actions">
-          <Link href="/portal/nutricion/ideas" className="bm-button bm-button-primary nutrition-primary-action">Explorar recetas <BmChevronRightIcon size={18} /></Link>
+          <Link data-portal-tour="nutrition-recipes-access" href="/portal/nutricion/ideas" className="bm-button bm-button-primary nutrition-primary-action">Explorar recetas <BmChevronRightIcon size={18} /></Link>
           {data?.recommendation && data.recommendation.href !== "/portal/nutricion/ideas" && <Link href={data.recommendation.href} className="nutrition-text-action">{data.recommendation.action}</Link>}
         </div>
       </section>
       <nav data-portal-tour="nutrition-plan" className="nutrition-primary-nav" aria-label="Herramientas de Nutrición">
         {primaryLinks.map(([title, description, href, Icon]) => (
-          <Link key={href} href={href} className="bm-surface nutrition-destination">
+          <Link data-portal-tour={href === "/portal/nutricion/plan" ? "nutrition-plan-access" : "nutrition-shopping-access"} key={href} href={href} className="bm-surface nutrition-destination">
             <span className="nutrition-destination-icon"><Icon size={20} /></span>
             <span><strong>{title}</strong><small>{description}</small></span>
             <BmChevronRightIcon size={16} />
@@ -182,7 +184,7 @@ export function StudentNutrition() {
       </nav>
       </div>
       <div className="nutrition-dashboard-lower">
-        <section id="habitos" className="nutrition-habits" aria-labelledby="nutrition-habits-title">
+        <section data-portal-tour="nutrition-habits" id="habitos" className="nutrition-habits" aria-labelledby="nutrition-habits-title">
           <div className="nutrition-section-heading"><div><h2 id="nutrition-habits-title">Hábitos de hoy</h2><p className="nutrition-description">Marcá lo que pudiste sostener</p></div>{data?.summary.daysRegistered ? <div className="nutrition-week-progress"><strong>{data.summary.compliancePercentage}%</strong><span>esta semana</span></div> : null}</div>
           {data?.summary.daysRegistered ? <p className="nutrition-habit-summary">{data.summary.daysRegistered} días registrados{data.summary.strongestHabit ? ` · Mejor: ${data.summary.strongestHabit}` : ""}{data.summary.habitToImprove ? ` · Próximo foco: ${data.summary.habitToImprove}` : ""}</p> : <p className="nutrition-habit-summary">Tu resumen semanal aparecerá después del primer registro.</p>}
           <div className="nutrition-habit-list">

@@ -84,12 +84,21 @@ export function StudentProfileView({ profile: initialProfile }: { profile: Porta
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ phone: profile.phone, email: profile.email, birthDate: profile.birthDate, goal: profile.goal, height: profile.height, weight: profile.weight, experienceLevel: profile.experienceLevel, trainingExperience: profile.trainingExperience, trainingCurrently: profile.trainingCurrently, hasLimitations: profile.hasLimitations, limitations: profile.limitations });
   const settingsRef = useRef<HTMLDivElement>(null);
+  const tourSettings = useRef(false);
+  useEffect(() => {
+    const preview = () => {
+      if (document.documentElement.dataset.portalTour === "active" && document.documentElement.dataset.portalTourPreview === "settings-menu") { tourSettings.current = true; setSettingsOpen(true); }
+      else if (tourSettings.current) { tourSettings.current = false; setSettingsOpen(false); }
+    };
+    preview(); window.addEventListener("arez:tour:target", preview);
+    return () => window.removeEventListener("arez:tour:target", preview);
+  }, []);
   const shown = profile.profileImageUrl || DEFAULT_PROFILE_AVATAR.src;
   const active = profile.status.toLocaleLowerCase("es").includes("activo") && !profile.status.toLocaleLowerCase("es").includes("inactivo");
 
   useEffect(() => {
     if (!settingsOpen) return;
-    const outside = (event: PointerEvent) => { if (!settingsRef.current?.contains(event.target as Node)) setSettingsOpen(false); };
+    const outside = (event: PointerEvent) => { if (document.documentElement.dataset.portalTour !== "active" && !settingsRef.current?.contains(event.target as Node)) setSettingsOpen(false); };
     document.addEventListener("pointerdown", outside);
     return () => { document.removeEventListener("pointerdown", outside); };
   }, [settingsOpen]);
@@ -119,7 +128,7 @@ export function StudentProfileView({ profile: initialProfile }: { profile: Porta
         </div>
         <div className="min-w-0 flex-1"><h1 className="text-2xl font-black leading-tight sm:text-4xl">{profile.firstName} {profile.lastName}</h1><p className="mt-3 flex items-center gap-2 text-sm text-zinc-400 sm:text-base"><BmCalendarIcon size={18} className="shrink-0 text-yellow-400" />{profile.plan || "Plan sin definir"}</p><p className={`mt-2 text-sm sm:text-base ${active ? "text-emerald-300" : "text-zinc-400"}`}><span className={`mr-2 inline-block size-2.5 rounded-full ${active ? "bg-emerald-400" : "bg-zinc-500"}`} />Cliente {profile.status}</p></div>
         <div ref={settingsRef} className="relative self-start">
-          <button type="button" aria-label="Abrir ajustes" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)} className="grid size-12 place-items-center rounded-2xl border border-yellow-400/45 bg-black/35 text-zinc-100 transition hover:bg-yellow-400/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 sm:size-16"><BmSettingsIcon size={28} /></button>
+          <button data-portal-tour="settings-access" type="button" aria-label="Abrir ajustes" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)} className="grid size-12 place-items-center rounded-2xl border border-yellow-400/45 bg-black/35 text-zinc-100 transition hover:bg-yellow-400/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 sm:size-16"><BmSettingsIcon size={28} /></button>
           {settingsOpen && <SettingsMenu onClose={() => setSettingsOpen(false)} />}
         </div>
       </div>
@@ -164,7 +173,7 @@ function SettingsMenu({ onClose }: { onClose: () => void }) {
   const links: ReadonlyArray<readonly [string, string, SettingsIconName]> = [["Seguridad", "/portal/perfil/seguridad", "security"], ["Privacidad", "/portal/perfil/privacidad", "privacy"], ["Preferencias", "/portal/perfil/preferencias", "preferences"], ["Ayuda", "/portal/perfil/ayuda", "help"]];
   return <KeyboardDialog modal={false} onClose={onClose} role="dialog" aria-label="Ajustes de cuenta" className="fixed inset-x-4 top-[max(5.5rem,env(safe-area-inset-top))] z-[80] max-h-[calc(100dvh-7rem)] overflow-auto rounded-[24px] border border-yellow-400/55 bg-[#111] p-4 shadow-[0_24px_80px_rgba(0,0,0,.8),0_0_24px_rgba(250,204,21,.1)] sm:absolute sm:inset-auto sm:right-0 sm:top-[calc(100%+1rem)] sm:w-80">
     <div className="flex items-start justify-between"><div><h2 className="text-xl font-bold">Ajustes</h2><p className="text-sm text-zinc-500">Cuenta y ajustes</p></div><button type="button" onClick={onClose} aria-label="Cerrar ajustes" className="grid size-10 place-items-center rounded-xl text-zinc-400"><BmCloseIcon size={20} /></button></div>
-    <div className="mt-4"><PushNotificationsCard compact /></div><nav className="mt-2 space-y-2">{links.map(([label, href, iconName]) => <Link key={label} href={href} onClick={onClose} className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] px-4 transition hover:border-yellow-400/30"><SettingsIcon name={iconName} className="size-6 shrink-0 text-yellow-400" /><span className="min-w-0 flex-1 text-sm">{label}</span><BmChevronRightIcon size={18} className="shrink-0 text-zinc-500" /></Link>)}</nav>
+    <div className="mt-4"><PushNotificationsCard compact /></div><nav className="mt-2 space-y-2">{links.map(([label, href, iconName]) => <Link data-portal-tour={href === "/portal/perfil/ayuda" ? "help-access" : undefined} key={label} href={href} onClick={onClose} className="flex min-h-14 items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] px-4 transition hover:border-yellow-400/30"><SettingsIcon name={iconName} className="size-6 shrink-0 text-yellow-400" /><span className="min-w-0 flex-1 text-sm">{label}</span><BmChevronRightIcon size={18} className="shrink-0 text-zinc-500" /></Link>)}</nav>
     <button disabled={busy} onClick={logout} className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-xl border border-red-400/30 px-4 text-left text-sm text-red-300"><SettingsIcon name="logout" className="size-6 shrink-0" /><span className="min-w-0 flex-1">{busy ? "Cerrando…" : "Cerrar sesión"}</span></button>
   </KeyboardDialog>;
 }

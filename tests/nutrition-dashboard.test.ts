@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { portalLinkActive } from "../lib/portal-tour.ts";
 
 const source = readFileSync(new URL("../componentes/student-nutrition.tsx", import.meta.url), "utf8");
 test("la portada prioriza el resumen, las recetas y los hábitos", () => {
@@ -55,6 +56,8 @@ test("el rediseño usa iconos lineales y evita emojis y botones amarillos domina
 test("la navegación global conserva Nutrición activa por ruta", () => {
   const shell = readFileSync(new URL("../componentes/portal-shell.tsx", import.meta.url), "utf8");
   assert.match(shell, /\["Nutrición", "\/portal\/nutricion"/);
-  assert.match(shell, /pathname\.startsWith\(href\)/);
+  assert.match(shell, /portalLinkActive\(pathname, href\)/);
+  for (const path of ["/portal/nutricion", "/portal/nutricion/ideas", "/portal/nutricion/plan", "/portal/nutricion/compras"]) assert.equal(portalLinkActive(path, "/portal/nutricion"), true);
+  assert.equal(portalLinkActive("/portal/registro", "/portal/nutricion"), false);
   for (const route of ["/portal", "/portal/rutina", "/portal/clases", "/portal/nutricion", "/portal/evaluaciones"]) assert.match(shell, new RegExp(`"${route}"`));
 });

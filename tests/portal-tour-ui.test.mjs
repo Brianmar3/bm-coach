@@ -13,9 +13,8 @@ dom.window.matchMedia = () => ({ matches: true });
 dom.window.HTMLElement.prototype.scrollIntoView = function () {};
 dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-let mobileNavigation = false;
 dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
-  if (mobileNavigation && this.getAttribute('data-portal-tour') === 'navigation') return { top: 700, left: 10, width: 340, height: 60, right: 350, bottom: 760 };
+  if (this.getAttribute('data-portal-tour') === 'navigation') return { top: 700, left: 10, width: 340, height: 60, right: 350, bottom: 760 };
   const isCard = this.tagName === 'SECTION';
   return { top: 140, left: 20, width: 300, height: isCard ? 230 : 85, right: 320, bottom: isCard ? 370 : 225 };
 };
@@ -39,7 +38,7 @@ const ts = dependency('typescript');
 let currentPath = '/portal';
 const subscribers = new Set();
 let navigations = [];
-const router = { push: pathname => { navigations.push({ pathname, readOnly: document.cookie.includes('arezges_portal_tour=1') }); currentPath = pathname; dom.window.history.pushState({}, '', pathname); subscribers.forEach(listener => listener()); } };
+const router = { refresh() {}, push: pathname => { navigations.push({ pathname, readOnly: document.cookie.includes('arezges_portal_tour=1') }); currentPath = pathname; dom.window.history.pushState({}, '', pathname); subscribers.forEach(listener => listener()); } };
 const navigation = { usePathname: () => React.useSyncExternalStore(listener => { subscribers.add(listener); return () => subscribers.delete(listener); }, () => currentPath), useRouter: () => router };
 const cache = new Map();
 function load(file) {
@@ -47,139 +46,188 @@ function load(file) {
   const record = { exports: {} }; cache.set(file, record);
   const resolve = name => {
     if (name === 'next/navigation') return navigation;
+    if (name === 'next/link') return function TestLink(props) { return React.createElement('a', props); };
     if (name.endsWith('.css')) return new Proxy({}, { get: (_, key) => key });
     if (!name.startsWith('@/') && !name.startsWith('.')) return dependency(name);
     const base = name.startsWith('@/') ? path.resolve(name.slice(2)) : path.resolve(path.dirname(file), name);
-    return load([base + '.ts', base + '.tsx', base].find(fs.existsSync));
+    return load([base + '.ts', base + '.tsx', base + '/index.ts', base + '/index.tsx', base].find(item => fs.existsSync(item) && fs.statSync(item).isFile()));
   };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   new Function('require', 'module', 'exports', code)(resolve, record, record.exports); return record.exports;
 }
+const { QuickLogHistory } = load('componentes/quick-log.tsx');
 const { PortalTour, TutorialButton } = load('componentes/portal-tour.tsx');
 const { emptyTourState, transitionTour, availableTourSteps } = load('lib/portal-tour.ts');
 const h = React.createElement;
-let state, capabilities, calls;
-function setup(initial, customCapabilities) {
-  state = initial ?? emptyTourState();
-  capabilities = customCapabilities ?? { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-  navigations = [];
-  calls = [];
+const base = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
+let state, capabilities, calls, missingTargets = new Set(), realRecords = false;
+const pageTargets = {
+  '/portal': ['home', 'weekly', 'attendance'],
+  '/portal/asistencias': ['attendance-history'],
+  '/portal/clases': ['agenda', 'confirmation'],
+  '/portal/rutina': ['routine', 'routine-day'],
+  '/portal/registro': ['records', 'record-history'],
+  '/portal/progreso': ['workout-progress'],
+  '/portal/pagos': ['fee', 'fee-history'],
+  '/portal/puntos': ['points', 'points-mission', 'points-medals'],
+  '/portal/ranking': ['ranking'],
+  '/portal/nutricion': ['nutrition', 'nutrition-habits'],
+  '/portal/nutricion/ideas': ['nutrition-recipes-content'],
+  '/portal/nutricion/plan': ['nutrition-plan-content'],
+  '/portal/nutricion/compras': ['nutrition-shopping-content'],
+  '/portal/evaluaciones': ['evaluations'],
+  '/portal/perfil': ['profile', 'profile-info'],
+  '/portal/perfil/ayuda': ['settings'],
+};
+function Fixture() {
+  const route = navigation.usePathname();
+  const [preview, setPreview] = React.useState('');
+  React.useEffect(() => {
+    const update = () => setPreview(document.documentElement.dataset.portalTourPreview ?? '');
+    window.addEventListener('arez:tour:target', update);
+    return () => window.removeEventListener('arez:tour:target', update);
+  }, []);
+  const target = (id, tag = 'div', props = {}) => missingTargets.has(id) ? null : h(tag, { key: id, 'data-portal-tour': id, ...props }, props.children ?? id);
+  const anchor = (id, href) => target(id, 'a', { href });
+  const local = (id) => target(id, 'button', { type: 'button' });
+  return h('div', null, h(TutorialButton),
+    h('header', null, anchor('home-access', '/portal'), anchor('profile-access', '/portal/perfil'), anchor('ranking-access', '/portal/ranking'), local('notifications'), preview === 'notifications' && target('notifications-content')),
+    h('main', { key: route }, ...(realRecords && route === '/portal/registro' ? [] : pageTargets[route] ?? []).map(id => id === 'attendance' ? anchor(id, '/portal/asistencias') : target(id)),
+      route === '/portal' && h('div', null, anchor('fee-access', '/portal/pagos'), capabilities.points && anchor('points-access', '/portal/puntos')),
+      route === '/portal/rutina' && h('div', null, local('training-access'), preview === 'training' && target('training'), anchor('workout-progress-access', '/portal/progreso')),
+      route === '/portal/clases' && h('details', null, target('schedules', 'summary'), preview === 'schedules' && target('schedule-details')),
+      route === '/portal/registro' && (realRecords ? h(QuickLogHistory) : h('div', null, local('loads-access'), preview === 'loads' && target('loads'))),
+      route === '/portal/perfil' && h('div', null, local('settings-access'), preview === 'settings-menu' && anchor('help-access', '/portal/perfil/ayuda')),
+      route === '/portal/nutricion' && h('div', null, anchor('nutrition-recipes-access', '/portal/nutricion/ideas'), anchor('nutrition-plan-access', '/portal/nutricion/plan'), anchor('nutrition-shopping-access', '/portal/nutricion/compras'), local('assistant'), preview === 'assistant' && target('assistant-content')),
+      route.startsWith('/portal/nutricion/') && anchor('nutrition-back', '/portal/nutricion'),
+      capabilities.classes && capabilities.personalized && route === '/portal/clases' && anchor('quick-button', '/portal/registro?new=1')),
+    h('nav', { 'data-portal-tour': 'navigation', 'aria-label': 'Navegación móvil del portal' }, ...['/portal', '/portal/clases', '/portal/rutina', '/portal/nutricion', '/portal/evaluaciones'].filter(href => href !== '/portal/clases' || capabilities.classes).filter(href => href !== '/portal/rutina' || capabilities.personalized).map(href => h('a', { href, key: href }, href)), !(capabilities.classes && capabilities.personalized) && anchor('quick-button', '/portal/registro?new=1')),
+    h(PortalTour));
+}
+function setup(initial, customCapabilities = base) {
+  state = initial ?? emptyTourState(); capabilities = customCapabilities; navigations = []; calls = [];
   globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('/api/portal/quick-logs')) return Response.json({ logs: [] });
     assert.equal(url, '/api/portal/tutorial');
     if (init?.method === 'POST') { const action = JSON.parse(init.body); calls.push(action); assert.equal(action.revision, state.revision); state = transitionTour(state, action, capabilities); }
     return Response.json({ state, capabilities });
   };
-  function Fixture() {
-    navigation.usePathname();
-    return h('div', null, h(TutorialButton), ...availableTourSteps(capabilities).map(step => h('div', { key: step.id, 'data-portal-tour': step.target, 'aria-label': mobileNavigation && step.id === 'navigation' ? 'Navegación móvil del portal' : undefined }, step.title)), h(PortalTour));
-  }
   render(h(Fixture));
 }
-afterEach(() => { cleanup(); mobileNavigation = false; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
-test('recorrido real: invitación, foco, teclado, navegación, omisión y repetición', async () => {
-  setup();
-  await screen.findByRole('button', { name: 'Comenzar recorrido' });
-  fireEvent.click(screen.getByRole('button', { name: 'Comenzar recorrido' }));
-  await waitFor(() => assert.ok(state.seen.includes('home')));
-  assert.equal(document.documentElement.dataset.portalTour, 'active'); assert.match(document.cookie, /arezges_portal_tour=1/);
-  assert.equal(screen.getByRole('button', { name: 'Anterior' }).disabled, true);
-  const omit = screen.getByRole('button', { name: 'Omitir' }); omit.focus(); fireEvent.keyDown(omit, { key: 'Tab' });
-  assert.equal(document.activeElement, screen.getByRole('button', { name: 'Pausar' }));
-  for (let i = 0; i < 3; i++) {
-    const previous = state.current;
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await waitFor(() => assert.notEqual(state.current, previous));
+function storedRun(caps, current = 'home') {
+  let value = transitionTour(emptyTourState(), { action: 'offer', revision: 0 }, caps);
+  value = transitionTour(value, { action: 'start', revision: value.revision }, caps);
+  return transitionTour(value, { action: 'move', stepId: current, revision: value.revision }, caps);
+}
+async function start(name = 'Comenzar recorrido') { fireEvent.click(await screen.findByRole('button', { name })); await ready(); }
+async function ready() { await waitFor(() => assert.equal(screen.getByRole('button', { name: document.querySelector('#portal-tour-title')?.textContent === 'Ajustes y ayuda' ? 'Finalizar' : 'Siguiente' }).disabled, false)); }
+async function finishJourney(touch) {
+  for (let count = 0; count < 180; count++) {
+    if (document.querySelector('#portal-tour-title')?.textContent === '¡Ya estás listo!') return;
+    const button = await waitFor(() => { const item = document.querySelector('button[data-primary]'); assert.equal(item?.disabled, false, JSON.stringify({ step: state.current, route: currentPath, title: document.querySelector('#portal-tour-title')?.textContent, preview: document.documentElement.dataset.portalTourPreview })); return item; });
+    const control = document.querySelector('[data-tour-access]');
+    fireEvent.click(touch && control ? control : button);
+    await act(() => new Promise(resolve => setTimeout(resolve, 140)));
   }
-  await waitFor(() => assert.equal(currentPath, '/portal/registro'));
-  await waitFor(() => assert.ok(state.seen.includes('records')));
+  assert.fail('El recorrido no terminó');
+}
+afterEach(() => { cleanup(); missingTargets = new Set(); realRecords = false; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
+
+for (const [service, caps] of Object.entries({ Clases: { ...base, classes: true, points: true, nutrition: true, weekly: true }, Personalizado: { ...base, personalized: true, routine: true, points: true, nutrition: true, weekly: true }, Mixto: { ...base, classes: true, personalized: true, routine: true, points: true, nutrition: true, weekly: true } })) {
+  test(service + ': recorrido completo por accesos, todas las herramientas y finalización en Inicio', async () => {
+    setup(undefined, caps); await start();
+    assert.equal(navigations.length, 0);
+    await finishJourney(service !== 'Personalizado');
+    assert.deepEqual(new Set(state.covered), new Set(availableTourSteps(caps).map(step => step.id)));
+    assert.equal(state.deferred.length, 0); assert.ok(state.covered.includes('points')); assert.ok(state.covered.includes('loads'));
+    assert.ok(navigations.every(item => item.readOnly));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a Inicio' }));
+    await waitFor(() => assert.equal(state.status, 'completed'));
+    await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog')), false));
+    assert.equal(currentPath, '/portal'); assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
+  });
+}
+
+test('al entrar en otra herramienta enseña su acceso, sin cambiar de ruta hasta tocarlo', async () => {
+  setup(storedRun(base, 'fee'));
+  await start('Continuar recorrido');
+  await screen.findByText('Abrí Ver pagos');
+  assert.equal(currentPath, '/portal'); assert.equal(state.covered.includes('fee'), false);
+  await act(() => new Promise(resolve => setTimeout(resolve, 200)));
+  assert.equal(navigations.length, 0);
+  fireEvent.click(document.querySelector('[data-tour-access]'));
+  await screen.findByText('Mi cuota'); await waitFor(() => assert.equal(state.covered.includes('fee'), true));
+  assert.equal(currentPath, '/portal/pagos');
   fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
-  await waitFor(() => assert.equal(currentPath, '/portal'));
-  fireEvent.click(screen.getByRole('button', { name: 'Omitir' }));
-  await waitFor(() => assert.equal(state.status, 'skipped'));
-  assert.equal(document.documentElement.dataset.portalTour, ''); assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
-  fireEvent.click(screen.getByRole('button', { name: 'Tutorial de la app' }));
-  await screen.findByText('¿Repetimos el recorrido?');
-  fireEvent.click(screen.getByRole('button', { name: 'Comenzar recorrido' }));
-  await waitFor(() => assert.equal(state.status, 'running'));
-  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-  // Native dialog emits cancel on Escape; dispatch its cancel event in JSDOM.
-  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
-  await waitFor(() => assert.equal(state.status, 'skipped'));
-  assert.ok(calls.every(call => ['offer', 'start', 'visit', 'skip'].includes(call.action)));
-});
-test('cliente existente que omitió: no recibe de nuevo la misma invitación', async () => {
-  const caps = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-  let stored = transitionTour(emptyTourState(), { action: 'offer', revision: 0 }, caps);
-  stored = transitionTour(stored, { action: 'skip', revision: stored.revision }, caps);
-  setup(stored);
-  await act(() => new Promise(resolve => setTimeout(resolve, 420)));
-  assert.equal(Boolean(screen.queryByRole('dialog')), false); assert.equal(calls.length, 0);
-});
-test('continuación y finalización: recupera el paso y sólo persiste metadatos del tutorial', async () => {
-  const caps = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-  let stored = transitionTour(emptyTourState(), { action: 'offer', revision: 0 }, caps);
-  stored = transitionTour(stored, { action: 'start', revision: stored.revision }, caps);
-  stored = transitionTour(stored, { action: 'visit', stepId: 'settings', revision: stored.revision }, caps);
-  setup(stored);
-  await screen.findByRole('button', { name: 'Continuar recorrido' });
-  fireEvent.click(screen.getByRole('button', { name: 'Continuar recorrido' }));
-  await waitFor(() => assert.equal(currentPath, '/portal/perfil/ayuda'));
-  await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Finalizar' }).disabled, false));
-  fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Volver a Inicio' }));
-  await waitFor(() => assert.equal(state.status, 'completed'));
-  await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog')), false));
-  assert.equal(currentPath, '/portal');
-  assert.deepEqual(navigations.at(-1), { pathname: '/portal', readOnly: true });
-  assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
+  await screen.findByText('Abrí Ver pagos'); assert.equal(currentPath, '/portal');
 });
 
-test('pausa conserva el paso, libera la app y permite continuar sin omitir', async () => {
-  setup();
+test('elemento tardío no se elimina: aparece después del timeout y se recupera en el mismo paso', async () => {
+  missingTargets.add('home'); setup();
   fireEvent.click(await screen.findByRole('button', { name: 'Comenzar recorrido' }));
-  await waitFor(() => assert.equal(state.current, 'home'));
-  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-  await waitFor(() => assert.equal(state.current, 'navigation'));
-  fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
-  assert.equal(Boolean(screen.queryByRole('dialog')), false);
-  assert.equal(state.status, 'running');
-  assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
-  fireEvent.click(screen.getByRole('button', { name: 'Tutorial de la app' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Continuar recorrido' }));
-  await screen.findByText('Movete por la app');
-  assert.equal(calls.some(call => call.action === 'skip'), false);
+  await waitFor(() => screen.getByRole('button', { name: 'Reintentar' }), 6500);
+  assert.equal(state.current, 'home'); assert.equal(state.covered.length, 0); assert.equal(state.pending.length, availableTourSteps(base).length);
+  missingTargets.delete('home'); act(() => root.render(h(Fixture)));
+  await ready(); await waitFor(() => assert.equal(state.covered.includes('home'), true));
+  assert.equal(state.current, 'home'); assert.equal(document.querySelector('[data-tour-heading] h2').textContent, 'Inicio');
 });
 
-test('herramientas nuevas ofrece explícitamente repetir el recorrido completo', async () => {
-  const base = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-  let stored = transitionTour(emptyTourState(), { action: 'offer', revision: 0 }, base);
-  stored = transitionTour(stored, { action: 'complete', revision: stored.revision }, base);
-  setup(stored, { ...base, classes: true, personalized: true });
+test('un pendiente explícito no permite presentar el recorrido como completo', async () => {
+  const initial = storedRun(base, 'settings'); initial.covered = initial.pending.filter(id => id !== 'settings' && id !== 'home');
+  currentPath = '/portal/perfil/ayuda'; dom.window.history.replaceState({}, '', currentPath);
+  missingTargets.add('settings'); setup(initial);
+  fireEvent.click(await screen.findByRole('button', { name: 'Continuar recorrido' }));
+  fireEvent.click(await waitFor(() => screen.getByRole('button', { name: 'Dejar pendiente' }), 6500));
+  await screen.findByText('Quedaron herramientas pendientes');
+  assert.equal(Boolean([...document.querySelectorAll('button')].find(item => item.textContent === 'Volver a Inicio')), false);
+  assert.equal(state.status, 'running'); assert.ok(state.deferred.includes('settings'));
+  fireEvent.click(screen.getByRole('button', { name: 'Retomar pendientes' }));
+  await screen.findByText('Abrí Inicio'); assert.equal(state.current, 'home');
+});
+
+test('pausa y continuación mantienen el paso de acceso sin marcarlo como aprendido', async () => {
+  setup(storedRun(base, 'fee')); await start('Continuar recorrido');
+  fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
+  assert.equal(state.current, 'fee'); assert.equal(state.covered.includes('fee'), false); assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
+  fireEvent.click(screen.getByRole('button', { name: 'Tutorial de la app' }));
+  await start('Continuar recorrido'); await screen.findByText('Abrí Ver pagos');
+  fireEvent.click(screen.getByRole('button', { name: 'Omitir' })); await waitFor(() => assert.equal(state.status, 'skipped'));
+  cleanup(); setup(state); await act(() => new Promise(resolve => setTimeout(resolve, 450))); assert.equal(Boolean(screen.queryByRole('dialog')), false);
+});
+
+test('la repetición completa incluye herramientas antiguas aunque la invitación sea incremental', async () => {
+  let initial = transitionTour(emptyTourState(), { action: 'offer', revision: 0 }, base);
+  initial = transitionTour(initial, { action: 'skip', revision: initial.revision }, base);
+  setup(initial, { ...base, classes: true, points: true });
   await screen.findByText('Tenés herramientas nuevas');
   fireEvent.click(screen.getByRole('button', { name: 'Ver recorrido completo' }));
   await waitFor(() => assert.equal(state.status, 'running'));
-  assert.deepEqual(state.pending, availableTourSteps(capabilities).map(step => step.id));
-  assert.equal(calls.find(call => call.action === 'start').repeat, true);
+  assert.deepEqual(state.pending, availableTourSteps(capabilities).map(item => item.id)); assert.ok(state.pending.includes('points'));
 });
 
-test('la barra móvil se puede resaltar aunque ella misma define el límite inferior', async () => {
-  mobileNavigation = true; setup();
-  fireEvent.click(await screen.findByRole('button', { name: 'Comenzar recorrido' }));
-  await waitFor(() => assert.equal(state.current, 'home'));
-  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-  await waitFor(() => assert.equal(state.current, 'navigation'));
-  const outline = document.querySelector('svg > rect[fill="none"]');
-  assert.ok(Boolean(outline));
-  assert.equal(outline.getAttribute('y'), '695');
-  assert.equal(screen.getByRole('button', { name: 'Siguiente' }).disabled, false);
+test('el foco queda dentro del tutorial y Escape permite omitir', async () => {
+  setup(); await start();
+  const omit = screen.getByRole('button', { name: 'Omitir' }); omit.focus(); fireEvent.keyDown(omit, { key: 'Tab' });
+  assert.equal(document.activeElement === screen.getByRole('button', { name: 'Pausar' }), true);
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  await waitFor(() => assert.equal(state.status, 'skipped'));
 });
-test('elemento ausente: lo salta en tiempo acotado sin aprenderlo ni bloquear la navegación', async () => {
-  setup();
-  await screen.findByRole('button', { name: 'Comenzar recorrido' });
-  document.querySelector('[data-portal-tour="home"]').removeAttribute('data-portal-tour');
-  fireEvent.click(screen.getByRole('button', { name: 'Comenzar recorrido' }));
-  await waitFor(() => assert.ok(state.seen.includes('navigation')), 6500);
-  assert.equal(state.seen.includes('home'), false);
-  assert.equal(currentPath, '/portal');
-  assert.equal(screen.getByRole('button', { name: 'Siguiente' }).disabled, false);
+
+test('registros reales sin datos: Por ejercicio se abre sólo tras tocar su acceso y recupera el estado vacío', async () => {
+  realRecords = true; currentPath = '/portal/registro'; dom.window.history.replaceState({}, '', currentPath);
+  setup(storedRun(base, 'loads')); await start('Continuar recorrido');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]').textContent, 'Cronológico');
+  fireEvent.click(document.querySelector('[data-tour-access]'));
+  await waitFor(() => assert.equal(document.querySelector('[role="tab"][aria-selected="true"]').textContent, 'Por ejercicio'));
+  await waitFor(() => assert.equal(state.covered.includes('loads'), true));
+  assert.match(document.querySelector('[data-portal-tour="loads"]').textContent, /Todavía no hay ejercicios/);
+  assert.equal(calls.some(call => call.action === 'defer'), false);
 });
+
+for (const [service, caps] of Object.entries({ Clases: { ...base, classes: true, points: true, nutrition: true }, Personalizado: { ...base, personalized: true, nutrition: true }, Mixto: { ...base, classes: true, personalized: true, points: true, nutrition: true } })) {
+  test(service + ' sin rutina, misión ni registros: conserva todas las herramientas habilitadas', async () => {
+    setup(undefined, caps); await start(); await finishJourney(false);
+    assert.deepEqual(new Set(state.covered), new Set(availableTourSteps(caps).map(item => item.id)));
+    assert.equal(state.covered.includes('training'), false); assert.ok(state.covered.includes('loads')); assert.ok(state.covered.includes('nutrition-plan'));
+  });
+}

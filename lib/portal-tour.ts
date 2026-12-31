@@ -243,38 +243,49 @@ export const PORTAL_TOUR_STEPS: TourStep[] = [
     "description": "En Ajustes tenés Seguridad, Privacidad y Preferencias. En Ayuda podés repetir este tutorial cuando quieras."
   }
 ];
-export type TourState = { offered: string[]; seen: string[]; pending: string[]; current: string | null; status: "idle" | "running" | "skipped" | "completed"; revision: number };
-export const emptyTourState = (): TourState => ({ offered: [], seen: [], pending: [], current: null, status: "idle", revision: 0 });
+export type TourState = { offered: string[]; seen: string[]; pending: string[]; covered: string[]; deferred: string[]; current: string | null; status: "idle" | "running" | "skipped" | "completed"; revision: number };
+export const emptyTourState = (): TourState => ({ offered: [], seen: [], pending: [], covered: [], deferred: [], current: null, status: "idle", revision: 0 });
 const ids = new Set(PORTAL_TOUR_STEPS.map(step => step.id));
 export function normalizeTourState(value: unknown): TourState {
   const v = value && typeof value === "object" ? value as Partial<TourState> : {};
   const list = (items: unknown) => Array.isArray(items) ? [...new Set(items.filter((id): id is string => typeof id === "string" && ids.has(id)))] : [];
-  return { offered: list(v.offered), seen: list(v.seen), pending: list(v.pending), current: typeof v.current === "string" && ids.has(v.current) ? v.current : null, status: ["idle", "running", "skipped", "completed"].includes(v.status ?? "") ? v.status! : "idle", revision: Number.isSafeInteger(v.revision) ? v.revision! : 0 };
+  return { offered: list(v.offered), seen: list(v.seen), pending: list(v.pending), covered: list(v.covered), deferred: list(v.deferred), current: typeof v.current === "string" && ids.has(v.current) ? v.current : null, status: ["idle", "running", "skipped", "completed"].includes(v.status ?? "") ? v.status! : "idle", revision: Number.isSafeInteger(v.revision) ? v.revision! : 0 };
 }
 export function availableTourSteps(capabilities: TourCapabilities) { return PORTAL_TOUR_STEPS.filter(step => !step.requires || capabilities[step.requires]); }
 export function tourStepPath(step: TourStep, capabilities: TourCapabilities) {
-  return step.id === "records-entry" && capabilities.classes ? "/portal/clases" : step.path;
+  return step.id === "records-entry" && capabilities.classes && capabilities.personalized ? "/portal/clases" : step.path;
 }
-export type TourAction = { action: "offer" | "start" | "visit" | "skip" | "complete"; stepId?: string; repeat?: boolean; revision: number };
+export type TourAction = { action: "offer" | "start" | "move" | "visit" | "defer" | "skip" | "complete"; stepId?: string; repeat?: boolean; revision: number };
 export function transitionTour(state: TourState, input: TourAction, capabilities: TourCapabilities): TourState {
   const allowed = availableTourSteps(capabilities).map(step => step.id);
   const next = { ...state, offered: [...state.offered], seen: [...state.seen], pending: [...state.pending], revision: state.revision + 1 };
   if (input.action === "offer") {
-    if (state.status !== "running") next.pending = allowed.filter(id => !state.offered.includes(id));
+    next.pending = allowed.filter(id => state.status === "running" && state.pending.includes(id) || !state.offered.includes(id));
     next.offered = [...new Set([...state.offered, ...allowed])];
   }
   if (input.action === "start") {
+    if (input.repeat || state.status !== "running") { next.covered = []; next.deferred = []; }
     next.pending = input.repeat ? allowed : state.pending.filter(id => allowed.includes(id));
     next.current = next.pending.includes(state.current ?? "") && !input.repeat ? state.current : next.pending[0] ?? null;
     next.status = next.current ? "running" : "completed";
     next.offered = [...new Set([...state.offered, ...allowed])];
   }
-  if (input.action === "visit" && input.stepId && next.pending.includes(input.stepId) && allowed.includes(input.stepId)) {
+  if (["move", "visit", "defer"].includes(input.action) && state.status === "running" && input.stepId && next.pending.includes(input.stepId) && allowed.includes(input.stepId)) {
     // A target is only learned after it was actually displayed.
     next.current = input.stepId;
-    next.seen = [...new Set([...state.seen, input.stepId])];
+    if (input.action === "visit") {
+      next.seen = [...new Set([...state.seen, input.stepId])];
+      next.covered = [...new Set([...state.covered, input.stepId])];
+      next.deferred = state.deferred.filter(id => id !== input.stepId);
+    }
+    if (input.action === "defer") next.deferred = [...new Set([...state.deferred, input.stepId])];
   }
-  if (input.action === "skip" || input.action === "complete") { next.status = input.action === "skip" ? "skipped" : "completed"; next.current = null; next.pending = []; }
+  if (input.action === "skip") { next.status = "skipped"; next.current = null; next.pending = []; }
+  if (input.action === "complete" && state.status === "running") {
+    const missing = next.pending.filter(id => !next.covered.includes(id));
+    if (missing.length) { next.current = missing[0]; next.deferred = missing; }
+    else { next.status = "completed"; next.current = null; next.pending = []; next.deferred = []; }
+  }
   return next;
 }
 export function isPortalTourRunning() { return typeof document !== "undefined" && document.documentElement.dataset.portalTour === "active"; }

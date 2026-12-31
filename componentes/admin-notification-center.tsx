@@ -55,6 +55,7 @@ function NotificationCenter({ audience }: { audience: Audience }) {
   const deleteTriggerRef = useRef<HTMLButtonElement>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const openingRef = useRef({ opening: false });
+  const tourOpened = useRef(false);
   const [openedOnPath, setOpenedOnPath] = useState<string | null>(null);
   const open = openedOnPath === pathname;
   const [position, setPosition] = useState<ReturnType<typeof actionMenuPosition> | null>(null);
@@ -101,6 +102,17 @@ function NotificationCenter({ audience }: { audience: Audience }) {
     window.requestAnimationFrame(() => triggerRef.current?.focus());
   }, [setConfirmingDelete, setDeleteError, setOpenedOnPath]);
 
+  useEffect(() => {
+    const preview = () => {
+      if (audience !== "student") return;
+      if (document.documentElement.dataset.portalTour === "active" && document.documentElement.dataset.portalTourPreview === "notifications") {
+        if (!tourOpened.current) { tourOpened.current = true; setPosition(null); setOpenedOnPath(pathname); void loadNotifications(); }
+      } else if (tourOpened.current) { tourOpened.current = false; setOpenedOnPath(null); }
+    };
+    preview(); window.addEventListener("arez:tour:target", preview);
+    return () => window.removeEventListener("arez:tour:target", preview);
+  }, [audience, pathname, loadNotifications]);
+
   const closeDeleteConfirmation = useCallback(() => {
     if (deleting) return;
     setConfirmingDelete(false);
@@ -120,6 +132,7 @@ function NotificationCenter({ audience }: { audience: Audience }) {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
+      if (tourOpened.current) return;
       const target = event.target as Node;
       if (
         !panelRef.current?.contains(target) &&
@@ -263,7 +276,7 @@ function NotificationCenter({ audience }: { audience: Audience }) {
               className="fixed z-[90] flex flex-col overflow-hidden rounded-2xl border border-yellow-400/20 bg-zinc-950 shadow-[0_24px_80px_rgba(0,0,0,.75)] theme-popover"
             >
               <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
-                <div className="min-w-0">
+                <div data-portal-tour={audience === "student" ? "notifications-content" : undefined} className="min-w-0">
                   <p className="font-bold text-white">Notificaciones</p>
                   <p className="truncate text-xs text-zinc-500">
                     {audience === "trainer"

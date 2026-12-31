@@ -25,7 +25,7 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!validRequestOrigin(request)) return Response.json({ error: "Origen no permitido." }, { status: 403 });
   const input = await request.json().catch(() => null) as TourAction | null;
-  if (!input || !["offer", "start", "visit", "skip", "complete"].includes(input.action) || !Number.isSafeInteger(input.revision) || (input.stepId !== undefined && typeof input.stepId !== "string") || (input.repeat !== undefined && typeof input.repeat !== "boolean")) return Response.json({ error: "Solicitud inválida." }, { status: 400 });
+  if (!input || !["offer", "start", "move", "visit", "defer", "skip", "complete"].includes(input.action) || !Number.isSafeInteger(input.revision) || (input.stepId !== undefined && typeof input.stepId !== "string") || (input.repeat !== undefined && typeof input.repeat !== "boolean")) return Response.json({ error: "Solicitud inválida." }, { status: 400 });
   const current = await identity();
   if (!current) return Response.json({ error: "Sesión no disponible." }, { status: 401 });
   try {

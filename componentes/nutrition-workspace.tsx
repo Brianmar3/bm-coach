@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 
 import { recipeWithServings } from "@/lib/nutrition-recipe-servings";
 import Link from "next/link";
@@ -70,7 +71,7 @@ function PageHeader({
   icon?: typeof BmNutritionIcon;
 }) {
   return (
-    <PortalSectionHeading icon={icon} kicker="Nutrición" title={title} subtitle={description} action={<Link href={back} className="text-xs font-bold text-[var(--brand-text)]">← Nutrición</Link>} />
+    <PortalSectionHeading icon={icon} kicker="Nutrición" title={title} subtitle={description} action={<Link data-portal-tour="nutrition-back" href={back} className="text-xs font-bold text-[var(--brand-text)]">← Nutrición</Link>} />
   );
 }
 
@@ -379,7 +380,7 @@ function IdeasView() {
       <PageHeader icon={BmBookIcon} title="Recetas" description="Encontrá ideas por comida, ingrediente o tiempo disponible." />
       <RecipeNavigation active="ideas" />
       <Notice error={error} message={message} />
-      <section className="bm-surface nutrition-idea-filters">
+      <section data-portal-tour="nutrition-recipes-content" className="bm-surface nutrition-idea-filters">
           <label className="text-sm text-[var(--foreground)]">Buscar por nombre o ingrediente<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ej: tortilla, pollo" className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] px-3 outline-none focus:border-[var(--brand-text)]" /></label>
         <details>
           <summary>Filtros</summary>
@@ -434,6 +435,7 @@ function RecipesView({ id }: { id: string }) {
     if (!response.ok) throw new Error(String(body.error ?? "No se pudieron cargar las recetas."));
     setRecipes(asArray<StoredRecipe>(body.recipes));
   }, [id]);
+  usePortalTourRetry(() => { setError(""); void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudo cargar.")); });
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudieron cargar.")).finally(() => setLoading(false));
@@ -578,6 +580,7 @@ function PlansView({ id }: { id: string }) {
     const all = asArray<StoredPlan>(body.plans);
     setPlans(id ? all.filter((item) => item.id === id) : all);
   }, [id]);
+  usePortalTourRetry(() => { setError(""); void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudo cargar.")); });
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudieron cargar.")).finally(() => setLoading(false));
@@ -635,7 +638,7 @@ function PlansView({ id }: { id: string }) {
       <Notice error={error} message={message} />
       {!id && (
         <section className="bm-surface-featured p-4">
-          <h2 className="mb-3 font-bold">Organizá tu semana</h2>
+          <h2 data-portal-tour="nutrition-plan-content" className="mb-3 font-bold">Organizá tu semana</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm text-[var(--foreground)]">Cantidad de días
               <input type="number" min={1} max={7} value={days} onChange={(event) => setDays(Number(event.target.value) || 7)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] px-3" />
@@ -689,6 +692,7 @@ function ShoppingView({ id }: { id: string }) {
     const all = asArray<StoredList>(body.lists);
     setLists(id ? all.filter((item) => item.id === id) : all);
   }, [id]);
+  usePortalTourRetry(() => { setError(""); void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudo cargar.")); });
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudieron cargar.")).finally(() => setLoading(false));
@@ -720,7 +724,7 @@ function ShoppingView({ id }: { id: string }) {
     <div className="space-y-4">
       <PageHeader icon={BmCartIcon} title="Lista inteligente de compras" description="Agrupá ingredientes, marcá compras y mantené una lista reutilizable sin precios inventados." />
       <Notice error={error} message={message} />
-      {!id && <section className="bm-surface-featured p-4"><h2 className="mb-3 font-bold">Ingredientes para tus comidas</h2><button type="button" onClick={create} className="bm-button bm-button-primary min-h-12 rounded-xl px-4 font-black">Crear lista desde mis recetas</button></section>}
+      {!id && <section className="bm-surface-featured p-4"><h2 data-portal-tour="nutrition-shopping-content" className="mb-3 font-bold">Ingredientes para tus comidas</h2><button type="button" onClick={create} className="bm-button bm-button-primary min-h-12 rounded-xl px-4 font-black">Crear lista desde mis recetas</button></section>}
       {!lists.length ? <Empty text="No tenés una lista activa." action="Crear lista" href="/portal/nutricion/compras" /> : lists.map((list) => (
         <section key={list.id} className="bm-surface p-5">
           <div className="flex items-center justify-between gap-3"><div><p className="text-[11px] uppercase text-[var(--brand-text)]">{list.status === "ACTIVE" ? "Activa" : list.status === "ARCHIVED" ? "Archivada" : "Lista"}</p><h2 className="font-bold">{list.title}</h2></div>{!id && <Link href={`/portal/nutricion/compras/${list.id}`} className="text-xs font-bold text-[var(--brand-text)]">Abrir →</Link>}</div>
@@ -954,7 +958,7 @@ export function AssistantView({ conversationId, embedded = false }: { conversati
             <strong>{item.role === "USER" ? "Vos" : "Asistente"}</strong><p>{item.content}</p>
           </div>
         ))}</div> : null}
-        <div className="nutrition-chat-composer"><label className="min-w-0 flex-1 text-xs text-[var(--foreground-muted)]">Tu pregunta<textarea value={question} onChange={(event) => setQuestion(event.target.value)} disabled={usage?.remaining === 0} maxLength={800} rows={2} className="mt-1 w-full resize-none rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] outline-none focus:border-[var(--brand-text)] disabled:opacity-50" placeholder="Contame qué necesitás organizar…" /></label><button type="button" onClick={() => send()} disabled={sending || !question.trim() || usage?.remaining === 0} className="bm-button bm-button-primary min-h-12 rounded-xl px-4 text-xs font-black disabled:opacity-50">{sending ? "Enviando…" : "Enviar"}</button></div>
+        <div data-portal-tour="assistant-content" className="nutrition-chat-composer"><label className="min-w-0 flex-1 text-xs text-[var(--foreground-muted)]">Tu pregunta<textarea value={question} onChange={(event) => setQuestion(event.target.value)} disabled={usage?.remaining === 0} maxLength={800} rows={2} className="mt-1 w-full resize-none rounded-xl border border-[var(--border-soft)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] outline-none focus:border-[var(--brand-text)] disabled:opacity-50" placeholder="Contame qué necesitás organizar…" /></label><button type="button" onClick={() => send()} disabled={sending || !question.trim() || usage?.remaining === 0} className="bm-button bm-button-primary min-h-12 rounded-xl px-4 text-xs font-black disabled:opacity-50">{sending ? "Enviando…" : "Enviar"}</button></div>
       </section>
       <p className="rounded-xl border border-[var(--border-soft)] p-3 text-xs leading-5 text-[var(--foreground-muted)]">Esta orientación no diagnostica ni reemplaza una consulta profesional. Las consultas clínicas se derivan de forma segura.</p>
     </div>

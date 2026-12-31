@@ -1,5 +1,7 @@
 # Revisión integral del tutorial del cliente
 
+Revisión posterior: [accesos guiados y recuperación](portal-tour-guided-navigation.md). Ese informe describe el comportamiento actual; reemplaza la omisión automática por espera recuperable y cobertura explícita.
+
 Base: `origin/main` en `5a5be592df1ad4866c78744c6edd4645eb640ab7`.
 Rama local: `codex/portal-tour-review`.
 Worktree: `C:\bmcoach-local\.vercel\portal-tour-review`.

@@ -11,6 +11,17 @@ export function NutritionAssistantDock({ children }: { children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [opened, setOpened] = useState(false);
   const [started, setStarted] = useState(false);
+  const tourOpened = useRef(false);
+  useEffect(() => {
+    const preview = () => {
+      if (document.documentElement.dataset.portalTour === "active" && document.documentElement.dataset.portalTourPreview === "assistant") {
+        if (!dialog.current?.open) { dialog.current?.show(); tourOpened.current = true; }
+        setOpened(true); setStarted(true);
+      } else if (tourOpened.current) { tourOpened.current = false; dialog.current?.close(); setOpened(false); }
+    };
+    preview(); window.addEventListener("arez:tour:target", preview);
+    return () => window.removeEventListener("arez:tour:target", preview);
+  }, []);
 
   useEffect(() => {
     const panel = dialog.current;

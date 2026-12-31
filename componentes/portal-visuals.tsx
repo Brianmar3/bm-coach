@@ -16,7 +16,7 @@ export function PortalHeader({ homeHref = "/portal", profileHref = "/portal/perf
         <PortalKeyboardBehavior />
         <div className="mx-auto flex h-[4.5rem] max-w-6xl min-w-0 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5">
           <Link
-            href={homeHref}
+            data-portal-tour="home-access" href={homeHref}
             className="flex min-w-0 items-center gap-2 sm:gap-3"
             aria-label={`Ir al inicio de ${branding.displayName}`}
           >
@@ -26,7 +26,7 @@ export function PortalHeader({ homeHref = "/portal", profileHref = "/portal/perf
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {actions}
             <Link
-              href={profileHref}
+              data-portal-tour="profile-access" href={profileHref}
               className="group flex min-h-11 min-w-11 items-center gap-2 rounded-2xl px-1 py-0.5 transition hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 sm:pr-3"
               aria-label={`Abrir perfil de ${studentName}`}
             >

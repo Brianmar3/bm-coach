@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -31,10 +32,12 @@ function formatPercentage(value: number | null) {
 }
 
 export function PortalAttendanceView() {
+  const [attempt, setAttempt] = useState(0);
   const [period, setPeriod] = useState<PortalAttendancePeriod>("current-month");
   const [data, setData] = useState<AttendanceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  usePortalTourRetry(() => { setError(""); setLoading(true); setAttempt(value => value + 1); });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,7 +54,7 @@ export function PortalAttendanceView() {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [period]);
+  }, [period, attempt]);
 
   function choosePeriod(nextPeriod: PortalAttendancePeriod) {
     if (nextPeriod === period) return;

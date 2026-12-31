@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { availableTourSteps, tourStepPath, emptyTourState, PORTAL_TOUR_COOKIE, type TourAction, type TourCapabilities, type TourState } from "@/lib/portal-tour";
+import { availableTourSteps, emptyTourState, PORTAL_TOUR_COOKIE, type TourAction, type TourCapabilities, type TourState, type TourStep } from "@/lib/portal-tour";
+import { tourJourney, isTourAccess, tourAccessMatches, type TourStage } from "@/lib/portal-tour-journey";
 import { positionTour, type TourRect } from "@/lib/portal-tour-position";
 import styles from "./portal-tour.module.css";
 
@@ -22,6 +23,7 @@ function panelSafeInsets(panel: HTMLElement | null) {
 }
 function setReadOnly(active: boolean) {
   document.documentElement.dataset.portalTour = active ? "active" : "";
+  if (!active) { document.documentElement.dataset.portalTourPreview = ""; window.dispatchEvent(new Event("arez:tour:target")); }
   document.cookie = `${PORTAL_TOUR_COOKIE}=${active ? "1" : ""}; Path=/; SameSite=Strict; ${active ? "" : "Max-Age=0;"}${location.protocol === "https:" ? "; Secure" : ""}`;
   window.dispatchEvent(new Event("arez:tour:mode"));
 }
@@ -33,13 +35,17 @@ export function PortalTour() {
   const [mode, setMode] = useState<Mode>("closed");
   const [repeat, setRepeat] = useState(false);
   const [index, setIndex] = useState(0);
-  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const [runSteps, setRunSteps] = useState<TourStep[]>([]);
+  const [journey, setJourney] = useState<TourStage[]>([]);
+  const [stageIndex, setStageIndex] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [missing, setMissing] = useState(false);
   const [target, setTarget] = useState<TourRect | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [viewport, setViewport] = useState<TourRect>({ left: 0, top: 0, width: 360, height: 640 });
-  const [height, setHeight] = useState(230);
+  const [height, setHeight] = useState(260);
   const [insets, setInsets] = useState({ top: 12, bottom: 12 });
   const dialog = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -47,9 +53,12 @@ export function PortalTour() {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const mounted = useRef(true);
   const ownsReadOnly = useRef(false);
-  const steps = snapshot ? availableTourSteps(snapshot.capabilities).filter(step => snapshot.state.pending.includes(step.id) && !unavailable.includes(step.id)) : [];
+  const actionLock = useRef(false);
+  const accessElement = useRef<HTMLElement | null>(null);
+  const steps = runSteps;
   const step = steps[index];
-  const destination = step && snapshot ? tourStepPath(step, snapshot.capabilities) : "";
+  const stage = journey[stageIndex];
+  const access = Boolean(stage && isTourAccess(stage));
 
   const save = useCallback((input: Omit<TourAction, "revision">): Promise<Snapshot> => {
     const request = queue.current.catch(() => {}).then(async () => {
@@ -77,7 +86,7 @@ export function PortalTour() {
         const fresh = availableTourSteps(body.capabilities).some(item => !body.state.offered.includes(item.id));
         if (manual || fresh || body.state.status === "running") {
           if (!manual && fresh) await save({ action: "offer" });
-          setRepeat(manual && body.state.status !== "running"); setError(""); setUnavailable([]); setMode("invitation");
+          setRepeat(manual && body.state.status !== "running"); setError(""); setMode("invitation");
         }
       } catch (reason) { if (manual) { setError(reason instanceof Error ? reason.message : "No se pudo cargar el tutorial."); setMode("invitation"); } }
     }
@@ -105,7 +114,9 @@ export function PortalTour() {
         const copy = card.current.querySelector<HTMLElement>("[data-tour-copy]");
         const heading = card.current.querySelector("[data-tour-heading]");
         const controls = card.current.querySelector("[data-tour-controls]");
-        setHeight(Math.min(340, (copy?.scrollHeight ?? 120) + (heading?.getBoundingClientRect().height ?? 48) + (controls?.getBoundingClientRect().height ?? 44) + 48));
+        const style = getComputedStyle(card.current);
+        const spacing = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((sum, key) => sum + (Number.parseFloat(style.getPropertyValue(key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()))) || 0), 0) + (Number.parseFloat(style.rowGap) || 12) * 2;
+        setHeight((copy?.scrollHeight ?? 120) + (heading?.getBoundingClientRect().height ?? 48) + (controls?.getBoundingClientRect().height ?? 44) + spacing + 2);
       }
       const headerBottom = tourHeaderBottom();
       const safe = panelSafeInsets(dialog.current);
@@ -113,78 +124,126 @@ export function PortalTour() {
       setInsets({ top: Math.max(12, safe.top + 12, headerBottom - (v?.offsetTop ?? 0) + 8), bottom: nav && nav.height > 0 ? Math.max(12, safe.bottom + 12, (v?.offsetTop ?? 0) + (v?.height ?? window.innerHeight) - nav.top + 8) : safe.bottom + 12 });
     };
     const observer = new ResizeObserver(measure);
-    if (card.current) { observer.observe(card.current); const copy = card.current.querySelector("[data-tour-copy]"); if (copy) observer.observe(copy); }
+    if (card.current) { observer.observe(card.current); for (const child of card.current.querySelectorAll('[data-tour-copy], [data-tour-heading], [data-tour-controls]')) observer.observe(child); }
     window.addEventListener("resize", measure); window.visualViewport?.addEventListener("resize", measure); window.visualViewport?.addEventListener("scroll", measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); window.visualViewport?.removeEventListener("resize", measure); window.visualViewport?.removeEventListener("scroll", measure); };
-  }, [open, mode, step?.id]);
+  }, [open, mode, step?.id, stageIndex, missing, error]);
   useEffect(() => {
-    if (mode !== "running" || !step) return;
+    if (mode !== "running" || !step || !stage) return;
     document.documentElement.dataset.portalTourStep = step.id;
+    document.documentElement.dataset.portalTourPreview = stage.preview ?? "";
     window.dispatchEvent(new Event("arez:tour:target"));
     let stopped = false;
     let displayed = false;
-    let scrolled = false;
-    let restoreMargin = () => {};
-    let missingSince = Date.now();
-    if (pathname !== destination) router.push(destination, { scroll: false });
+    let scrolled: HTMLElement | null = null;
+    let aligned = false;
+    const started = Date.now();
+    const margins = new Map<HTMLElement, string>();
+    const disclosures = new Map<HTMLDetailsElement, boolean>();
     const locate = () => {
       if (stopped) return;
-      if (window.location.pathname === destination) {
-        const container = [...document.querySelectorAll<HTMLElement>(`[data-portal-tour="${step.target}"]`)].find(item => item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
-        if (container) {
+      if (window.location.pathname === stage.path) {
+        if (stage.preview === "schedules") {
+          const details = document.querySelector('[data-portal-tour="schedules"]')?.closest("details");
+          if (details) { if (!disclosures.has(details)) disclosures.set(details, details.open); details.open = true; }
+        }
+        const selector = stage.target.startsWith("nav:") ? `[data-portal-tour="navigation"] a[href="${stage.target.slice(4)}"], a[data-portal-tour="home-access"][href="${stage.target.slice(4)}"]` : `[data-portal-tour="${stage.target}"]`;
+        const container = [...document.querySelectorAll<HTMLElement>(selector)].find(item => !item.closest('[hidden], [aria-hidden="true"]') && item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
+        if (container && (!isTourAccess(stage) || tourAccessMatches(stage, container, location.origin))) {
+          accessElement.current = container;
           const element = container.getBoundingClientRect().height > window.innerHeight * .4
-            ? container.querySelector<HTMLElement>("h1,h2,h3,button,article") ?? container : container;
-          if (!scrolled) {
-            const previousMargin = element.style.scrollMarginTop;
+            && !access ? container.querySelector<HTMLElement>("h1,h2,h3,article") ?? container : container;
+          const inHeader = Boolean(container.closest(".portal-header"));
+          const inNav = Boolean(container.closest('[data-portal-tour="navigation"]'));
+          if (scrolled !== element) {
+            margins.set(element, element.style.scrollMarginTop);
             const headerBottom = tourHeaderBottom();
             element.style.scrollMarginTop = String(headerBottom + 16) + "px";
-            restoreMargin = () => { element.style.scrollMarginTop = previousMargin; };
-            const large = element.getBoundingClientRect().height > (window.visualViewport?.height ?? window.innerHeight) * .45;
-            element.scrollIntoView({ block: large ? "start" : "center", inline: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); scrolled = true;
+            if (!inHeader && !inNav) element.scrollIntoView({ block: "center", inline: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+            scrolled = element; aligned = false;
           }
           const box = element.getBoundingClientRect();
           const v = window.visualViewport;
           const viewTop = v?.offsetTop ?? 0;
-          const viewHeight = v?.height ?? window.innerHeight;
+          const viewHeight = Math.min(v?.height ?? window.innerHeight, window.innerHeight);
           const fixedHeader = tourHeaderBottom();
           const nav = tourBottomRect();
           const safe = panelSafeInsets(dialog.current);
-          const targetsNavigation = step.target === "navigation" || Boolean(container.closest('[aria-label="Navegación móvil del portal"]'));
           const nextInsets = { top: Math.max(12, safe.top + 12, fixedHeader - viewTop + 8), bottom: nav ? Math.max(12, safe.bottom + 12, viewTop + viewHeight - nav.top + 8) : safe.bottom + 12 };
           setInsets(current => current.top === nextInsets.top && current.bottom === nextInsets.bottom ? current : nextInsets);
           const left = Math.max((v?.offsetLeft ?? 0) + 6, box.left - 5);
           const right = Math.min((v?.offsetLeft ?? 0) + (v?.width ?? window.innerWidth) - 6, box.right + 5);
-          const top = Math.max(box.top - 5, viewTop + 8, step.target === "notifications" ? 8 : fixedHeader + 6);
-          const bottom = Math.min(box.bottom + 4, viewTop + viewHeight - safe.bottom - 6, !targetsNavigation && nav && nav.height > 0 ? nav.top - 8 : Infinity);
-          if (bottom > top + 12) {
-            missingSince = Date.now();
-            setTarget({ left, top, width: Math.max(0, right - left), height: bottom - top }); setWaiting(false);
-            if (!displayed) { displayed = true; void save({ action: "visit", stepId: step.id }).catch(reason => setError(reason.message)); }
+          const top = Math.max(box.top - 5, viewTop + 8, inHeader || step.target === "notifications" ? viewTop + 8 : fixedHeader + 6);
+          const bottom = Math.min(box.bottom + 4, viewTop + viewHeight - safe.bottom - 6, !inNav && nav && nav.height > 0 ? nav.top - 8 : Infinity);
+          const rect = { left, top, width: right - left, height: bottom - top };
+          const placement = positionTour(rect, { left: v?.offsetLeft ?? 0, top: viewTop, width: v?.width ?? window.innerWidth, height: viewHeight }, height, nextInsets.top, nextInsets.bottom);
+          if (placement.overlapsTarget && !aligned && !inHeader && !inNav) { element.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" }); aligned = true; }
+          if (rect.width > 12 && rect.height > 12 && !placement.overlapsTarget) {
+            setTarget(rect); setWaiting(false); setMissing(false); actionLock.current = false;
+            if (!isTourAccess(stage) && stageIndex === journey.length - 1 && !displayed) { displayed = true; void save({ action: "visit", stepId: step.id }).catch(reason => setError(reason.message)); }
             return;
           }
         }
       }
-      setTarget(null); setWaiting(true);
-      if (Date.now() - missingSince > 5000) { setUnavailable(items => [...items, step.id]); setWaiting(false); }
+      accessElement.current = null; setTarget(null); setWaiting(true);
+      if (Date.now() - started > 5000) setMissing(true);
     };
     const initial = window.setTimeout(() => { setTarget(null); setWaiting(true); locate(); }, 0);
     const timer = window.setInterval(locate, 120);
-    return () => { stopped = true; restoreMargin(); window.clearTimeout(initial); window.clearInterval(timer); };
-  }, [mode, step, destination, pathname, router, save]);
-  useEffect(() => {
-    if (mode !== "running" || !snapshot || step || busy) return;
-    const frame = window.requestAnimationFrame(() => setMode("finished"));
-    return () => window.cancelAnimationFrame(frame);
-  }, [mode, snapshot, step, busy]);
-  useEffect(() => { if (open) card.current?.focus({ preventScroll: true }); }, [open, mode, step?.id]);
+    return () => {
+      stopped = true; accessElement.current = null;
+      for (const [element, margin] of margins) element.style.scrollMarginTop = margin;
+      for (const [element, wasOpen] of disclosures) element.open = wasOpen;
+      window.clearTimeout(initial); window.clearInterval(timer);
+    };
+  }, [mode, step, stage, pathname, save, retry, height, access, stageIndex, journey.length]);
+  useEffect(() => { if (open) card.current?.focus({ preventScroll: true }); }, [open, mode, step?.id, stageIndex]);
+
+  function selectStep(nextIndex: number, nextSteps = steps, capabilities = snapshot?.capabilities) {
+    const next = nextSteps[nextIndex];
+    setTarget(null); setWaiting(true); setMissing(false); setError(""); actionLock.current = true;
+    if (!next || !capabilities) { setWaiting(false); setMode("finished"); return; }
+    setMode("running"); setIndex(nextIndex); setStageIndex(0);
+    setJourney(tourJourney(next, capabilities, window.location.pathname));
+    void save({ action: "move", stepId: next.id }).catch(reason => setError(reason.message));
+  }
+  function advance() {
+    if (actionLock.current || waiting || busy || error || !step || !stage) return;
+    if (isTourAccess(stage)) {
+      const element = accessElement.current;
+      if (!element || !tourAccessMatches(stage, element, location.origin)) { setMissing(true); setWaiting(true); return; }
+      if (stage.to) router.push(stage.to, { scroll: false });
+      setTarget(null); setWaiting(true); setMissing(false); actionLock.current = true; setStageIndex(value => value + 1);
+    } else if (stageIndex < journey.length - 1) { setTarget(null); setWaiting(true); setMissing(false); actionLock.current = true; setStageIndex(value => value + 1); }
+    else selectStep(index + 1);
+  }
+  function previous() {
+    if (busy) return;
+    if (stageIndex > 0) {
+      const previousStage = journey[stageIndex - 1];
+      if (window.location.pathname !== previousStage.path) router.push(previousStage.path, { scroll: false });
+      setTarget(null); setWaiting(true); setMissing(false); setError(""); actionLock.current = true; setStageIndex(value => value - 1);
+    } else if (index > 0) selectStep(index - 1);
+  }
+  function pause() {
+    setMode("closed"); ownsReadOnly.current = false; setReadOnly(false);
+    document.documentElement.dataset.portalTourPreview = ""; window.dispatchEvent(new Event("arez:tour:target"));
+  }
+  async function defer() {
+    if (!step || busy) return;
+    setBusy(true);
+    try { await save({ action: "defer", stepId: step.id }); selectStep(index + 1); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar el paso pendiente."); }
+    finally { setBusy(false); }
+  }
 
   async function begin(full = repeat) {
     setBusy(true); setError("");
     try {
       const body = await save({ action: "start", repeat: full });
       const nextSteps = availableTourSteps(body.capabilities).filter(item => body.state.pending.includes(item.id));
-      setIndex(Math.max(0, nextSteps.findIndex(item => item.id === body.state.current))); setUnavailable([]);
+      setRunSteps(nextSteps); selectStep(Math.max(0, nextSteps.findIndex(item => item.id === body.state.current)), nextSteps, body.capabilities);
       ownsReadOnly.current = true; setReadOnly(true); setMode("running");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo iniciar."); }
     finally { setBusy(false); }
@@ -192,7 +251,8 @@ export function PortalTour() {
   async function close(complete = false) {
     setBusy(true); setError("");
     try {
-      await save({ action: complete ? "complete" : "skip" });
+      const body = await save({ action: complete ? "complete" : "skip" });
+      if (complete && body.state.status !== "completed") { setError("Quedaron herramientas pendientes. Retomá el recorrido para completarlas."); return; }
       if (complete) {
         router.push("/portal", { scroll: true });
         // Keep the read-only lease until the home payload has rendered, including its normal GET loaders.
@@ -205,8 +265,8 @@ export function PortalTour() {
       }
       setMode("closed");
     }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar. Podés salir y continuar después."); setMode("closed"); }
-    finally { ownsReadOnly.current = false; setReadOnly(false); setBusy(false); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar. Podés pausar y continuar después."); }
+    finally { if (state.current.status !== "running") { ownsReadOnly.current = false; setReadOnly(false); } setBusy(false); }
 
   }
   if (!open) return null;
@@ -215,31 +275,37 @@ export function PortalTour() {
   const newTools = !repeat && snapshot?.state.status !== "running" && Boolean(snapshot && snapshot.state.pending.length > 0 && snapshot.state.pending.length < availableTourSteps(snapshot.capabilities).length);
   const arrowX = target ? Math.max(position.left + 18, Math.min(position.left + position.width - 18, target.left + target.width / 2)) - viewport.left : 0;
   const arrowY = position.top - viewport.top + (position.arrow === "down" ? Math.min(height, position.maxHeight) : 0);
-  const description = step?.id === "assistant" && !snapshot?.capabilities.assistant
+  const remaining = snapshot ? steps.filter(item => !snapshot.state.covered.includes(item.id)) : [];
+  const coveredCount = steps.filter(item => snapshot?.state.covered.includes(item.id)).length;
+  const description = access ? `Tocá ${stage?.label} en la zona resaltada para abrir esta herramienta. También podés usar Siguiente.` : step?.id === "assistant" && !snapshot?.capabilities.assistant
     ? "Acá encontrás orientación y las opciones disponibles. Las consultas personalizadas dependen de la habilitación y de tu consentimiento."
-    : step?.description;
-  return <dialog ref={dialog} className={styles.dialog} style={{ left: viewport.left, top: viewport.top, width: viewport.width, height: viewport.height }} aria-labelledby="portal-tour-title" aria-describedby="portal-tour-description" onCancel={event => { event.preventDefault(); void close(); }}>
-    <svg className={styles.shade} aria-hidden="true" width="100%" height="100%"><defs><mask id="portal-tour-mask"><rect width="100%" height="100%" fill="white" />{spotlight && <rect {...{ x: spotlight.left - viewport.left, y: spotlight.top - viewport.top, width: spotlight.width, height: spotlight.height }} rx="16" fill="black" />}</mask></defs><rect width="100%" height="100%" fill="rgba(0,0,0,.76)" mask="url(#portal-tour-mask)" />{spotlight && <rect x={spotlight.left - viewport.left} y={spotlight.top - viewport.top} width={spotlight.width} height={spotlight.height} rx="16" fill="none" stroke="var(--brand-text)" strokeWidth="1" />}{spotlight && position.arrow && <polygon points={`${arrowX - 6},${arrowY} ${arrowX},${arrowY + (position.arrow === "up" ? -6 : 6)} ${arrowX + 6},${arrowY}`} fill="var(--surface,var(--background,#111))" stroke="var(--border-soft,#8885)" strokeWidth="1" />}</svg>
-    <section ref={card} tabIndex={-1} aria-labelledby="portal-tour-title" aria-describedby="portal-tour-description" className={styles.card} style={{ left: position.left - viewport.left, top: position.top - viewport.top, width: position.width, height: Math.min(height, position.maxHeight), maxHeight: position.maxHeight }} onKeyDown={event => {
+    : stage?.description ?? step?.description;
+  return <dialog ref={dialog} className={styles.dialog} style={{ left: viewport.left, top: viewport.top, width: viewport.width, height: viewport.height }} aria-labelledby="portal-tour-title" aria-describedby="portal-tour-description" onKeyDown={event => {
       if (event.key !== "Tab") return;
-      const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+      const controls = [...dialog.current!.querySelectorAll<HTMLElement>("button:not(:disabled)")];
       const first = controls[0], last = controls.at(-1);
       if (event.shiftKey && (document.activeElement === first || document.activeElement === card.current)) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    }}>
+    }} onCancel={event => { event.preventDefault(); void close(); }}>
+    <svg className={styles.shade} aria-hidden="true" width="100%" height="100%"><defs><mask id="portal-tour-mask"><rect width="100%" height="100%" fill="white" />{spotlight && <rect {...{ x: spotlight.left - viewport.left, y: spotlight.top - viewport.top, width: spotlight.width, height: spotlight.height }} rx="16" fill="black" />}</mask></defs><rect width="100%" height="100%" fill="rgba(0,0,0,.76)" mask="url(#portal-tour-mask)" />{spotlight && <rect x={spotlight.left - viewport.left} y={spotlight.top - viewport.top} width={spotlight.width} height={spotlight.height} rx="16" fill="none" stroke="var(--brand-text)" strokeWidth="1" />}{spotlight && position.arrow && <polygon points={`${arrowX - 6},${arrowY} ${arrowX},${arrowY + (position.arrow === "up" ? -6 : 6)} ${arrowX + 6},${arrowY}`} fill="var(--surface,var(--background,#111))" stroke="var(--border-soft,#8885)" strokeWidth="1" />}</svg>
+    {spotlight && access && !waiting && <button type="button" data-tour-access aria-label={`Tocar ${stage?.label}`} className={styles.access} style={{ left: spotlight.left - viewport.left, top: spotlight.top - viewport.top, width: spotlight.width, height: spotlight.height }} onClick={advance}><span className="sr-only">Tocar {stage?.label}</span></button>}
+    <section ref={card} tabIndex={-1} aria-labelledby="portal-tour-title" aria-describedby="portal-tour-description" className={styles.card} style={{ left: position.left - viewport.left, top: position.top - viewport.top, width: position.width, height: Math.min(height, position.maxHeight), maxHeight: position.maxHeight }}>
       <div data-tour-heading className={styles.heading}>
-        <p className={styles.progress} aria-live="polite">{mode === "running" ? `${step?.group} · ${index + 1} de ${steps.length}` : mode === "finished" ? "Recorrido finalizado" : "Tutorial de la app"}</p>
-        {mode === "running" && <button type="button" className={styles.pause} onClick={() => { setMode("closed"); ownsReadOnly.current = false; setReadOnly(false); }} aria-label="Pausar y continuar después">Pausar</button>}
-        <h2 id="portal-tour-title">{mode === "invitation" ? repeat ? "¿Repetimos el recorrido?" : snapshot?.state.status === "running" ? "Continuá tu recorrido" : newTools ? "Tenés herramientas nuevas" : "Conocé tu app" : mode === "finished" ? "¡Ya estás listo!" : step?.title}</h2>
-        {mode === "running" && <div className={styles.track} role="progressbar" aria-label="Avance del tutorial" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1}><span style={{ width: `${(index + 1) / Math.max(1, steps.length) * 100}%` }} /></div>}
+        <p className={styles.progress} aria-live="polite">{mode === "running" ? `${step?.group} · ${index + 1} de ${steps.length}` : mode === "finished" ? remaining.length ? "Revisión pendiente" : "Recorrido finalizado" : "Tutorial de la app"}</p>
+        {mode === "running" && <button type="button" className={styles.pause} onClick={pause} aria-label="Pausar y continuar después">Pausar</button>}
+        <h2 id="portal-tour-title">{mode === "invitation" ? repeat ? "¿Repetimos el recorrido?" : snapshot?.state.status === "running" ? "Continuá tu recorrido" : newTools ? "Tenés herramientas nuevas" : "Conocé tu app" : mode === "finished" ? remaining.length ? "Quedaron herramientas pendientes" : "¡Ya estás listo!" : access ? `Abrí ${stage?.label}` : step?.title}</h2>
+        {mode === "running" && <div className={styles.track} role="progressbar" aria-label="Avance del tutorial" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={coveredCount}><span style={{ width: `${coveredCount / Math.max(1, steps.length) * 100}%` }} /></div>}
       </div>
       <div className={styles.copy}><div data-tour-copy>
-        <p id="portal-tour-description">{mode === "invitation" ? newTools ? "Te mostramos sólo lo que se agregó a tu servicio. También podés elegir el recorrido completo." : "Un recorrido por tus herramientas, organizado en bloques. Podés pausarlo y continuar cuando quieras." : mode === "finished" ? "Podés volver a consultarlo desde Perfil o Ajustes → Ayuda. Volvamos a Inicio." : description}</p>
-        {waiting && <p role="status" className={styles.progress}>Buscando esta herramienta…</p>}
+        <p id="portal-tour-description">{mode === "invitation" ? newTools ? "Te mostramos sólo lo que se agregó a tu servicio. También podés elegir el recorrido completo." : "Un recorrido por tus herramientas, organizado en bloques. Podés pausarlo y continuar cuando quieras." : mode === "finished" ? remaining.length ? "Podés retomarlas ahora o pausar y continuar después." : "Podés volver a consultarlo desde Perfil o Ajustes → Ayuda. Volvamos a Inicio." : description}</p>
+        {waiting && <p role="status" className={styles.progress}>{missing ? "Este elemento todavía no está disponible. No se omite automáticamente." : "Esperando esta herramienta…"}</p>}
+        {missing && <button type="button" onClick={() => { setMissing(false); setError(""); setRetry(value => value + 1); router.refresh(); window.dispatchEvent(new Event("arez:tour:retry")); }}>Reintentar</button>}
+        {mode === "finished" && remaining.length > 0 && <ul>{remaining.map(item => <li key={item.id}>{item.title}</li>)}</ul>}
         {error && <p role="alert" className={styles.error}>{error}</p>}
+        {error && mode === "invitation" && <button type="button" onClick={pause}>Cerrar por ahora</button>}
       </div></div>
       <div data-tour-controls className={styles.controls}>
-        {mode === "invitation" ? <><button data-primary disabled={busy || !snapshot} onClick={() => void begin()}>{snapshot?.state.status === "running" && !repeat ? "Continuar recorrido" : "Comenzar recorrido"}</button><button disabled={busy} onClick={() => void close()}>Ahora no</button>{(newTools || snapshot?.state.status === "running") && <button disabled={busy} onClick={() => void begin(true)}>Ver recorrido completo</button>}</> : mode === "finished" ? <button data-primary disabled={busy} onClick={() => void close(true)}>Volver a Inicio</button> : <><button disabled={busy || index === 0} onClick={() => setIndex(value => value - 1)}>Anterior</button><button data-primary disabled={busy || waiting} onClick={() => { setError(""); if (index >= steps.length - 1) setMode("finished"); else setIndex(value => value + 1); }}>{index >= steps.length - 1 ? "Finalizar" : "Siguiente"}</button><button className={styles.skip} disabled={busy} onClick={() => void close()}>Omitir</button></>}
+        {mode === "invitation" ? <><button data-primary disabled={busy || !snapshot} onClick={() => void begin(newTools || repeat)}>{newTools ? "Ver recorrido completo" : snapshot?.state.status === "running" && !repeat ? "Continuar recorrido" : "Comenzar recorrido"}</button><button disabled={busy} onClick={() => void close()}>Ahora no</button>{newTools ? <button disabled={busy} onClick={() => void begin(false)}>Ver novedades</button> : snapshot?.state.status === "running" && <button disabled={busy} onClick={() => void begin(true)}>Ver recorrido completo</button>}</> : mode === "finished" ? remaining.length ? <><button data-primary disabled={busy} onClick={() => selectStep(steps.findIndex(item => item.id === remaining[0].id))}>Retomar pendientes</button><button onClick={pause}>Continuar después</button></> : <button data-primary disabled={busy} onClick={() => void close(true)}>Volver a Inicio</button> : <><button disabled={busy || index === 0 && stageIndex === 0} onClick={previous}>Anterior</button><button data-primary disabled={busy || waiting || Boolean(error)} onClick={advance}>{!access && index >= steps.length - 1 ? "Finalizar" : "Siguiente"}</button>{missing ? <button className={styles.skip} disabled={busy} onClick={() => void defer()}>Dejar pendiente</button> : <button className={styles.skip} disabled={busy} onClick={() => void close()}>Omitir</button>}</>}
       </div>
     </section>
   </dialog>;

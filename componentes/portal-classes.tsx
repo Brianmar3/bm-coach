@@ -1,4 +1,5 @@
 "use client";
+import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 
 import Link from "next/link";
@@ -107,6 +108,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
     setData(body);
     setError("");
   }, [endpoint, saveClassCopy]);
+  usePortalTourRetry(() => { setError(""); void load().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "No se pudieron cargar las clases.")); });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -302,7 +304,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
       {grouped.length === 0 ? (
         <section className="mt-4 overflow-hidden rounded-2xl border border-white/[.07] bg-[radial-gradient(circle_at_top_right,rgba(250,204,21,.08),transparent_36%),linear-gradient(145deg,#181818,#0b0b0b)] p-4 text-center shadow-[0_16px_45px_rgba(0,0,0,.25)]">
           <span className="mx-auto grid size-10 place-items-center rounded-xl border border-yellow-400/20 bg-yellow-400/[.07] text-yellow-300"><BmCalendarIcon size={20} /></span>
-          <h2 className="mt-3 text-base font-black text-zinc-100">Sin clases próximas</h2>
+          <h2 data-portal-tour="confirmation" className="mt-3 text-base font-black text-zinc-100">Sin clases próximas</h2>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-zinc-400">
             {data.availability.message ?? noClassesMessage}
           </p>
@@ -358,8 +360,8 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
         <div className="border-t border-white/[.07] px-3 py-1 sm:px-6 sm:py-2">
           {weeklySchedules.length ? (
             <ul>
-              {weeklySchedules.map(([day, schedules]) => (
-                <li key={day} className="grid grid-cols-[minmax(4.5rem,.7fr)_minmax(0,1.5fr)_auto] items-center gap-2.5 border-b border-white/[.06] py-3 last:border-0 sm:grid-cols-[minmax(5.25rem,.7fr)_minmax(0,1.5fr)_auto] sm:gap-3 sm:py-4">
+              {weeklySchedules.map(([day, schedules], dayIndex) => (
+                <li data-portal-tour={dayIndex === 0 ? "schedule-details" : undefined} key={day} className="grid grid-cols-[minmax(4.5rem,.7fr)_minmax(0,1.5fr)_auto] items-center gap-2.5 border-b border-white/[.06] py-3 last:border-0 sm:grid-cols-[minmax(5.25rem,.7fr)_minmax(0,1.5fr)_auto] sm:gap-3 sm:py-4">
                   <strong className="text-sm text-zinc-200">{day}</strong>
                   <div className="min-w-0 space-y-2">
                     {schedules.map((schedule, index) => (
@@ -374,7 +376,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
               ))}
             </ul>
           ) : (
-            <p className="py-5 text-sm text-zinc-500">No tenés horarios semanales asignados.</p>
+            <p data-portal-tour="schedule-details" className="py-5 text-sm text-zinc-500">No tenés horarios semanales asignados.</p>
           )}
           {data.flexibleSchedule && <p className="border-t border-white/[.06] py-4 text-sm text-zinc-400">Horario habitual: {data.flexibleSchedule}</p>}
         </div>
