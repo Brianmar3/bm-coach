@@ -1,5 +1,4 @@
 "use client";
-import { TutorialButton } from "@/componentes/portal-tour";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
 
 import { logoutOfflineTraining } from "@/lib/offline-training-client";
@@ -117,7 +116,6 @@ export function StudentProfileView({ profile: initialProfile }: { profile: Porta
   }
 
   return <div  className="mx-auto max-w-4xl space-y-4 pb-3">
-    <TutorialButton />
     <PortalProfileFrame>
       <div className="flex items-center gap-4 sm:gap-7">
         <div data-portal-tour="profile" className={photoStyles.profilePhoto}>

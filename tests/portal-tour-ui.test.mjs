@@ -15,6 +15,7 @@ dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribu
 dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
   if (this.getAttribute('data-portal-tour') === 'navigation') return { top: 700, left: 10, width: 340, height: 60, right: 350, bottom: 760 };
+  if (this.tagName === 'A' && this.closest('[data-portal-tour="navigation"]')) return {top:710,left:30,width:50,height:44,right:80,bottom:754};
   const isCard = this.tagName === 'SECTION';
   return { top: 140, left: 20, width: 300, height: isCard ? 230 : 85, right: 320, bottom: isCard ? 370 : 225 };
 };
@@ -38,7 +39,7 @@ const ts = dependency('typescript');
 let currentPath = '/portal';
 const subscribers = new Set();
 let navigations = [];
-const router = { refresh() {}, push: pathname => { navigations.push({ pathname, readOnly: document.cookie.includes('arezges_portal_tour=1') }); currentPath = pathname; dom.window.history.pushState({}, '', pathname); subscribers.forEach(listener => listener()); } };
+const router = { refresh() {}, push: pathname => { if (holdHome && pathname === '/portal') { navigations.push({pathname, readOnly: document.cookie.includes('arezges_portal_tour=1')}); return; } navigations.push({ pathname, readOnly: document.cookie.includes('arezges_portal_tour=1') }); currentPath = pathname; dom.window.history.pushState({}, '', pathname); subscribers.forEach(listener => listener()); } };
 const navigation = { usePathname: () => React.useSyncExternalStore(listener => { subscribers.add(listener); return () => subscribers.delete(listener); }, () => currentPath), useRouter: () => router };
 const cache = new Map();
 function load(file) {
@@ -60,7 +61,7 @@ const { PortalTour, TutorialButton } = load('componentes/portal-tour.tsx');
 const { emptyTourState, transitionTour, availableTourSteps } = load('lib/portal-tour.ts');
 const h = React.createElement;
 const base = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-let state, capabilities, calls, missingTargets = new Set(), realRecords = false;
+let state, capabilities, calls, missingTargets = new Set(), realRecords = false, offline = false, loseReplyFor = "", holdPost = null, holdHome = false;
 const pageTargets = {
   '/portal': ['home', 'weekly', 'attendance'],
   '/portal/asistencias': ['attendance-history'],
@@ -90,9 +91,9 @@ function Fixture() {
   const target = (id, tag = 'div', props = {}) => missingTargets.has(id) ? null : h(tag, { key: id, 'data-portal-tour': id, ...props }, props.children ?? id);
   const anchor = (id, href) => target(id, 'a', { href });
   const local = (id) => target(id, 'button', { type: 'button' });
-  return h('div', null, h(TutorialButton),
+  return h('div', null,
     h('header', null, anchor('home-access', '/portal'), anchor('profile-access', '/portal/perfil'), anchor('ranking-access', '/portal/ranking'), local('notifications'), preview === 'notifications' && target('notifications-content')),
-    h('main', { key: route }, ...(realRecords && route === '/portal/registro' ? [] : pageTargets[route] ?? []).map(id => id === 'attendance' ? anchor(id, '/portal/asistencias') : target(id)),
+    h('main', { key: route }, route === '/portal/perfil/ayuda' && h(TutorialButton), ...(realRecords && route === '/portal/registro' ? [] : pageTargets[route] ?? []).map(id => id === 'attendance' ? anchor(id, '/portal/asistencias') : target(id)),
       route === '/portal' && h('div', null, anchor('fee-access', '/portal/pagos'), capabilities.points && anchor('points-access', '/portal/puntos')),
       route === '/portal/rutina' && h('div', null, local('training-access'), preview === 'training' && target('training'), anchor('workout-progress-access', '/portal/progreso')),
       route === '/portal/clases' && h('details', null, target('schedules', 'summary'), preview === 'schedules' && target('schedule-details')),
@@ -105,11 +106,12 @@ function Fixture() {
     h(PortalTour));
 }
 function setup(initial, customCapabilities = base) {
-  state = initial ?? emptyTourState(); capabilities = customCapabilities; navigations = []; calls = [];
+  state = initial ?? emptyTourState(); capabilities = customCapabilities; navigations = []; calls = []; offline = false; loseReplyFor = ''; holdPost = null; holdHome = false;
   globalThis.fetch = async (url, init) => {
     if (String(url).startsWith('/api/portal/quick-logs')) return Response.json({ logs: [] });
     assert.equal(url, '/api/portal/tutorial');
-    if (init?.method === 'POST') { const action = JSON.parse(init.body); calls.push(action); assert.equal(action.revision, state.revision); state = transitionTour(state, action, capabilities); }
+    if (offline) throw new TypeError('offline');
+    if (init?.method === 'POST') { const action = JSON.parse(init.body); if (holdPost) await holdPost(action); calls.push(action); assert.equal(action.revision, state.revision); state = transitionTour(state, action, capabilities); if (loseReplyFor === action.action + ':' + action.stepId) { loseReplyFor = ''; throw new TypeError('lost response'); } }
     return Response.json({ state, capabilities });
   };
   render(h(Fixture));
@@ -131,7 +133,7 @@ async function finishJourney(touch) {
   }
   assert.fail('El recorrido no terminó');
 }
-afterEach(() => { cleanup(); missingTargets = new Set(); realRecords = false; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
+afterEach(() => { cleanup(); offline = false; holdPost = null; holdHome = false; loseReplyFor = ''; missingTargets = new Set(); realRecords = false; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
 
 for (const [service, caps] of Object.entries({ Clases: { ...base, classes: true, points: true, nutrition: true, weekly: true }, Personalizado: { ...base, personalized: true, routine: true, points: true, nutrition: true, weekly: true }, Mixto: { ...base, classes: true, personalized: true, routine: true, points: true, nutrition: true, weekly: true } })) {
   test(service + ': recorrido completo por accesos, todas las herramientas y finalización en Inicio', async () => {
@@ -189,8 +191,10 @@ test('pausa y continuación mantienen el paso de acceso sin marcarlo como aprend
   setup(storedRun(base, 'fee')); await start('Continuar recorrido');
   fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
   assert.equal(state.current, 'fee'); assert.equal(state.covered.includes('fee'), false); assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
+  act(() => router.push('/portal/perfil/ayuda'));
   fireEvent.click(screen.getByRole('button', { name: 'Tutorial de la app' }));
-  await start('Continuar recorrido'); await screen.findByText('Abrí Ver pagos');
+  await start('Continuar recorrido'); await screen.findByText('Abrí Inicio');
+  assert.equal(state.current, 'fee');
   fireEvent.click(screen.getByRole('button', { name: 'Omitir' })); await waitFor(() => assert.equal(state.status, 'skipped'));
   cleanup(); setup(state); await act(() => new Promise(resolve => setTimeout(resolve, 450))); assert.equal(Boolean(screen.queryByRole('dialog')), false);
 });
@@ -231,3 +235,68 @@ for (const [service, caps] of Object.entries({ Clases: { ...base, classes: true,
     assert.equal(state.covered.includes('training'), false); assert.ok(state.covered.includes('loads')); assert.ok(state.covered.includes('nutrition-plan'));
   });
 }
+
+test('guardado lento bloquea avances consecutivos hasta confirmar el mismo paso', async () => {
+  setup(); await start();
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  holdPost = action => action.action === 'move' ? held : Promise.resolve();
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Siguiente' }).disabled, true));
+  assert.equal(navigations.length, 0);
+  await act(async () => release()); holdPost = null;
+  await ready(); assert.equal(state.current, 'navigation'); assert.ok(state.covered.includes('home'));
+});
+
+test('volver online recupera avance pendiente en orden sin reiniciar ni saltar', async () => {
+  setup(); await start(); offline = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  await screen.findByRole('button', { name: 'Recuperar conexión' });
+  assert.equal(state.current, 'home'); assert.equal(screen.getByRole('button', { name: 'Siguiente' }).disabled, true);
+  offline = false; fireEvent(window, new Event('online'));
+  await ready(); await waitFor(() => assert.ok(state.covered.includes('navigation')));
+  assert.equal(state.current, 'navigation'); assert.equal(calls.filter(action => action.action === 'start').length, 1);
+});
+
+test('respuesta perdida al aprender una herramienta se reconcilia sin repetirla', async () => {
+  setup(storedRun(base, 'fee')); await start('Continuar recorrido'); loseReplyFor = 'visit:fee';
+  fireEvent.click(document.querySelector('[data-tour-access]'));
+  await screen.findByText('Mi cuota'); await ready();
+  assert.ok(state.covered.includes('fee')); assert.equal(calls.filter(action => action.action === 'visit' && action.stepId === 'fee').length, 1);
+});
+
+test('Inicio lento mantiene la demostración protegida hasta que renderiza y luego cierra', async () => {
+  const initial = storedRun(base, 'settings'); initial.covered = initial.pending.filter(id => id !== 'settings');
+  currentPath = '/portal/perfil/ayuda'; dom.window.history.replaceState({}, '', currentPath);
+  setup(initial); await start('Continuar recorrido');
+  fireEvent.click(screen.getByRole('button', { name: 'Finalizar' })); await screen.findByText('¡Ya estás listo!');
+  holdHome = true; fireEvent.click(screen.getByRole('button', { name: 'Volver a Inicio' }));
+  await waitFor(() => screen.getByRole('button', { name: 'Reintentar Inicio' }), 6500);
+  assert.equal(state.status, 'completed'); assert.ok(screen.queryByRole('dialog')); assert.match(document.cookie, /arezges_portal_tour=1/);
+  holdHome = false; fireEvent.click(screen.getByRole('button', { name: 'Reintentar Inicio' }));
+  await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog')), false));
+  assert.equal(currentPath, '/portal'); assert.doesNotMatch(document.cookie, /arezges_portal_tour=1/);
+});
+
+test('Inicio destaca la navegación principal antes que la marca del encabezado', async () => {
+  currentPath = '/portal/registro'; dom.window.history.replaceState({}, '', currentPath);
+  setup(storedRun(base, 'fee')); await start('Continuar recorrido'); await screen.findByText('Abrí Inicio');
+  assert.equal(Number(document.querySelector('[data-tour-access]').style.top.replace('px', '')), 705);
+});
+
+test('un objetivo visible con espacio para la tarjeta no genera desplazamientos', async () => {
+  let scrolls = 0; const original = dom.window.HTMLElement.prototype.scrollIntoView;
+  dom.window.HTMLElement.prototype.scrollIntoView = () => { scrolls++; };
+  try { setup(); await start(); await act(() => new Promise(resolve => setTimeout(resolve, 300))); assert.equal(scrolls, 0); }
+  finally { dom.window.HTMLElement.prototype.scrollIntoView = original; }
+});
+
+test('una invitación cuyo guardado se interrumpe sigue disponible al recuperar conexión', async () => {
+  setup();
+  holdPost = async action => { if (action.action === 'offer') { offline = true; throw new TypeError('offline'); } };
+  await screen.findByRole('button', { name: 'Recuperar conexión' });
+  assert.equal(state.status, 'idle');
+  offline = false; holdPost = null; fireEvent(window, new Event('online'));
+  await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Comenzar recorrido' }).disabled, false));
+  await start(); assert.equal(state.status, 'running'); assert.equal(state.current, 'home');
+});

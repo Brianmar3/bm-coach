@@ -251,22 +251,26 @@ export function normalizeTourState(value: unknown): TourState {
   const list = (items: unknown) => Array.isArray(items) ? [...new Set(items.filter((id): id is string => typeof id === "string" && ids.has(id)))] : [];
   return { offered: list(v.offered), seen: list(v.seen), pending: list(v.pending), covered: list(v.covered), deferred: list(v.deferred), current: typeof v.current === "string" && ids.has(v.current) ? v.current : null, status: ["idle", "running", "skipped", "completed"].includes(v.status ?? "") ? v.status! : "idle", revision: Number.isSafeInteger(v.revision) ? v.revision! : 0 };
 }
-export function availableTourSteps(capabilities: TourCapabilities) { return PORTAL_TOUR_STEPS.filter(step => !step.requires || capabilities[step.requires]); }
+// The (+) access is part of "records" now. Keep its old ID in the catalogue to normalize existing histories.
+export function availableTourSteps(capabilities: TourCapabilities) { return PORTAL_TOUR_STEPS.filter(step => step.id !== "records-entry" && (!step.requires || capabilities[step.requires])); }
 export function tourStepPath(step: TourStep, capabilities: TourCapabilities) {
   return step.id === "records-entry" && capabilities.classes && capabilities.personalized ? "/portal/clases" : step.path;
 }
 export type TourAction = { action: "offer" | "start" | "move" | "visit" | "defer" | "skip" | "complete"; stepId?: string; repeat?: boolean; revision: number };
 export function transitionTour(state: TourState, input: TourAction, capabilities: TourCapabilities): TourState {
   const allowed = availableTourSteps(capabilities).map(step => step.id);
+  const pending = new Set(state.pending.map(id => id === "records-entry" ? "records" : id));
+  const current = state.current === "records-entry" ? "records" : state.current;
   const next = { ...state, offered: [...state.offered], seen: [...state.seen], pending: [...state.pending], revision: state.revision + 1 };
   if (input.action === "offer") {
-    next.pending = allowed.filter(id => state.status === "running" && state.pending.includes(id) || !state.offered.includes(id));
+    next.pending = allowed.filter(id => state.status === "running" && pending.has(id) || !state.offered.includes(id));
+    if (state.status === "running") next.current = current;
     next.offered = [...new Set([...state.offered, ...allowed])];
   }
   if (input.action === "start") {
     if (input.repeat || state.status !== "running") { next.covered = []; next.deferred = []; }
-    next.pending = input.repeat ? allowed : state.pending.filter(id => allowed.includes(id));
-    next.current = next.pending.includes(state.current ?? "") && !input.repeat ? state.current : next.pending[0] ?? null;
+    next.pending = input.repeat ? allowed : allowed.filter(id => pending.has(id));
+    next.current = next.pending.includes(current ?? "") && !input.repeat ? current : next.pending[0] ?? null;
     next.status = next.current ? "running" : "completed";
     next.offered = [...new Set([...state.offered, ...allowed])];
   }

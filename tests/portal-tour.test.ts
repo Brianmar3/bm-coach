@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableTourSteps, tourStepPath, emptyTourState, normalizeTourState, transitionTour, portalLinkActive, portalTourBlocksMutation, type TourCapabilities } from "../lib/portal-tour.ts";
+import { availableTourSteps, emptyTourState, normalizeTourState, transitionTour, portalLinkActive, portalTourBlocksMutation, type TourCapabilities } from "../lib/portal-tour.ts";
 import { positionTour } from "../lib/portal-tour-position.ts";
 const classes: TourCapabilities = { classes: true, routine: false, weekly: true, points: true, nutrition: true, assistant: false };
 const personal = { ...classes, classes: false, routine: true, personalized: true };
@@ -11,9 +11,7 @@ test("Mixto reúne ambas modalidades sin duplicar las herramientas generales", (
   const empty = ids({ ...mixed, routine: false });
   for (const id of ["routine", "records", "record-history", "loads", "fee-history", "nutrition", "nutrition-plan", "assistant", "evaluations", "settings"]) assert.ok(empty.includes(id));
   assert.equal(empty.includes("training"), false);
-  const entry = availableTourSteps(mixed).find(step => step.id === "records-entry")!;
-  assert.equal(tourStepPath(entry, mixed), "/portal/clases");
-  assert.equal(tourStepPath(entry, personal), "/portal");
+  assert.equal(availableTourSteps(mixed).some(step => step.id === "records-entry"), false);
 });
 for (const [service, capabilities] of Object.entries({ classes, personal, mixed })) {
   test(`${service}: pasos adaptativos con numeración sin huecos`, () => {
@@ -26,7 +24,7 @@ for (const [service, capabilities] of Object.entries({ classes, personal, mixed 
 }
 test("sin datos: no inventa objetivos, rutina ni asistente; conserva estados vacíos universales", () => {
   const steps = availableTourSteps({ ...classes, weekly: false, points: false, classes: false, nutrition: false });
-  assert.deepEqual(steps.map(s => s.id), ["home", "navigation", "records-entry", "records", "record-history", "loads", "fee", "fee-history", "evaluations", "notifications", "profile", "profile-info", "settings"]);
+  assert.deepEqual(steps.map(s => s.id), ["home", "navigation", "records", "record-history", "loads", "fee", "fee-history", "evaluations", "notifications", "profile", "profile-info", "settings"]);
 });
 test("invitación única, omisión persistente y repetición voluntaria", () => {
   let state = transitionTour(emptyTourState(), { action: "offer", revision: 0 }, classes);
