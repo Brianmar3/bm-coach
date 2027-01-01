@@ -1,6 +1,6 @@
 import { tourStepPath, type TourCapabilities, type TourStep } from "./portal-tour.ts";
 
-export type TourPreview = "loads" | "training" | "settings-menu" | "assistant" | "schedules" | "notifications";
+export type TourPreview = "loads" | "training" | "settings-menu" | "assistant" | "schedules" | "class-week" | "notifications";
 export type TourStage = {
   path: string;
   target: string;
@@ -9,6 +9,7 @@ export type TourStage = {
   preview?: TourPreview;
   reveal?: TourPreview;
   description?: string;
+  unavailable?: { target: string; description: string };
 };
 const nav = (path: string) => `nav:${path}`;
 /** Each tool keeps its catalogue ID. Access and explanation are phases of that tool, not extra steps. */
@@ -73,15 +74,23 @@ export function tourJourney(step: TourStep, caps: TourCapabilities, from: string
     stages.push({ path, target: "points-medals", description: "Consultá los hitos obtenidos y los que faltan. Los filtros te permiten buscar por categoría." }); return stages;
   }
 
+  if (step.id === "schedules") {
+    stages.push({ path, target: "class-week-access", label: "Próximos 7 días", reveal: "class-week" });
+    stages.push({ path, target: "class-week-content", preview: "class-week", description: "Esta pestaña muestra la agenda de los próximos siete días, sus suspensiones o el estado sin clases disponibles." });
+    stages.push({ path, target: "schedules", label: "Mis horarios semanales", reveal: "schedules" });
+    stages.push({ path, target: "schedule-details", preview: "schedules", description: step.description });
+    return stages;
+  }
+
   const local: Partial<Record<string, { target: string; label: string; reveal: TourPreview; body: string }>> = {
     loads: { target: "loads-access", label: "Por ejercicio", reveal: "loads", body: "loads" },
     training: { target: "training-access", label: "Entrenar", reveal: "training", body: "training" },
-    schedules: { target: "schedules", label: "Ver semana", reveal: "schedules", body: "schedule-details" },
     assistant: { target: "assistant", label: "Asistente", reveal: "assistant", body: "assistant-content" },
   };
   const action = local[step.id];
   if (action) {
-    stages.push({ path, target: action.target, label: action.label, reveal: action.reveal });
+    stages.push({ path, target: action.target, label: action.label, reveal: action.reveal,
+      ...(step.id === "training" ? { unavailable: { target: "training-unavailable", description: "Este día no tiene series de fuerza para abrir el modo guiado. Consultá los bloques y las indicaciones de tu planificación. El recorrido no inicia ni guarda actividades." } } : {}) });
     stages.push({ path, target: action.body, preview: action.reveal });
   } else stages.push({ path, target: step.target });
   return stages;

@@ -61,7 +61,7 @@ export const PORTAL_TOUR_STEPS: TourStep[] = [
     "target": "schedules",
     "group": "Clases",
     "title": "Tus horarios semanales",
-    "description": "Abrí Ver semana para consultar los horarios asignados y la modalidad flexible, cuando corresponda.",
+    "description": "Acá consultás los horarios asignados y la modalidad flexible, cuando corresponda. Los cambios y suspensiones aparecen en la agenda de Próximos 7 días.",
     "requires": "classes"
   },
   {
@@ -70,7 +70,7 @@ export const PORTAL_TOUR_STEPS: TourStep[] = [
     "target": "confirmation",
     "group": "Clases",
     "title": "Confirmá con anticipación",
-    "description": "Usá Asistiré o No asistiré para avisarle a tu entrenador. Acá sólo te mostramos los controles.",
+    "description": "Cuando una clase admite confirmación, aparecen Asistiré y No asistiré. Si está suspendida, cerrada o no hay clases disponibles, verás su estado. Acá sólo te mostramos la información; no se envían respuestas.",
     "requires": "classes"
   },
   {

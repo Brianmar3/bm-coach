@@ -47,7 +47,7 @@ function load(file) {
   const record = { exports: {} }; cache.set(file, record);
   const resolve = name => {
     if (name === 'next/navigation') return navigation;
-    if (name === 'next/link') return function TestLink(props) { return React.createElement('a', props); };
+    if (name === 'next/link') return { default: function TestLink(props) { return React.createElement('a', props); } };
     if (name.endsWith('.css')) return new Proxy({}, { get: (_, key) => key });
     if (!name.startsWith('@/') && !name.startsWith('.')) return dependency(name);
     const base = name.startsWith('@/') ? path.resolve(name.slice(2)) : path.resolve(path.dirname(file), name);
@@ -56,12 +56,13 @@ function load(file) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   new Function('require', 'module', 'exports', code)(resolve, record, record.exports); return record.exports;
 }
+const { PortalClasses } = load('componentes/portal-classes.tsx');
 const { QuickLogHistory } = load('componentes/quick-log.tsx');
 const { PortalTour, TutorialButton } = load('componentes/portal-tour.tsx');
 const { emptyTourState, transitionTour, availableTourSteps } = load('lib/portal-tour.ts');
 const h = React.createElement;
 const base = { classes: false, routine: false, weekly: false, points: false, nutrition: false, assistant: false };
-let state, capabilities, calls, missingTargets = new Set(), realRecords = false, offline = false, loseReplyFor = "", holdPost = null, holdHome = false;
+let state, capabilities, calls, missingTargets = new Set(), realRecords = false, realClasses = false, classData = null, classReads = 0, offline = false, loseReplyFor = "", holdPost = null, holdHome = false;
 const pageTargets = {
   '/portal': ['home', 'weekly', 'attendance'],
   '/portal/asistencias': ['attendance-history'],
@@ -93,10 +94,12 @@ function Fixture() {
   const local = (id) => target(id, 'button', { type: 'button' });
   return h('div', null,
     h('header', null, anchor('home-access', '/portal'), anchor('profile-access', '/portal/perfil'), anchor('ranking-access', '/portal/ranking'), local('notifications'), preview === 'notifications' && target('notifications-content')),
-    h('main', { key: route }, route === '/portal/perfil/ayuda' && h(TutorialButton), ...(realRecords && route === '/portal/registro' ? [] : pageTargets[route] ?? []).map(id => id === 'attendance' ? anchor(id, '/portal/asistencias') : target(id)),
+    h('main', { key: route }, route === '/portal/perfil/ayuda' && h(TutorialButton), ...(realRecords && route === '/portal/registro' || realClasses && route === '/portal/clases' ? [] : pageTargets[route] ?? []).map(id => id === 'attendance' ? anchor(id, '/portal/asistencias') : target(id)),
       route === '/portal' && h('div', null, anchor('fee-access', '/portal/pagos'), capabilities.points && anchor('points-access', '/portal/puntos')),
       route === '/portal/rutina' && h('div', null, local('training-access'), preview === 'training' && target('training'), anchor('workout-progress-access', '/portal/progreso')),
-      route === '/portal/clases' && h('details', null, target('schedules', 'summary'), preview === 'schedules' && target('schedule-details')),
+      route === '/portal/clases' && realClasses && h(PortalClasses, {showQuickLogAction: Boolean(capabilities.personalized)}),
+      route === '/portal/clases' && !realClasses && h('div', null, local('class-week-access'), preview === 'class-week' && target('class-week-content')),
+      route === '/portal/clases' && !realClasses && h('details', null, target('schedules', 'summary'), preview === 'schedules' && target('schedule-details')),
       route === '/portal/registro' && (realRecords ? h(QuickLogHistory) : h('div', null, local('loads-access'), preview === 'loads' && target('loads'))),
       route === '/portal/perfil' && h('div', null, local('settings-access'), preview === 'settings-menu' && anchor('help-access', '/portal/perfil/ayuda')),
       route === '/portal/nutricion' && h('div', null, anchor('nutrition-recipes-access', '/portal/nutricion/ideas'), anchor('nutrition-plan-access', '/portal/nutricion/plan'), anchor('nutrition-shopping-access', '/portal/nutricion/compras'), local('assistant'), preview === 'assistant' && target('assistant-content')),
@@ -106,8 +109,9 @@ function Fixture() {
     h(PortalTour));
 }
 function setup(initial, customCapabilities = base) {
-  state = initial ?? emptyTourState(); capabilities = customCapabilities; navigations = []; calls = []; offline = false; loseReplyFor = ''; holdPost = null; holdHome = false;
+  classReads = 0; state = initial ?? emptyTourState(); capabilities = customCapabilities; navigations = []; calls = []; offline = false; loseReplyFor = ''; holdPost = null; holdHome = false;
   globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('/api/portal/clases')) { classReads++; assert.notEqual(init?.method, 'POST', 'La demostración no confirma clases'); return Response.json(classData); }
     if (String(url).startsWith('/api/portal/quick-logs')) return Response.json({ logs: [] });
     assert.equal(url, '/api/portal/tutorial');
     if (offline) throw new TypeError('offline');
@@ -133,7 +137,7 @@ async function finishJourney(touch) {
   }
   assert.fail('El recorrido no terminó');
 }
-afterEach(() => { cleanup(); offline = false; holdPost = null; holdHome = false; loseReplyFor = ''; missingTargets = new Set(); realRecords = false; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
+afterEach(() => { cleanup(); offline = false; holdPost = null; holdHome = false; loseReplyFor = ''; missingTargets = new Set(); realRecords = false; realClasses = false; classData = null; currentPath = '/portal'; dom.window.history.replaceState({}, '', '/portal'); });
 
 for (const [service, caps] of Object.entries({ Clases: { ...base, classes: true, points: true, nutrition: true, weekly: true }, Personalizado: { ...base, personalized: true, routine: true, points: true, nutrition: true, weekly: true }, Mixto: { ...base, classes: true, personalized: true, routine: true, points: true, nutrition: true, weekly: true } })) {
   test(service + ': recorrido completo por accesos, todas las herramientas y finalización en Inicio', async () => {
@@ -300,3 +304,79 @@ test('una invitación cuyo guardado se interrumpe sigue disponible al recuperar 
   await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Comenzar recorrido' }).disabled, false));
   await start(); assert.equal(state.status, 'running'); assert.equal(state.current, 'home');
 });
+
+function agendaData(kind = 'programada') {
+  const item = { id: 'class-1', date: '2027-01-01', startTime: '09:00', endTime: '10:00', name: 'Funcional', category: 'General', status: kind === 'feriado' ? 'CANCELLED' : 'SCHEDULED', statusLabel: kind === 'feriado' ? 'Suspendida por feriado' : 'Programada', capacity: null, confirmedCount: 0, response: null, canRespond: kind === 'programada', strengthAvailable: false, strengthBlock: null, workoutLog: null };
+  const items = ['vacía', 'suspendido'].includes(kind) ? [] : [item];
+  return { occurrences: items, scheduleLabels: kind === 'vacía' ? [] : ['Vie 09:00–10:00 · Funcional'], flexibleSchedule: '', availability: { eligible: kind !== 'suspendido', reason: kind === 'suspendido' ? 'SUSPENDED' : 'ACTIVE', message: kind === 'suspendido' ? 'Tu servicio está suspendido.' : null }, focus: { date: items.length ? item.date : null, title: 'Clases de hoy', subtitle: '', occurrenceIds: items.map(item => item.id), refreshAfterMs: null }, upcoming: { from: item.date, to: '2027-01-07', occurrenceIds: items.map(item => item.id) }, summary: { mode: 'TODAY', total: items.length, preview: items, dateLabel: '' } };
+}
+
+test('regresión Android: un acceso bajo la agenda no puede quedar oculto tras la barra inferior', async () => {
+  const originalBox = dom.window.HTMLElement.prototype.getBoundingClientRect;
+  const originalScroll = dom.window.HTMLElement.prototype.scrollIntoView;
+  let y = 1100;
+  dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
+    if (this.dataset.portalTour === 'schedules') return {top:y,left:20,width:300,height:80,right:320,bottom:y+80};
+    return originalBox.call(this);
+  };
+  dom.window.HTMLElement.prototype.scrollIntoView = function (options) { if (this.dataset.portalTour === 'schedules') y = options.block === 'start' ? 140 : window.innerHeight - 80; };
+  try {
+    currentPath = '/portal/clases'; dom.window.history.replaceState({}, '', currentPath);
+    setup(storedRun({...base, classes:true}, 'schedules'), {...base, classes:true});
+    await start('Continuar recorrido');
+    fireEvent.click(document.querySelector('[data-tour-access]')); await ready();
+    fireEvent.click(screen.getByRole('button', {name:'Siguiente'}));
+    await screen.findByText('Abrí Mis horarios semanales'); await ready();
+    assert.ok(y < 700, 'el acceso debe quedar por encima de la navegación');
+    assert.equal(calls.some(action => action.action === 'defer'), false);
+  } finally { dom.window.HTMLElement.prototype.getBoundingClientRect = originalBox; dom.window.HTMLElement.prototype.scrollIntoView = originalScroll; }
+});
+
+test('día sin series de fuerza: explica el estado cargado sin inventar Entrenar ni iniciar actividades', async () => {
+  missingTargets.add('training-access');
+  currentPath = '/portal/rutina'; dom.window.history.replaceState({}, '', currentPath);
+  const caps = {...base, personalized:true, routine:true};
+  setup(storedRun(caps, 'training'), caps);
+  fireEvent.click(await screen.findByRole('button', {name:'Continuar recorrido'}));
+  await act(() => new Promise(resolve => setTimeout(resolve, 200)));
+  assert.equal(state.covered.includes('training'), false);
+  const actualState = document.createElement('section'); actualState.dataset.portalTour = 'training-unavailable'; actualState.textContent = 'Día de cardio por bloques'; document.body.append(actualState);
+  await ready(); assert.equal(document.querySelector('[data-tour-access]'), null);
+  assert.match(document.querySelector('#portal-tour-description').textContent, /no tiene series de fuerza/);
+  await waitFor(() => assert.ok(state.covered.includes('training')));
+  fireEvent.click(screen.getByRole('button', {name:'Siguiente'})); await ready();
+  assert.equal(state.current, 'records'); assert.equal(calls.some(action => action.action === 'defer'), false);
+});
+
+for (const personalized of [false, true]) for (const kind of ['programada', 'vacía', 'feriado', 'cerrada', 'suspendido']) {
+  test(`${personalized ? 'Mixto' : 'Clases'} con agenda ${kind}: 6 → 7 enseña la pestaña real, horarios y confirmación sin bloqueos`, async () => {
+    realClasses = true; classData = agendaData(kind);
+    currentPath = '/portal/clases'; dom.window.history.replaceState({}, '', currentPath);
+    const caps = {...base, classes:true, personalized, routine:personalized, weekly:true, points:true, nutrition:true};
+    const initial = storedRun(caps, 'agenda'); initial.covered = initial.pending.slice(0, initial.pending.indexOf('agenda'));
+    setup(initial, caps); await start('Continuar recorrido');
+    await screen.findByText('Hoy y próximos siete días');
+    fireEvent.click(screen.getByRole('button', {name:'Siguiente'})); await ready();
+    await screen.findByText('Abrí Próximos 7 días');
+    assert.equal(state.current, 'schedules'); assert.equal(state.covered.includes('schedules'), false);
+    const week = document.querySelector('[data-portal-tour="class-week-access"]');
+    assert.equal(week.textContent.trim(), 'Próximos 7 días'); assert.equal(week.getAttribute('aria-pressed'), 'false');
+    fireEvent.click(document.querySelector('[data-tour-access]')); await ready();
+    assert.equal(week.getAttribute('aria-pressed'), 'true'); assert.ok(document.querySelector('[data-portal-tour="class-week-content"]'));
+    fireEvent.click(screen.getByRole('button', {name:'Siguiente'})); await ready();
+    await screen.findByText('Abrí Mis horarios semanales');
+    fireEvent.click(document.querySelector('[data-tour-access]')); await ready();
+    assert.ok(document.querySelector('[data-portal-tour="schedules"]').closest('details').open);
+    await waitFor(() => assert.ok(state.covered.includes('schedules')));
+    assert.ok(state.covered.includes('home')); assert.equal(calls.some(action => action.action === 'defer'), false);
+    fireEvent.click(screen.getByRole('button', {name:'Siguiente'})); await ready();
+    await screen.findByText('Confirmá con anticipación');
+    const confirmation = document.querySelector('[data-portal-tour="confirmation"]'); assert.ok(confirmation);
+    if (kind !== 'programada') assert.equal(confirmation.querySelectorAll('button').length, 0);
+    await waitFor(() => assert.ok(state.covered.includes('confirmation')));
+    fireEvent.click(screen.getByRole('button', {name:'Pausar'}));
+    assert.equal(week.getAttribute('aria-pressed'), 'false');
+    assert.equal(document.querySelector('[data-portal-tour="schedules"]').closest('details').open, false);
+    assert.equal(classReads, 1, 'las fases del tutorial no recargan la agenda en bucle');
+  });
+}

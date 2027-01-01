@@ -1,5 +1,6 @@
 "use client";
 import { usePortalTourRetry } from "@/componentes/use-portal-tour-retry";
+import { isPortalTourRunning } from "@/lib/portal-tour";
 import { PortalSectionHeading } from "@/componentes/portal-section-heading";
 
 import Link from "next/link";
@@ -88,6 +89,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
   const loadSequence = useRef(0);
   const confirmationTimer = useRef<number | null>(null);
   const [weekOverride, setShowWeek] = useState<boolean | null>(null);
+  const [tourWeek, setTourWeek] = useState(false);
   const selectedRow = useRef<HTMLElement>(null);
   const revealedClass = useRef<string | null>(null);
   const endpoint = compact ? "/api/portal/clases?summary=1" : "/api/portal/clases";
@@ -190,9 +192,15 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
     return (data?.occurrences ?? []).filter((item) => ids.has(item.id));
   }, [data]);
   const openWeekForSelection = Boolean(selectedClassId && !focusItems.some(item => item.id === selectedClassId) && upcomingItems.some(item => item.id === selectedClassId));
-  const showWeek = weekOverride ?? openWeekForSelection;
+  const showWeek = tourWeek || (weekOverride ?? openWeekForSelection);
   const visibleItems = showWeek ? upcomingItems : focusItems;
   const selectedVisibleId = !compact && visibleItems.some(item => item.id === selectedClassId) ? selectedClassId : undefined;
+
+  useEffect(() => {
+    const preview = () => setTourWeek(isPortalTourRunning() && document.documentElement.dataset.portalTourPreview === "class-week");
+    preview(); window.addEventListener("arez:tour:target", preview);
+    return () => window.removeEventListener("arez:tour:target", preview);
+  }, []);
 
   useEffect(() => {
     if (!selectedVisibleId || revealedClass.current === selectedVisibleId) return;
@@ -290,6 +298,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
           <span className="inline-flex items-center justify-center gap-2"><BmCalendarIcon size={16} />Clases de hoy</span>
         </button>
         <button
+          data-portal-tour="class-week-access"
           type="button"
           aria-pressed={showWeek}
           onClick={() => setShowWeek(true)}
@@ -301,6 +310,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
 
       <Feedback error={error} notice={notice} />
 
+      <div data-portal-tour={showWeek ? "class-week-content" : undefined}>
       {grouped.length === 0 ? (
         <section className="mt-4 overflow-hidden rounded-2xl border border-white/[.07] bg-[radial-gradient(circle_at_top_right,rgba(250,204,21,.08),transparent_36%),linear-gradient(145deg,#181818,#0b0b0b)] p-4 text-center shadow-[0_16px_45px_rgba(0,0,0,.25)]">
           <span className="mx-auto grid size-10 place-items-center rounded-xl border border-yellow-400/20 bg-yellow-400/[.07] text-yellow-300"><BmCalendarIcon size={20} /></span>
@@ -348,6 +358,7 @@ export function PortalClasses({ compact = false, showQuickLogAction = false, sel
           </div>
         </section>
       )}
+      </div>
 
       <details className="portal-home-class-row group mt-4 overflow-hidden rounded-2xl border border-white/[.08] bg-[#151517] transition hover:border-yellow-400/25 sm:mt-5" style={{ animationDelay: "195ms" }}>
         <summary data-portal-tour="schedules" aria-label="Ver mis horarios semanales" className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-3 p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow-300">
@@ -448,7 +459,7 @@ function ClassRow({
         <p className="flex items-center gap-2 border-r border-white/[.1] pr-3 text-xs font-black tabular-nums text-yellow-300 sm:text-sm"><BmTimerIcon size={19} className="shrink-0" />{item.startTime}–{item.endTime}</p>
         <div className="min-w-0">
           <h3 className="line-clamp-2 text-sm font-black text-zinc-100 sm:text-base">{discipline}</h3>
-          <p className={`mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${item.response === "GOING" ? "text-emerald-400" : "text-zinc-400"}`}>{item.response === "GOING" && <BmCheckIcon size={13} />}{responseLabel}</p>
+          <p data-portal-tour={!item.canRespond ? "confirmation" : undefined} className={`mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${item.response === "GOING" ? "text-emerald-400" : "text-zinc-400"}`}>{item.response === "GOING" && <BmCheckIcon size={13} />}{responseLabel}</p>
           <p className="mt-1 flex items-center gap-1.5 text-[10px] text-zinc-500 sm:text-[11px]"><BmUserIcon size={13} />{confirmedLabel}{item.capacity === null ? "" : ` · cupo ${item.capacity}`}</p>
         </div>
       </div>

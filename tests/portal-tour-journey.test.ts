@@ -20,7 +20,7 @@ test("Mixto usa Clases y su (+) real; Personalizado usa el acceso persistente", 
   assert.deepEqual(personal.filter(isTourAccess).map(stage => stage.target), ["quick-button"]);
 });
 test("cargas, entrenamiento, horarios, asistente y ayuda se revelan después de su acceso", () => {
-  for (const [id, control, body] of [["loads", "loads-access", "loads"], ["training", "training-access", "training"], ["schedules", "schedules", "schedule-details"], ["assistant", "assistant", "assistant-content"]]) {
+  for (const [id, control, body] of [["loads", "loads-access", "loads"], ["training", "training-access", "training"], ["schedules", "class-week-access", "class-week-content"], ["assistant", "assistant", "assistant-content"]]) {
     const stages = tourJourney(step(id), caps, step(id).path);
     assert.equal(stages[0].target, control); assert.equal(isTourAccess(stages[0]), true);
     assert.equal(stages[1].target, body); assert.equal(isTourAccess(stages[1]), false);

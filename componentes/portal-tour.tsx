@@ -43,6 +43,7 @@ export function PortalTour() {
   const [retry, setRetry] = useState(0);
   const [missing, setMissing] = useState(false);
   const [target, setTarget] = useState<TourRect | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [recovering, setRecovering] = useState(false);
@@ -69,7 +70,7 @@ export function PortalTour() {
   const steps = runSteps;
   const step = steps[index];
   const stage = journey[stageIndex];
-  const access = Boolean(stage && isTourAccess(stage));
+  const access = Boolean(stage && isTourAccess(stage) && !unavailable);
   const finishHome = useCallback(async () => {
     const token = ++homeToken.current;
     setReturningHome(true); setError("");
@@ -207,11 +208,16 @@ export function PortalTour() {
           if (details) { if (!disclosures.has(details)) disclosures.set(details, details.open); details.open = true; }
         }
         const selectors = stage.target.startsWith("nav:") ? [`[data-portal-tour="navigation"] a[href="${stage.target.slice(4)}"]`, `a[data-portal-tour="home-access"][href="${stage.target.slice(4)}"]`] : [`[data-portal-tour="${stage.target}"]`];
-        const container = selectors.flatMap(selector => [...document.querySelectorAll<HTMLElement>(selector)]).find(item => !item.closest('[hidden], [aria-hidden="true"]') && item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0);
-        if (container && (!isTourAccess(stage) || tourAccessMatches(stage, container, location.origin))) {
+        const visible = (item: HTMLElement) => !item.closest('[hidden], [aria-hidden="true"]') && item.getBoundingClientRect().width > 0 && item.getBoundingClientRect().height > 0;
+        const primary = selectors.flatMap(selector => [...document.querySelectorAll<HTMLElement>(selector)]).find(visible);
+        // A fallback must be a real, loaded unavailability state; absence alone never learns a step.
+        const fallback = !primary && stage.unavailable ? [...document.querySelectorAll<HTMLElement>(`[data-portal-tour="${stage.unavailable.target}"]`)].find(visible) : undefined;
+        const container = primary ?? fallback;
+        if (container && (fallback || !isTourAccess(stage) || tourAccessMatches(stage, container, location.origin))) {
+          setUnavailable(Boolean(fallback));
           accessElement.current = container;
           const element = container.getBoundingClientRect().height > window.innerHeight * .4
-            && !access ? container.querySelector<HTMLElement>("h1,h2,h3,article") ?? container : container;
+            && (!isTourAccess(stage) || fallback) ? container.querySelector<HTMLElement>("h1,h2,h3,article") ?? container : container;
           const inHeader = Boolean(container.closest(".portal-header"));
           const inNav = Boolean(container.closest('[data-portal-tour="navigation"]'));
           if (!margins.has(element)) {
@@ -236,11 +242,13 @@ export function PortalTour() {
           const placement = positionTour(rect, { left: v?.offsetLeft ?? 0, top: viewTop, width: v?.width ?? window.innerWidth, height: viewHeight }, heightRef.current, nextInsets.top, nextInsets.bottom);
           const clipped = box.top < viewTop + nextInsets.top || box.bottom > viewTop + viewHeight - nextInsets.bottom;
           if (clipped && scrolled !== element && !inHeader && !inNav) {
-            element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); scrolled = element;
+            // "nearest" aligns to the physical viewport bottom, behind Android's fixed navigation.
+            // Only move clipped targets, and align below the header using scroll-margin-top.
+            element.scrollIntoView({ block: "start", inline: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); scrolled = element;
           } else if (placement.overlapsTarget && !aligned && !inHeader && !inNav) { element.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" }); aligned = true; }
           if (rect.width > 12 && rect.height > 12 && !placement.overlapsTarget) {
             setTarget(rect); setWaiting(false); setMissing(false); actionLock.current = false;
-            if (!isTourAccess(stage) && stageIndex === journey.length - 1 && !displayed) { displayed = true; void save({ action: "visit", stepId: step.id }).catch(reason => setError(reason.message)); }
+            if ((fallback || !isTourAccess(stage) && stageIndex === journey.length - 1) && !displayed) { displayed = true; void save({ action: "visit", stepId: step.id }).catch(reason => setError(reason.message)); }
             return;
           }
         }
@@ -256,12 +264,12 @@ export function PortalTour() {
       for (const [element, wasOpen] of disclosures) element.open = wasOpen;
       window.clearTimeout(initial); window.clearInterval(timer);
     };
-  }, [mode, step, stage, pathname, save, retry, access, stageIndex, journey.length]);
+  }, [mode, step, stage, pathname, save, retry, stageIndex, journey.length]);
   useEffect(() => { if (open) card.current?.focus({ preventScroll: true }); }, [open, mode, step?.id, stageIndex]);
 
   function selectStep(nextIndex: number, nextSteps = steps, capabilities = snapshot?.capabilities) {
     const next = nextSteps[nextIndex];
-    setTarget(null); setWaiting(true); setMissing(false); setError(""); actionLock.current = true;
+    setTarget(null); setUnavailable(false); setWaiting(true); setMissing(false); setError(""); actionLock.current = true;
     if (!next || !capabilities) { setWaiting(false); setMode("finished"); return; }
     setMode("running"); setIndex(nextIndex); setStageIndex(0);
     setJourney(tourJourney(next, capabilities, window.location.pathname));
@@ -269,7 +277,8 @@ export function PortalTour() {
   }
   function advance() {
     if (actionLock.current || waiting || busy || pendingSaves.current || failedSaves.current.length || recovering || error || !step || !stage) return;
-    if (isTourAccess(stage)) {
+    if (unavailable) { selectStep(index + 1); }
+    else if (isTourAccess(stage)) {
       const element = accessElement.current;
       if (!element || !tourAccessMatches(stage, element, location.origin)) { setMissing(true); setWaiting(true); return; }
       if (stage.to) router.push(stage.to, { scroll: false });
@@ -282,7 +291,7 @@ export function PortalTour() {
     if (stageIndex > 0) {
       const previousStage = journey[stageIndex - 1];
       if (window.location.pathname !== previousStage.path) router.push(previousStage.path, { scroll: false });
-      setTarget(null); setWaiting(true); setMissing(false); setError(""); actionLock.current = true; setStageIndex(value => value - 1);
+      setTarget(null); setUnavailable(false); setWaiting(true); setMissing(false); setError(""); actionLock.current = true; setStageIndex(value => value - 1);
     } else if (index > 0) selectStep(index - 1);
   }
   function pause() {
@@ -328,7 +337,7 @@ export function PortalTour() {
   const arrowY = position.top - viewport.top + (position.arrow === "down" ? Math.min(height, position.maxHeight) : 0);
   const remaining = snapshot ? steps.filter(item => !snapshot.state.covered.includes(item.id)) : [];
   const coveredCount = steps.filter(item => snapshot?.state.covered.includes(item.id)).length;
-  const description = access ? "Tocá el acceso resaltado o usá Siguiente." : step?.id === "assistant" && !snapshot?.capabilities.assistant
+  const description = unavailable ? stage?.unavailable?.description : access ? "Tocá el acceso resaltado o usá Siguiente." : step?.id === "assistant" && !snapshot?.capabilities.assistant
     ? "Acá encontrás orientación y las opciones disponibles. Las consultas personalizadas dependen de la habilitación y de tu consentimiento."
     : stage?.description ?? step?.description;
   return <dialog ref={dialog} className={styles.dialog} style={{ left: viewport.left, top: viewport.top, width: viewport.width, height: viewport.height }} aria-labelledby="portal-tour-title" aria-describedby="portal-tour-description" onKeyDown={event => {

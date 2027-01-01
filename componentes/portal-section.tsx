@@ -1197,7 +1197,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
       });
     }
   }
-  if (!routine || !selectedDay) return <PageHeader tourTarget="routine" icon={BmRoutineIcon} kicker="Entrenamiento" title="Mi rutina" subtitle="Tu planificación activa"><Notice>Todavía no tenés una rutina activa.</Notice></PageHeader>;
+  if (!routine || !selectedDay) return <PageHeader tourTarget="routine" icon={BmRoutineIcon} kicker="Entrenamiento" title="Mi rutina" subtitle="Tu planificación activa"><Notice>Todavía no tenés una rutina activa.</Notice>{!selfService && hasPersonalizedService(data.profile.serviceType) && <PortalActionCard tourTarget="workout-progress-access" href="/portal/progreso" ariaLabel="Ver mi progreso" title="Ver mi progreso" subtitle="Historial, evolución y avances" icon={<BmProgressIcon size={20} />} />}</PageHeader>;
   const totalSets = draft?.exercises.reduce((total, exercise) => total + exercise.sets.length, 0) ?? 0;
   const completedTotal = draft?.exercises.reduce((total, exercise) => total + exercise.sets.filter((set) => set.completed).length, 0) ?? 0;
   const completedExercises = completedExerciseCount(draft?.exercises ?? []);
@@ -1239,7 +1239,7 @@ export function WorkoutView({ data, selfService = false }: { data: OfflineWorkou
       const usefulName = usefulDayName(day.dayNumber, day.name);
       return <button type="button" key={day.id} onClick={() => chooseDay(day.id)} aria-pressed={day.id === selectedDayId} className="portal-routine-day min-h-11 shrink-0 rounded-full border px-4 py-2 text-left text-sm font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-yellow-300"><span className="block text-xs font-medium">Día {day.dayNumber}</span>{usefulName && <span className="mt-0.5 block max-w-36 truncate text-sm font-bold">{usefulName}</span>}</button>;
     })}</div>
-    <section className="portal-routine-hero portal-routine-enter relative mb-4 overflow-hidden rounded-3xl border p-4 sm:p-5">
+    <section data-portal-tour={draft && draft.exercises.length === 0 ? "training-unavailable" : undefined} className="portal-routine-hero portal-routine-enter relative mb-4 overflow-hidden rounded-3xl border p-4 sm:p-5">
       <span className={`absolute right-3 top-3 rounded-full border px-2.5 py-1 text-[11px] font-bold ${(dayStateLabel === "Completado" || dayStateLabel === "Finalizado") ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300" : dayStateLabel === "En curso" ? "border-yellow-400/25 bg-yellow-400/10 text-[var(--brand-text)]" : "border-zinc-700 bg-zinc-800/90 text-[var(--foreground-muted)]"}`}>{dayStateLabel}</span>
       <div className="mb-3 flex items-center gap-2 pt-6 text-[11px] font-bold uppercase tracking-[.2em] text-[var(--brand-text)]"><BmPointsIcon size={15} /> Tu entrenamiento de hoy</div>
       <div className="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_4.75rem]">
