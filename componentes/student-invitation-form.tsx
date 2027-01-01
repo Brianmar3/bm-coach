@@ -18,6 +18,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<SignupForm>(initialSignupForm);
   const [verification, setVerification] = useState<Verification | null>(null);
+  const [deferredEmail, setDeferredEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [attemptsLeft, setAttemptsLeft] = useState(5);
   const [now, setNow] = useState(0);
@@ -49,24 +50,30 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
     setAccessRequired(false);
-    if (key === "email") { setVerification(null); setCode(""); setAttemptsLeft(5); setMessage(""); }
+    if (key === "email") { setVerification(null); setDeferredEmail(null); setCode(""); setAttemptsLeft(5); setMessage(""); }
   }
   function back() { if (step > 1 && !inFlight.current) { setStep(step - 1); setError(""); setMessage(""); } }
-  async function emailAction(action: "send" | "verify") {
+  async function emailAction(action: "send" | "verify" | "defer") {
     if (inFlight.current) return;
     const invalid = signupStepError(form, 2);
     if (invalid) { setError(invalid); return; }
+    if (action !== "defer" && !email) { setError("Ingresá un correo válido."); return; }
     if (action === "verify" && !/^\d{6}$/.test(code)) { setError("Ingresá el código de 6 dígitos."); return; }
     inFlight.current = true; setSaving(true); setError(""); setMessage("");
     try {
       const response = await fetch(`/api/student-invitations/${token}/email`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email, ...(action === "verify" ? { code } : {}) }) });
-      const result = await response.json() as { error?: string; sent?: boolean; verified?: boolean; retryAfter?: number; expiresAt?: string; remainingAttempts?: number };
+      const result = await response.json() as { error?: string; code?: string; canDefer?: boolean; sent?: boolean; verified?: boolean; retryAfter?: number; expiresAt?: string; remainingAttempts?: number };
       const at = Date.now(); setNow(at);
       if (result.retryAfter) setRetryAt(at + Math.min(3600, Math.max(0, result.retryAfter)) * 1000);
       if (!response.ok) {
+        if (action !== "verify" || result.code === "REGISTRATION_DATA_CONFLICT") { setDeferredEmail(null); setVerification(null); }
         if (typeof result.remainingAttempts === "number") setAttemptsLeft(result.remainingAttempts);
-        if (action === "send" && !result.retryAfter) setRetryAt(at + 60_000);
+        if (action === "send" && !result.retryAfter && result.code !== "REGISTRATION_DATA_CONFLICT") setRetryAt(at + 60_000);
         throw new Error(result.error ?? "No pudimos verificar el correo.");
+      }
+      if (action === "defer") {
+        if (result.canDefer !== true) throw new Error("No pudimos comprobar los datos. Intentá nuevamente.");
+        setDeferredEmail(email); setVerification(null); setStep(3); return;
       }
       const expiresAt = Date.parse(result.expiresAt ?? "");
       if (!Number.isFinite(expiresAt) || (action === "send" ? result.sent !== true : result.verified !== true)) throw new Error("No pudimos confirmar la operación.");
@@ -79,7 +86,8 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (inFlight.current) return;
-    const invalid = signupStepError(form, step);
+    const emailVerification = deferredEmail === email ? "later" : "verified";
+    const invalid = signupStepError(form, step, emailVerification);
     if (invalid) { setError(invalid); return; }
     if (step === 1) {
       inFlight.current = true; setSaving(true); setError(""); setAccessRequired(false);
@@ -95,15 +103,16 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
       finally { inFlight.current = false; setSaving(false); }
       return;
     }
-    if (!verified) { setStep(2); setError("Confirmá un código vigente para este correo antes de continuar."); return; }
+    if (!verified && deferredEmail !== email) { setStep(2); setError("Verificá el correo o elegí Verificar más tarde para continuar."); return; }
     if (step === 2) { setStep(3); setError(""); setMessage(""); return; }
     inFlight.current = true; setSaving(true); setError("");
     try {
-      const response = await fetch(`/api/student-invitations/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const response = await fetch(`/api/student-invitations/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, emailVerification }) });
       const result = await response.json() as { error?: string; code?: string };
       if (!response.ok) {
         setAccessRequired(result.code === "ACCOUNT_ACCESS_REQUIRED");
         if (result.code === "EMAIL_VERIFICATION_REQUIRED") { setVerification(null); setStep(2); }
+        if (result.code === "REGISTRATION_DATA_CONFLICT") { setVerification(null); setDeferredEmail(null); setStep(2); }
         throw new Error(result.error || "No se pudo crear la cuenta.");
       }
       // A login failure must never restart a completed registration.
@@ -122,7 +131,7 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
 
   const brand = <div className="signup-brand">{branding.logoMode === "CUSTOM" && !logoFailed ? <Image unoptimized src={`/api/student-invitations/${token}/logo`} alt={`Logo de ${branding.displayName}`} width={40} height={40} onError={() => setLogoFailed(true)} /> : <WorkspaceBrandLogo branding={{ ...branding, logoMode: logoFailed ? "DEFAULT" : branding.logoMode, customLogoUrl: "" }} className="h-10 w-10" />}<strong>{branding.displayName}</strong></div>;
   return <main className="workspace-brand onboarding-shell signup-guide" style={workspaceOnboardingVariables(branding.accentColor) as CSSProperties}><div className="onboarding-aurora" /><div className="onboarding-phone">
-    {done ? <section className="onboarding-confirm"><h1>Tu cuenta está lista</h1><p>Tu correo ya está verificado para recuperar tu contraseña. {signedIn ? "Continuá con tu perfil inicial." : "Ingresá con tu usuario y contraseña para continuar."}</p><Link href={signedIn ? "/portal" : "/portal/login?mode=student"} className="onboarding-primary">Entrar a ArezGES</Link><small>Ya no necesitás el enlace de invitación.</small></section> : <form onSubmit={submit} className="onboarding-form" aria-busy={saving}>
+    {done ? <section className="onboarding-confirm"><h1>Tu cuenta está lista</h1><p>{deferredEmail === email ? "Podés agregar o verificar tu correo después desde Perfil → Ajustes → Seguridad. " : "Tu correo ya está verificado para recuperar tu contraseña. "}{signedIn ? "Continuá con tu perfil inicial." : "Ingresá con tu usuario y contraseña para continuar."}</p><Link href={signedIn ? "/portal" : "/portal/login?mode=student"} className="onboarding-primary">Entrar a ArezGES</Link><small>Ya no necesitás el enlace de invitación.</small></section> : <form onSubmit={submit} className="onboarding-form" aria-busy={saving}>
       <StudentGuideProgress hideBack step={step} total={3} onBack={back} disabled={saving || step === 1} />
       {brand}
       <div className="onboarding-content"><h1 ref={heading} tabIndex={-1}>{titles[step - 1]}</h1><p>{step === 1 ? `Tu entrenador te invitó a ${branding.displayName}.` : step === 2 ? "Confirmá que el correo es tuyo para poder recuperar tu cuenta." : "Elegí tu usuario y una contraseña segura."}</p>
@@ -133,8 +142,9 @@ export function StudentInvitationForm({ token, branding }: { token: string; bran
           <Field id="signup-phone" label="Teléfono"><input id="signup-phone" name="phone" required type="tel" inputMode="tel" maxLength={40} autoComplete="tel" enterKeyHint="next" value={form.phone} onChange={e => update("phone", e.target.value)} /></Field>
         </>}
         {step === 2 && <>
-          <Field id="signup-email" label="Correo electrónico"><input id="signup-email" name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" value={form.email} onChange={e => update("email", e.target.value)} /></Field>
+          <Field id="signup-email" label="Correo electrónico (opcional)"><input id="signup-email" name="email" type="email" maxLength={254} autoComplete="email" autoCapitalize="none" value={form.email} onChange={e => update("email", e.target.value)} /></Field>
           <button type="button" className="onboarding-secondary signup-code-action" disabled={saving || waiting > 0} onClick={() => void emailAction("send")}>{waiting > 0 ? `Reenviar en ${waiting} s` : verification ? "Reenviar código" : "Enviar código"}</button>
+          {!verified && <button type="button" className="signup-help min-h-11 text-left underline underline-offset-4" disabled={saving} onClick={() => void emailAction("defer")}>Verificar más tarde</button>}
           {verification && !verified && <>
             <Field id="signup-code" label="Código de 6 dígitos"><input id="signup-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-describedby="signup-code-help" /></Field>
             <p id="signup-code-help" className="signup-help">{expired ? "El código venció. Solicitá uno nuevo." : attemptsLeft === 0 ? "Se agotaron los intentos. Solicitá un código nuevo." : `Quedan ${attemptsLeft} intentos. Cada reenvío invalida el código anterior.`}</p>

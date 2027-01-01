@@ -6,6 +6,7 @@ import * as invitations from '../lib/student-invitations.ts';
 import * as policy from '../lib/student-invitation-password.ts';
 import * as onboarding from '../lib/student-onboarding.ts';
 import * as phoneIdentity from '../lib/student-signup-phone.ts';
+import { recoveryEmail } from '../lib/recovery-email.ts';
 const require=createRequire(import.meta.url), ts=require('typescript');
 const registration={firstName:'Ana',lastName:'Paz',phone:'3415551234',email:'ana@example.test',username:'Ana.Paz',password:'Password123',confirmPassword:'Password123'};
 
@@ -26,7 +27,8 @@ function fixture(serviceType='CLASSES', proof=true) {
     studentPortalSession:{create:async({data})=>sessions.push(data),deleteMany:async()=>{},findUnique:async({where})=>{const session=sessions.find(s=>s.tokenHash===where.tokenHash);return session?{...session,credential:credentials.find(c=>c.studentId===session.studentId)}:null;}},
   };
   const dependencies={
-    '@/lib/student-access-phone':{lockStudentAccessPhone:async()=>{},assertStudentAccessPhoneAvailable:async()=>{},StudentAccessPhoneConflict:class extends Error{},studentAccessPhoneResponse:()=>Response.json({error:'Conflict'},{status:409})},'server-only':{},'node:crypto':require('node:crypto'),'@prisma/client':require('@prisma/client'),
+    '@/lib/recovery-email':{recoveryEmail},
+    '@/lib/student-access-email':{assertStudentAccessEmailAvailable:async()=>{},lockStudentAccessEmail:async()=>{},StudentAccessEmailConflict:class extends Error{}},'@/lib/student-access-phone':{lockStudentAccessPhone:async()=>{},assertStudentAccessPhoneAvailable:async()=>{},StudentAccessPhoneConflict:class extends Error{},studentAccessPhoneResponse:()=>Response.json({error:'Conflict'},{status:409})},'server-only':{},'node:crypto':require('node:crypto'),'@prisma/client':require('@prisma/client'),
     'next/headers':{cookies:async()=>({set:(key,value)=>cookieValues.set(key,value),get:key=>cookieValues.has(key)?{value:cookieValues.get(key)}:undefined})},'next/navigation':{},
     '@/lib/student-signup-email':{SignupEmailError:class SignupEmailError extends Error {status=400;},signupCookieName:()=> 'signup-proof',signupCookieOptions:()=>({}),consumeSignupEmail:async(tx,id,_secret,email)=>{assert.equal(tx,prisma);assert.equal(id,invitation.id);assert.equal(email,registration.email);if(!proof){const e=new dependencies['@/lib/student-signup-email'].SignupEmailError('Verificá tu correo.');throw e;}}},
     '@/lib/prisma':{prisma},'@/lib/self-service':{isSelfService:()=>false},
@@ -55,7 +57,7 @@ for(const service of ['CLASSES','PERSONALIZED','MIXED']) test(`${service}: alta 
   assert.equal(f.students[0].data.birthDate,'');assert.equal(f.students[0].data.onboardingCompleted,false);
   assert.equal(f.students[0].workspaceId,'workspace-a');assert.equal(f.students[0].serviceType,service);
   assert.notEqual(f.credentials[0].passwordHash,registration.password);
-  assert.equal(f.credentials[0].recoveryEmail,registration.email);assert.equal(f.credentials[0].pendingRecoveryEmail,undefined);
+  assert.equal(f.credentials[0].recoveryEmail,registration.email);assert.equal(f.credentials[0].pendingRecoveryEmail,null);
   const logged=await f.login(request('/api/portal/login',{username:registration.username,password:registration.password}));assert.equal(logged.status,200);
   assert.equal((await logged.json()).offlineIdentity.workspaceId,'workspace-a');assert.ok(await f.auth.getPortalSession());
   const other={id:'student-b',workspaceId:'workspace-b',data:{birthDate:'1990-01-01'}};f.students.push(other);
@@ -96,6 +98,15 @@ for(const status of ['EXPIRED','REVOKED','INVALID'])test(`${status}: no registra
 test('dos registros simultáneos sólo pueden consumir una vez',async()=>{
   const f=fixture();const responses=await Promise.all([f.accept(request('/api/student-invitations/token',registration),context),f.accept(request('/api/student-invitations/token',{...registration,username:'otro.usuario',phone:'3415559999'}),context)]);
   assert.equal(responses.filter(response=>response.status===201).length,1);assert.equal(f.students.length,1);assert.equal(f.credentials.length,1);
+});
+
+for(const email of ['ana@example.test',''])test(`alta diferida ${email?'pendiente':'sin correo'} usa login real por usuario sin prueba de correo`,async()=>{
+  const f=fixture('CLASSES',false);
+  assert.equal((await f.accept(request('/api/student-invitations/token',{...registration,email,emailVerification:'later'}),context)).status,201);
+  assert.equal(f.credentials[0].recoveryEmail,null);assert.equal(f.credentials[0].pendingRecoveryEmail,email||null);assert.ok(f.credentials[0].recoveryNoticePresentedAt);
+  assert.equal((await f.login(request('/api/portal/login',{username:registration.username,password:registration.password}))).status,200);
+  assert.ok(await f.auth.getPortalSession());assert.equal(f.students[0].workspaceId,'workspace-a');assert.equal(f.students[0].data.onboardingCompleted,false);
+  if(email)assert.equal((await f.login(request('/api/portal/login',{username:email,password:registration.password}))).status,401);
 });
 
 function publicInvitationPage(f) {

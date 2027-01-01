@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getPortalSession, hashPassword, passwordValidationError, validRequestOrigin, verifyPassword } from "@/lib/portal-auth";
 import { allowRecoveryRequest, consumeRecoveryLink, InvalidRecoveryLink, issueRecoveryLink, recoveryNetwork } from "@/lib/student-recovery";
 import { recoveryEmail, recoveryMailConfig } from "@/lib/student-recovery-mail";
+import { StudentAccessEmailConflict } from "@/lib/student-access-email";
 
 export const runtime = "nodejs";
 const unavailable = "La recuperación por correo no está disponible en este momento. Podés contactar a tu entrenador.";
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
     await consumeRecoveryLink(token, { purpose: "RESET", newPasswordHash: await hashPassword(password) });
     return Response.json({ ok: true }, { headers });
   } catch (failure) {
+    if (failure instanceof StudentAccessEmailConflict) return error("No se pudo vincular ese correo. Revisá los datos o contactá a tu entrenador.", 400);
     if (failure instanceof InvalidRecoveryLink || (failure instanceof Prisma.PrismaClientKnownRequestError && failure.code === "P2002")) {
       return error(invalid, 400);
     }

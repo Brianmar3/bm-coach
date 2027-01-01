@@ -12,7 +12,7 @@ function load(path, mocks = {}, globals = {}) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   new Function("require", "module", "exports", ...Object.keys(globals), outputText)(
-    (key) => key in mocks ? mocks[key] : require(key), loaded, loaded.exports, ...Object.values(globals),
+    (key) => key === '@/lib/student-access-email' ? ({assertStudentAccessEmailAvailable:async()=>{},lockStudentAccessEmail:async()=>{},StudentAccessEmailConflict:class extends Error{}}) : key in mocks ? mocks[key] : require(key), loaded, loaded.exports, ...Object.values(globals),
   );
   return loaded.exports;
 }

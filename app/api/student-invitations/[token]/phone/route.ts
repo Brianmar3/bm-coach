@@ -3,6 +3,7 @@ import { activeStudentInvitation, invitationUnavailableMessage, studentInvitatio
 import { recoveryMailConfig } from "@/lib/student-recovery-mail";
 import { allowRecoveryRequest, recoveryNetwork } from "@/lib/student-recovery";
 import { assertStudentAccessPhoneAvailable, StudentAccessPhoneConflict, studentAccessPhoneResponse } from "@/lib/student-access-phone";
+import { studentInvitationTokenHash } from "@/lib/student-invitations";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
@@ -23,9 +24,9 @@ export async function POST(request: Request, context: RouteContext<"/api/student
     if (unavailable) return error(unavailable, 410);
     if (!await studentInvitationWorkspaceAccess(invitation!.workspaceId, invitation!.inviterId)) return error("Este espacio no está disponible.", 410);
     const config = recoveryMailConfig();
-    if (!config) return error("El alta no está disponible en este momento.", 503);
-    if (!await allowRecoveryRequest(config.apiKey, "signup-phone-ip", recoveryNetwork(request), 30)
-      || !await allowRecoveryRequest(config.apiKey, "signup-phone-invitation", invitation!.id, 60)) return error("Hay demasiadas solicitudes. Intentá más tarde.", 429);
+    const limitSecret = config?.apiKey ?? studentInvitationTokenHash(token);
+    if (!await allowRecoveryRequest(limitSecret, "signup-phone-ip", recoveryNetwork(request), 30)
+      || !await allowRecoveryRequest(limitSecret, "signup-phone-invitation", invitation!.id, 60)) return error("Hay demasiadas solicitudes. Intentá más tarde.", 429);
     await assertStudentAccessPhoneAvailable(phone, invitation!.workspaceId);
     return Response.json({ available: true }, { headers });
   } catch (failure) {

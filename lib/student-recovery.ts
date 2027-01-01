@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { prisma } from "@/lib/prisma";
+import { assertStudentAccessEmailAvailable, lockStudentAccessEmail } from "@/lib/student-access-email";
 import { sessionTokenHash } from "@/lib/portal-auth";
 import { RECOVERY_LINK_MINUTES, sendRecoveryLink, type RecoveryMailConfig, type RecoveryPurpose } from "@/lib/student-recovery-mail";
 
@@ -41,6 +42,8 @@ export async function issueRecoveryLink(config: RecoveryMailConfig, purpose: Rec
       await tx.$queryRaw`SELECT "studentId" FROM "student_portal_credentials" WHERE "studentId" = ${credential.studentId} FOR UPDATE`;
       const current = await tx.studentPortalCredential.findUnique({ where: { studentId: credential.studentId } });
       if (!current?.active || current.mustChangePassword || current.passwordHash !== credential.passwordHash) throw new InvalidRecoveryLink();
+      await lockStudentAccessEmail(tx, email);
+      await assertStudentAccessEmailAvailable(email, credential.studentId, tx);
       // Correcting/resending invalidates earlier verification links, never the verified address.
       await tx.studentRecoveryToken.deleteMany({ where: { studentId: credential.studentId, purpose: "VERIFY" } });
       await tx.studentPortalCredential.update({ where: { studentId: credential.studentId }, data: { pendingRecoveryEmail: email } });
@@ -71,6 +74,8 @@ export async function consumeRecoveryLink(token: string, action: { purpose: "VER
 
     if (action.purpose === "VERIFY") {
       if (record.credential.pendingRecoveryEmail && record.credential.pendingRecoveryEmail !== record.email) throw new InvalidRecoveryLink();
+      await lockStudentAccessEmail(tx, record.email);
+      await assertStudentAccessEmailAvailable(record.email, owner.studentId, tx);
       await tx.studentPortalCredential.update({ where: { studentId: owner.studentId }, data: { recoveryEmail: record.email, pendingRecoveryEmail: null } });
     } else {
       if (record.email !== record.credential.recoveryEmail) throw new InvalidRecoveryLink();
