@@ -64,3 +64,10 @@ export function exercisePrintMetrics(exercise: TrainingExercise, type: TrainingR
     exercise.restSeconds != null && `Descanso: ${exercise.restSeconds} s`,
     exercise.tempo && `Tempo: ${exercise.tempo}`, exercise.optional && "Opcional"].filter(Boolean).join(" · ");
 }
+
+export function printFill(fill: "ink" | "brand" | "tint" | undefined, brand: string) {
+  if (fill === "ink") return "#202020";
+  if (fill === "brand") return brand;
+  if (fill === "tint") return "#" + [1, 3, 5].map(index => Math.round(parseInt(brand.slice(index, index + 2), 16) * .12 + 255 * .88).toString(16).padStart(2, "0")).join("");
+  return "#f5f5f5";
+}

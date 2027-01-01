@@ -36,6 +36,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(BmTimerPlugin.class);
         registerPlugin(BmNotificationSettingsPlugin.class);
+        registerPlugin(ArezPdfPlugin.class);
         splashDeadline = System.currentTimeMillis() + 10000L;
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         // Web splash owns the only logo sequence; release the black native cover immediately.

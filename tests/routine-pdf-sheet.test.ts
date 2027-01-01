@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { createRoutinePdf } from "../lib/routine-pdf.ts";
+import { createRoutinePdf as generatePdf } from "../lib/routine-pdf.ts";
 import { DEFAULT_ROUTINE_PDF_OPTIONS, type RoutinePdfOptions } from "../lib/routine-pdf-model.ts";
 import { printPayloadFixture } from "./routine-pdf-fixtures.ts";
 
+const bold = new Uint8Array(readFileSync("public/fonts/routine-pdf/NotoSans-Bold.ttf"));
+const createRoutinePdf = (...args: Parameters<typeof generatePdf>) => generatePdf(args[0], args[1], args[2], args[3], args[4], bold);
 const font = new Uint8Array(readFileSync("public/fonts/routine-pdf/NotoSans-Regular.ttf"));
 const folder = ".vercel/pdf-sheet-qa";
 mkdirSync(folder, { recursive: true });
@@ -14,6 +16,7 @@ mkdirSync(folder, { recursive: true });
 test("planillas de 2, 3, 4 y 5 días conservan datos y filas completas en A4", async () => {
   const measuring = await PDFDocument.create(); measuring.registerFontkit(fontkit);
   const measure = await measuring.embedFont(font);
+  const boldMeasure = await measuring.embedFont(bold);
   for (const count of [2, 3, 4, 5]) {
     const payload = printPayloadFixture(3);
     payload.routine.days = payload.routine.days.slice(0, count);
@@ -22,14 +25,14 @@ test("planillas de 2, 3, 4 y 5 días conservan datos y filas completas en A4", a
     const pdf = await PDFDocument.load(result.bytes);
     assert.equal(pdf.getPageCount(), result.pages.length);
     const texts = result.pages.flatMap(page => page.lines.map(line => line.text)).join("\n");
-    for (const value of ["04/01/2027", "4 semanas", "Lucía Pérez", "Ejercicio", "Series", "Sem.", "Observaciones", "Anotaciones:"]) assert.ok(texts.includes(value), value);
-    for (let day = 1; day <= count; day++) assert.match(texts, new RegExp(`Día ${day} ·`));
+    for (const value of ["04/01/2027", "4 semanas", "Lucía Pérez", "Ejercicio", "Series", "Sem.", "Observaciones", "Observaciones generales"]) assert.ok(texts.includes(value), value);
+    for (let day = 1; day <= count; day++) assert.match(texts, new RegExp(`DÍA ${day} ·`));
     assert.equal(result.pages.flatMap(page => page.rows ?? []).length, count * 3);
     result.pages.forEach((page, index) => {
       assert.ok(page.lines.some(line => line.y >= 83 && line.y < result.height - 43), "Página sin contenido");
       for (const line of page.lines) {
         assert.ok(line.y + line.size < result.height - 15);
-        assert.ok(line.x + measure.widthOfTextAtSize(line.text, line.size) <= result.width - 35, `Texto desbordado: ${line.text}`);
+        assert.ok(line.x + (line.bold ? boldMeasure : measure).widthOfTextAtSize(line.text, line.size) <= result.width - 35, `Texto desbordado: ${line.text}`);
       }
       for (const row of page.rows ?? []) assert.ok(row.y + row.height <= result.height - 43, "Fila dividida");
       assert.ok(page.lines.at(-1)!.text.includes(`${index + 1} / ${result.pages.length}`));
@@ -42,8 +45,8 @@ test("seguimiento de programas extensos cubre todas las semanas sin columnas dim
   const payload = printPayloadFixture(8); payload.routine.days = payload.routine.days.slice(0, 2); payload.routine.durationWeeks = 13;
   const result = await createRoutinePdf(payload, "", font, undefined, DEFAULT_ROUTINE_PDF_OPTIONS);
   const text = result.pages.flatMap(page => page.lines.map(line => line.text)).join("\n");
-  for (const band of ["Semanas 1–4 de 13", "Semanas 5–8 de 13", "Semanas 9–12 de 13", "Semanas 13 de 13"]) assert.ok(text.includes(band), band);
-  assert.equal(result.pages.flatMap(page => page.rows ?? []).length, 2 * 8 * 4);
+  for (const band of ["SEMANAS 1–6 DE 13", "SEMANAS 7–12 DE 13", "SEMANAS 13 DE 13"]) assert.ok(text.includes(band), band);
+  assert.equal(result.pages.flatMap(page => page.rows ?? []).length, 2 * 8 * 3);
   for (const page of result.pages) {
     if (page.rows?.length) assert.ok(page.lines.some(line => line.text === "Ejercicio"), "Falta encabezado repetido");
     for (const row of page.rows ?? []) assert.ok(row.y + row.height <= result.height - 43);
@@ -60,7 +63,7 @@ test("orientación, blanco y negro y selección de días se aplican a ambos form
     assert.ok(pdf.getPage(0).getWidth() > pdf.getPage(0).getHeight());
     assert.equal(result.color, "#1f1f1f");
     const text = result.pages.flatMap(page => page.lines.map(line => line.text)).join("\n");
-    assert.match(text, /Día 3/); assert.doesNotMatch(text, /Día 1|Día 2/);
+    assert.match(text, /DÍA 3/i); assert.doesNotMatch(text, /DÍA 1|DÍA 2/i);
     assert.match(text, /Trabajo: 20 s/); assert.match(text, /Pausa: 10 s/);
     if (format === "sheet") assert.equal(result.pages.flatMap(page => page.rows ?? []).length, 1);
     else for (const value of ["Alternativa:", "Material:", "Tempo:"]) assert.ok(text.includes(value));
@@ -89,7 +92,7 @@ test("duración máxima de 104 semanas se conserva con casilleros de tamaño est
   const payload = printPayloadFixture(1); payload.routine.days = payload.routine.days.slice(0, 1); payload.routine.durationWeeks = 104;
   const result = await createRoutinePdf(payload, "", font, undefined, { ...DEFAULT_ROUTINE_PDF_OPTIONS, orientation: "landscape" });
   const text = result.pages.flatMap(page => page.lines.map(line => line.text)).join("\n");
-  assert.ok(text.includes("Semanas 97–104 de 104"));
+  assert.ok(text.includes("SEMANAS 97–104 DE 104"));
   assert.equal(result.pages.flatMap(page => page.rows ?? []).length, 13);
   assert.ok(result.pages.every(page => page.lines.some(line => line.y >= 83 && line.y < result.height - 43)));
 });
@@ -100,7 +103,7 @@ test("planilla conserva los ocho tipos de bloques y orden de ejercicios sin colu
   const result = await createRoutinePdf(payload, "", font, undefined, DEFAULT_ROUTINE_PDF_OPTIONS);
   const text = result.pages.flatMap(page => page.lines.map(line => line.text)).join("\n");
   for (const label of ["Fuerza", "Circuito", "Intervalos / Tabata", "EMOM", "AMRAP", "Por tiempo", "Bloque libre", "Movilidad"]) assert.ok(text.includes(label), label);
-  assert.doesNotMatch(text, /Observaciones|Carga\n\(kg\)/);
+  assert.doesNotMatch(text, /Carga\n\(kg\)/);
   const rows = result.pages.flatMap(page => page.rows ?? []);
   assert.equal(rows.length, 16);
   assert.equal(rows[0].exercise, "Sentadilla búlgara"); assert.equal(rows[1].exercise, "Ejercicio 2");
