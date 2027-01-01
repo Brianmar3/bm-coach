@@ -1,6 +1,13 @@
 import type { TrainingRoutine, TrainingRoutineBlock, TrainingExercise } from "../types/gestion.ts";
 
-export type RoutinePrintData = Pick<TrainingRoutine, "id" | "name" | "objective" | "description" | "durationWeeks" | "days">;
+export type RoutinePrintData = Pick<TrainingRoutine, "id" | "name" | "objective" | "description" | "durationWeeks" | "startDate" | "days">;
+export type RoutinePdfOptions = {
+  format: "sheet" | "detailed";
+  color: "brand" | "monochrome";
+  orientation: "portrait" | "landscape";
+  dayIds?: string[];
+};
+export const DEFAULT_ROUTINE_PDF_OPTIONS: RoutinePdfOptions = { format: "sheet", color: "brand", orientation: "portrait" };
 export type RoutinePrintPayload = {
   routine: RoutinePrintData;
   students: { id: string; name: string }[];
@@ -11,7 +18,7 @@ export type RoutinePrintPayload = {
 export function routinePrintData(routine: TrainingRoutine): RoutinePrintData {
   return {
     id: routine.id, name: routine.name, objective: routine.objective,
-    description: routine.description, durationWeeks: routine.durationWeeks,
+    description: routine.description, durationWeeks: routine.durationWeeks, startDate: routine.startDate,
     days: routine.days.map(day => ({
       id: day.id, dayNumber: day.dayNumber, name: day.name, objective: day.objective,
       warmup: day.warmup, observations: day.observations, estimatedMinutes: day.estimatedMinutes,

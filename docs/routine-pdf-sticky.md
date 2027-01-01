@@ -1,5 +1,7 @@
 # Editor fijo y exportación de rutinas a PDF
 
+La ampliación con planilla imprimible y opciones de formato se documenta en [routine-pdf-sheet.md](routine-pdf-sheet.md).
+
 Base: `origin/main`, commit `2fb5bf816b52f6b967e1a3cdbfabfa90e450a217`.
 Rama: `codex/routine-pdf-sticky`.
 Worktree: `C:\bmcoach-local\.vercel\routine-pdf-sticky`.

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { KeyboardDialog } from "@/componentes/keyboard-dialog";
-import type { RoutinePrintPayload } from "@/lib/routine-pdf-model";
+import { DEFAULT_ROUTINE_PDF_OPTIONS, type RoutinePdfOptions, type RoutinePrintPayload } from "@/lib/routine-pdf-model";
 import type { RoutinePdfResult } from "@/lib/routine-pdf";
 import styles from "./routine-pdf-dialog.module.css";
 
@@ -12,7 +12,7 @@ async function fetchBytes(url: string, signal: AbortSignal) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function pngLogo(bytes: Uint8Array, signal: AbortSignal) {
+async function pngLogo(bytes: Uint8Array, signal: AbortSignal, monochrome = false) {
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
   try {
     if (signal.aborted) throw new Error("Cancelado");
@@ -22,6 +22,14 @@ async function pngLogo(bytes: Uint8Array, signal: AbortSignal) {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("No se pudo preparar el logo.");
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (monochrome) {
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      for (let index = 0; index < pixels.data.length; index += 4) {
+        const gray = Math.round(pixels.data[index] * .2126 + pixels.data[index + 1] * .7152 + pixels.data[index + 2] * .0722);
+        pixels.data[index] = pixels.data[index + 1] = pixels.data[index + 2] = gray;
+      }
+      context.putImageData(pixels, 0, 0);
+    }
     const dataUrl = canvas.toDataURL("image/png");
     return { dataUrl, bytes: new Uint8Array(await (await fetch(dataUrl)).arrayBuffer()), width: canvas.width, height: canvas.height };
   } finally { bitmap.close(); }
@@ -30,6 +38,7 @@ async function pngLogo(bytes: Uint8Array, signal: AbortSignal) {
 export function RoutinePdfDialog({ routineId, close }: { routineId: string; close: () => void }) {
   const [payload, setPayload] = useState<RoutinePrintPayload | null>(null);
   const [studentId, setStudentId] = useState("");
+  const [options, setOptions] = useState<RoutinePdfOptions>(DEFAULT_ROUTINE_PDF_OPTIONS);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<(RoutinePdfResult & { url: string; logoData?: string; logoWidth?: number; logoHeight?: number }) | null>(null);
   const [error, setError] = useState("");
@@ -46,14 +55,14 @@ export function RoutinePdfDialog({ routineId, close }: { routineId: string; clos
     return () => controller.abort();
   }, [routineId, revision]);
   useEffect(() => {
-    if (!payload) return;
+    if (!payload || options.dayIds?.length === 0) return;
     const controller = new AbortController();
     let url = "";
     async function generate() {
       const [generator, font] = await Promise.all([import("@/lib/routine-pdf"), fetchBytes("/fonts/routine-pdf/NotoSans-Regular.ttf", controller.signal)]);
       let logo: Awaited<ReturnType<typeof pngLogo>> | undefined;
-      try { logo = await pngLogo(await fetchBytes(payload!.brand.logo, controller.signal), controller.signal); } catch { /* Export remains available with the brand name. */ }
-      const generated = await generator.createRoutinePdf(payload!, payload!.students.find(student => student.id === studentId)?.name ?? "", font, logo?.bytes);
+      try { logo = await pngLogo(await fetchBytes(payload!.brand.logo, controller.signal), controller.signal, options.color === "monochrome"); } catch { /* Export remains available with the brand name. */ }
+      const generated = await generator.createRoutinePdf(payload!, payload!.students.find(student => student.id === studentId)?.name ?? "", font, logo?.bytes, options);
       if (controller.signal.aborted) return;
       url = URL.createObjectURL(new Blob([new Uint8Array(generated.bytes)], { type: "application/pdf" }));
       setResult({ ...generated, url, logoData: logo?.dataUrl, logoWidth: logo?.width, logoHeight: logo?.height,
@@ -62,7 +71,12 @@ export function RoutinePdfDialog({ routineId, close }: { routineId: string; clos
     }
     void generate().catch(() => { if (!controller.signal.aborted) { setError("No se pudo generar el PDF. Revisá tu conexión y volvé a intentarlo."); setLoading(false); } });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [payload, studentId]);
+  }, [payload, studentId, options]);
+
+  function configure(patch: Partial<RoutinePdfOptions>) {
+    const next = { ...options, ...patch };
+    setOptions(next); setResult(null); setError(""); setLoading(next.dayIds?.length !== 0);
+  }
 
   async function print() {
     if (!result || !pagesRef.current) return;
@@ -71,29 +85,44 @@ export function RoutinePdfDialog({ routineId, close }: { routineId: string; clos
     frame.title = "Documento para imprimir"; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10000px;border:0";
     // XMLSerializer escapes all routine/student text; no user HTML is interpolated.
     const pages = Array.from(pagesRef.current.querySelectorAll("svg")).map(svg => `<section>${new XMLSerializer().serializeToString(svg)}</section>`).join("");
-    frame.srcdoc = `<!doctype html><html lang="es"><head><title>Rutina ArezGES</title><style>@font-face{font-family:RoutinePrint;src:url('${location.origin}/fonts/routine-pdf/NotoSans-Regular.ttf')}@page{size:A4 portrait;margin:0}html,body{margin:0;background:white}section{width:210mm;height:297mm;break-after:page;page-break-after:always;overflow:hidden}section:last-child{break-after:auto;page-break-after:auto}svg{display:block;width:210mm;height:297mm}</style></head><body>${pages}</body></html>`;
+    const landscape = result.width > result.height;
+    const paperWidth = landscape ? 297 : 210, paperHeight = landscape ? 210 : 297;
+    frame.srcdoc = `<!doctype html><html lang="es"><head><title>Rutina ArezGES</title><style>@font-face{font-family:RoutinePrint;src:url('${location.origin}/fonts/routine-pdf/NotoSans-Regular.ttf')}@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:0}html,body{margin:0;background:white}section{width:${paperWidth}mm;height:${paperHeight}mm;break-after:page;page-break-after:always;overflow:hidden}section:last-child{break-after:auto;page-break-after:auto}svg{display:block;width:${paperWidth}mm;height:${paperHeight}mm}</style></head><body>${pages}</body></html>`;
     frame.onload = async () => {
       try { await frame.contentDocument?.fonts.ready; frame.contentWindow?.focus(); frame.contentWindow?.print(); }
       catch { setError("La impresión no está disponible en este navegador. Descargá el PDF y abrilo para imprimir."); }
     };
     document.body.appendChild(frame);
   }
-  const filename = `${payload?.routine.name || "Rutina"}`.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-").slice(0, 100) + ".pdf";
+  const filename = `${payload?.routine.name || "Rutina"}`.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-").slice(0, 100) + (options.format === "sheet" ? "-planilla.pdf" : "-detallado.pdf");
   return <div className={styles.backdrop}>
     <KeyboardDialog as="section" className={styles.dialog} onClose={close} priority={120} aria-labelledby="routine-pdf-title">
-      <header className={styles.toolbar}><div><h2 id="routine-pdf-title">Exportar PDF</h2><p>Última versión guardada · A4 vertical</p></div><button type="button" onClick={close}>Cerrar</button></header>
+      <header className={styles.toolbar}><div><h2 id="routine-pdf-title">Exportar PDF</h2><p>Última versión guardada · A4 {options.orientation === "landscape" ? "horizontal" : "vertical"}</p></div><button type="button" onClick={close}>Cerrar</button></header>
       <div className={styles.controls}>
+        <label>Formato<select value={options.format} onChange={event => configure({ format: event.target.value as RoutinePdfOptions["format"] })}><option value="sheet">Planilla imprimible</option><option value="detailed">PDF detallado</option></select></label>
         {payload && <label>Alumno<select value={studentId} onChange={event => { setStudentId(event.target.value); setLoading(true); setResult(null); setError(""); }}><option value="">Rutina genérica, sin alumno</option>{payload.students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</select></label>}
+      </div>
+      <details className={styles.settings}><summary>Opciones de impresión</summary><div className={styles.controls}>
+        <label>Color<select value={options.color} onChange={event => configure({ color: event.target.value as RoutinePdfOptions["color"] })}><option value="brand">Colores del gimnasio</option><option value="monochrome">Blanco y negro</option></select></label>
+        <label>Orientación<select value={options.orientation} onChange={event => configure({ orientation: event.target.value as RoutinePdfOptions["orientation"] })}><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select></label>
+        {payload && <label>Días<select value={options.dayIds ? "selected" : "all"} onChange={event => configure({ dayIds: event.target.value === "all" ? undefined : payload.routine.days.map(day => day.id) })}><option value="all">Todos los días</option><option value="selected">Días seleccionados</option></select></label>}
+        {payload && options.dayIds && <fieldset className={styles.days}><legend>Días a exportar</legend>{payload.routine.days.map(day => <label key={day.id}><input type="checkbox" checked={options.dayIds!.includes(day.id)} onChange={event => configure({ dayIds: event.target.checked ? [...options.dayIds!, day.id] : options.dayIds!.filter(id => id !== day.id) })} />Día {day.dayNumber} · {day.name}</label>)}</fieldset>}
+      </div></details>
+      {options.format === "sheet" && payload?.routine.durationWeeks != null && payload.routine.durationWeeks > (options.orientation === "landscape" ? 8 : 4) && <p className={styles.message}>El seguimiento continúa en grupos de semanas para mantener casilleros legibles.</p>}
+      <div className={styles.actions}>
         {result && !loading && <><a href={result.url} download={filename}>Descargar PDF</a><button type="button" onClick={() => void print()}>Imprimir</button></>}
       </div>
+      {options.dayIds?.length === 0 && <p role="status" className={styles.message}>Seleccioná al menos un día.</p>}
       {loading && <p className={styles.message} role="status">Preparando documento…</p>}
       {error && <div className={styles.message} role="alert">{error} <button type="button" onClick={() => { setPayload(null); setResult(null); setLoading(true); setError(""); setRevision(value => value + 1); }}>Reintentar</button></div>}
       {result?.warning && <p className={styles.message} role="status">{result.warning}</p>}
       {result && !loading && <div ref={pagesRef} className={styles.pages} aria-label="Vista previa del PDF">
-        {result.pages.map((page, index) => <svg key={index} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" role="img" aria-label={`Página ${index + 1} de ${result.pages.length}`}>
-          <rect width="595.28" height="841.89" fill="white" />
-          <line x1="36" y1="70" x2="559.28" y2="70" stroke={result.color} />
+        {result.pages.map((page, index) => <svg key={index} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${result.width} ${result.height}`} role="img" aria-label={`Página ${index + 1} de ${result.pages.length}`}>
+          <rect width={result.width} height={result.height} fill="white" />
+          <line x1="36" y1="70" x2={result.width - 36} y2="70" stroke={result.color} />
           {result.logoData && <image href={result.logoData} x="36" y={61 - Math.min(36, 42 * result.logoHeight! / result.logoWidth!)} width={Math.min(42, 36 * result.logoWidth! / result.logoHeight!)} height={Math.min(36, 42 * result.logoHeight! / result.logoWidth!)} />}
+          {page.shades?.map((box, index) => <rect key={"shade-" + index} x={box.x} y={box.y} width={box.width} height={box.height} fill="#f5f5f5" />)}
+          {page.rules?.map((rule, index) => <line key={"rule-" + index} x1={rule.x1} y1={rule.y1} x2={rule.x2} y2={rule.y2} stroke="#8c8c8c" strokeWidth="0.4" />)}
           {page.lines.map((line, row) => <text key={row} x={line.x} y={line.y + line.size} fontSize={line.size} fontFamily="RoutinePrint" fill={line.accent ? result.color : "#1f1f1f"}>{line.text}</text>)}
         </svg>)}
       </div>}

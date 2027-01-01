@@ -58,7 +58,7 @@ test("métricas respetan tiempo, distancia, descanso, valores cero y formatos", 
 test("proyección elimina históricos, alumnos y enlaces de video; mantiene orden y legacy", async () => {
   const routine = printRoutineFixture(1);
   const data = routinePrintData(routine);
-  assert.deepEqual(Object.keys(data).sort(), ["id", "name", "objective", "description", "durationWeeks", "days"].sort());
+  assert.deepEqual(Object.keys(data).sort(), ["id", "name", "objective", "description", "durationWeeks", "startDate", "days"].sort());
   assert.doesNotMatch(JSON.stringify(data), /student-a|private.invalid/);
   data.days = data.days.slice(0, 1); data.days[0].exercises = data.days[0].blocks[0].exercises; data.days[0].blocks = [];
   const result = await createRoutinePdf({ ...printPayloadFixture(), routine: data }, "", font);
