@@ -23,6 +23,7 @@ import { moveRoutineBlock } from "@/lib/routine-block-reorder";
 import { ModuleShell, inputClass } from "@/componentes/module-shell";
 import { RoutineFollowUpDashboard } from "@/componentes/routine-follow-up-dashboard";
 import { RoutineTableView } from "@/componentes/routine-table-view";
+import { RoutinePdfDialog } from "@/componentes/routine-pdf-dialog";
 import { RoutineManagementPanel } from "@/componentes/routine-management-panel";
 import { RoutineDuplicatesReview } from "@/componentes/routine-duplicates-review";
 import { RoutineCreationDialog, type NewRoutineBasics } from "@/componentes/routine-creation-dialog";
@@ -231,6 +232,8 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
   const [error, setError] = useState("");
   const [validationIssues, setValidationIssues] = useState<RoutineValidationIssue[]>([]);
   const [notice, setNotice] = useState("");
+  const [pdfRoutine, setPdfRoutine] = useState<TrainingRoutine | null>(null);
+  const [lastSavedRoutine, setLastSavedRoutine] = useState<TrainingRoutine | null>(null);
   const [historyRoutine, setHistoryRoutine] = useState<TrainingRoutine | null>(null);
   const [versions, setVersions] = useState<RoutineVersionItem[]>([]);
   const [copyFlow, setCopyFlow] = useState<CopyFlow | null>(null);
@@ -465,9 +468,9 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
       if (baseDraftDestination === "routine") setActiveTab("rutinas");
       else if (baseDraftDestination === "class") setActiveTab("plantillas");
       if (intent === "draft-stay" || intent === "update-stay") {
-        setEditing(saved); setForm(adoptSavedRoutine(form, routineDraft(saved))); setSavedRevision(value => value + 1); setEditorNotice("Guardado en el servidor"); return;
+        setLastSavedRoutine(saved); setEditing(saved); setForm(adoptSavedRoutine(form, routineDraft(saved))); setSavedRevision(value => value + 1); setEditorNotice("Guardado en el servidor"); return;
       }
-      setOpen(false); setEditing(null); setBaseDraftDestination(null); if (blockEditorOpen) { setCreationOpen(false); setBlockEditorOpen(false); setBlockReturnRevision(0); } setNotice(classTemplate ? editing ? "Clase actualizada correctamente." : "Clase guardada en Biblioteca." : updatingActiveRoutine ? "Rutina actualizada correctamente" : requestedStatus === "activa" ? "Rutina activada correctamente." : "Rutina guardada correctamente.");
+      setLastSavedRoutine(classTemplate ? null : saved); setOpen(false); setEditing(null); setBaseDraftDestination(null); if (blockEditorOpen) { setCreationOpen(false); setBlockEditorOpen(false); setBlockReturnRevision(0); } setNotice(classTemplate ? editing ? "Clase actualizada correctamente." : "Clase guardada en Biblioteca." : updatingActiveRoutine ? "Rutina actualizada correctamente" : requestedStatus === "activa" ? "Rutina activada correctamente." : "Rutina guardada correctamente.");
     } catch (saveError) { setError(saveError instanceof Error ? saveError.message : classTemplate ? "No se pudo guardar la clase." : "No se pudo guardar la rutina en Neon."); }
     finally { saveInFlight.current = false; setSaving(false); }
   }
@@ -524,7 +527,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
 
   async function updateAssignments(routine: TrainingRoutine, studentIds: string[]) {
     if (assignmentSaving) return;
-    setAssignmentSaving(true); setError(""); setNotice("");
+    setAssignmentSaving(true); setError(""); setNotice(""); setLastSavedRoutine(null);
     try {
       const response = await fetch(`/api/rutinas/${routine.id}/asignaciones`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ studentIds }) });
       if (!response.ok) throw new Error(await responseError(response, "No se pudieron actualizar las asignaciones."));
@@ -538,7 +541,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
   }
 
   async function remove(routine: TrainingRoutine) {
-    setActionId(routine.id); setError(""); setNotice("");
+    setActionId(routine.id); setError(""); setNotice(""); setLastSavedRoutine(null);
     try {
       const response = await fetch(`/api/rutinas/${routine.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error(await responseError(response, "No se pudo eliminar la rutina."));
@@ -553,7 +556,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
 
   async function archive(routine: TrainingRoutine) {
     if (!window.confirm(`¿Archivar “${routine.name}”? La rutina dejará de estar activa, pero conservará todo su historial.`)) return;
-    setActionId(routine.id); setError(""); setNotice("");
+    setActionId(routine.id); setError(""); setNotice(""); setLastSavedRoutine(null);
     try {
       const response = await fetch(`/api/rutinas/${routine.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "archive" }) });
       if (!response.ok) throw new Error(await responseError(response, "No se pudo archivar la rutina."));
@@ -567,7 +570,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
 
   async function restore(routine: TrainingRoutine) {
     if (!window.confirm(`¿Restaurar “${routine.name}” como rutina activa?`)) return;
-    setActionId(routine.id); setError(""); setNotice("");
+    setActionId(routine.id); setError(""); setNotice(""); setLastSavedRoutine(null);
     try {
       const response = await fetch(`/api/rutinas/${routine.id}`, {
         method: "PATCH",
@@ -663,7 +666,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
 
   return <ModuleShell className={!classLibraryOnly && activeTab === "rutinas" ? layout.page : ""} compactHeader={!classLibraryOnly} unified title={classLibraryOnly ? "Clases completas" : "Rutinas"} subtitle={classLibraryOnly ? "Guardá sesiones grupales para reutilizarlas en Gestión de clases." : ""} hideHeader={classLibraryOnly}>
     {error && !open && <p role="alert" className="mb-3 rounded-xl border border-red-400/25 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
-    {notice && !open && <p role="status" className="mb-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] px-4 py-2.5 text-xs text-emerald-200">{notice}</p>}
+    {notice && !open && <p role="status" className="mb-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] px-4 py-2.5 text-xs text-emerald-200">{notice}{lastSavedRoutine && <button type="button" className="ml-3 underline" onClick={() => setPdfRoutine(lastSavedRoutine)}>Exportar PDF</button>}</p>}
     {!classLibraryOnly && <nav className={`mb-4 routine-main-tabs flex gap-1 overflow-x-auto border border-[var(--border-soft)] bg-[var(--surface)] px-1 ${layout.tabs}`}>{([["rutinas", "Rutinas"], ["plantillas", "Biblioteca"], ["seguimiento", "Seguimiento"]] as const).map(([value, title]) => <button key={value} aria-current={activeTab === value ? "page" : undefined} onClick={() => setActiveTab(value)} className={`relative min-h-12 shrink-0 px-4 text-sm font-bold transition ${activeTab === value ? "bg-white/[.025] text-yellow-300 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-yellow-400" : "text-zinc-400 hover:bg-white/[.02] hover:text-zinc-200"}`}>{title}</button>)}</nav>}
     {!classLibraryOnly && activeTab === "seguimiento" ? <RoutineFollowUpDashboard initialStudentId={trackingStudentId} initialSessionId={trackingSessionId} initialStudentIds={trackingStudentIds} initialSessionIds={trackingSessionIds} /> : classLibraryOnly || activeTab === "plantillas" ? <>
       {classLibraryOnly && <p className="mb-4 text-sm text-[var(--foreground-muted)]">Sesiones grupales guardadas. Sus borradores y versiones se gestionan aquí, separados de las rutinas individuales.</p>}
@@ -672,7 +675,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
         <div className="mb-3 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => begin(undefined, "template")} className="min-h-11 rounded-xl bg-[var(--bm-accent)] px-4 text-sm font-black text-[var(--bm-accent-contrast)]">+ Nueva clase completa</button></div>
         <div className="mb-3 flex justify-end"><Link href="/clases/planificacion" className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-soft)] px-3.5 text-sm font-bold text-[var(--brand-text)]">Planificación semanal →</Link></div>
         <section className="mb-4 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface)] p-3"><SearchWithFilters search={<input data-keyboard-results-search type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar clase completa…" className={inputClass} />} activeCount={Number(objectiveFilter !== "todos")}><div className="filter-fields"><select aria-label="Objetivo" value={objectiveFilter} onChange={(event) => setObjectiveFilter(event.target.value)} className={inputClass}><option value="todos">Todos los objetivos</option>{objectiveOptions.map((objective) => <option key={objective}>{objective}</option>)}</select><button type="button" className="trainer-filter-clear" onClick={()=>{setObjectiveFilter("todos");}}>Limpiar filtros</button></div></SearchWithFilters></section>
-        <RoutineManagementPanel routines={visible} mode="plantillas" ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />
+        <RoutineManagementPanel routines={visible} mode="plantillas" ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ exportPdf: setPdfRoutine, openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />
       </> : <>
         <TrainingLibraryBlocksPanel blocks={libraryBlocks} folders={libraryFolders} ready={libraryReady} loadError={libraryLoadError} retry={() => { setLibraryLoadError(""); if (!libraryBlocks.length) setLibraryReady(false); setLibraryReload((value) => value + 1); }} onNew={() => beginLibraryBlock()} onEdit={beginLibraryBlock} onDuplicate={duplicateLibraryBlock} onBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} onBlockDeleted={(blockId) => setLibraryBlocks((current) => current.filter((item) => item.id !== blockId))} onFoldersChanged={setLibraryFolders} />
       </>}
@@ -686,17 +689,18 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
       </div>
       {overviewError && <p role="alert" className="mb-3 text-sm text-[var(--foreground-muted)]">{overviewError} <button type="button" className="min-h-10 px-2 underline" onClick={() => setOverviewReload(value => value + 1)}>Reintentar</button></p>}
       <div className="mb-4 min-w-0"><SearchWithFilters search={<input data-keyboard-results-search type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={withoutRoutine ? "Buscar cliente…" : "Buscar rutina o cliente…"} className={inputClass} />} activeCount={Number(objectiveFilter !== "todos")+Number(studentFilter !== "todos")}><div className="filter-fields">{!withoutRoutine && <select aria-label="Objetivo" value={objectiveFilter} onChange={(event) => setObjectiveFilter(event.target.value)} className={inputClass}><option value="todos">Todos los objetivos</option>{objectiveOptions.map((objective) => <option key={objective}>{objective}</option>)}</select>}<select aria-label="Cliente" value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)} className={inputClass}><option value="todos">Todos los clientes</option>{students.map((student) => <option key={student.id} value={student.id}>{student.firstName} {student.lastName}</option>)}</select><button type="button" className="trainer-filter-clear" onClick={()=>{setObjectiveFilter("todos");setStudentFilter("todos");}}>Limpiar filtros</button></div><section className={layout.filterActions} aria-label="Herramientas de rutinas"><p>Herramientas de rutinas</p><button type="button" data-close-filters onClick={() => setDuplicatesOpen(true)}>Revisar duplicados</button></section></SearchWithFilters></div>
-      {withoutRoutine ? <ClientsWithoutRoutine students={missingRoutineClients} ready={Boolean(overview)} failed={Boolean(overviewError)} /> : <RoutineManagementPanel key={`${routineSection}:${query}:${objectiveFilter}:${studentFilter}`} overview={overview} overviewLoading={!overview && !overviewError} overviewFailed={Boolean(overviewError)} filtered={Boolean(query.trim() || objectiveFilter !== "todos" || studentFilter !== "todos")} routines={visible} mode="rutinas" routineSection={routineSection} ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />}
+      {withoutRoutine ? <ClientsWithoutRoutine students={missingRoutineClients} ready={Boolean(overview)} failed={Boolean(overviewError)} /> : <RoutineManagementPanel key={`${routineSection}:${query}:${objectiveFilter}:${studentFilter}`} overview={overview} overviewLoading={!overview && !overviewError} overviewFailed={Boolean(overviewError)} filtered={Boolean(query.trim() || objectiveFilter !== "todos" || studentFilter !== "todos")} routines={visible} mode="rutinas" routineSection={routineSection} ready={ready} busyId={actionId} duplicatingId={duplicatingId} actions={{ exportPdf: setPdfRoutine, openPlan: setViewing, openTracking: () => setActiveTab("seguimiento"), edit: begin, editArchived: duplicateForEditing, duplicate, saveAsTemplate: (routine) => setCopyFlow({ source: routine, mode: "saveAsTemplate" }), useAsBase: setBaseSource, useTemplate: (routine) => setCopyFlow({ source: routine, mode: "useTemplate" }), manageAssignments: setAssignmentTarget, archive, restore, history: openHistory, remove }} />}
     </>}
     {open && <RoutineValidationContext.Provider value={{ issues: validationIssues, activeDay }}>{form.kind === "template" && form.days.length === 1
       ? <ClassTemplateEditor form={form} setForm={updateEditorForm} error={error} validationIssues={validationIssues} notice={editorNotice} close={() => { setOpen(false); setBaseDraftDestination(null); }} submit={submit} editing={Boolean(editing)} saving={saving} libraryBlocks={libraryBlocks} libraryFolders={libraryFolders} libraryReady={libraryReady} libraryLoadError={libraryLoadError} saveBlockToLibrary={saveBlockFromEditor} onLibraryBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} />
-      : <RoutineEditor showValidation={setValidationIssues} resourceId={editing?.id ?? "new-assigned"} savedRevision={savedRevision} form={form} setForm={updateEditorForm} students={students} activeDay={activeDay} setActiveDay={setActiveDay} error={error} validationIssues={validationIssues} notice={editorNotice} close={() => { setOpen(false); setBaseDraftDestination(null); }} backToBlocks={blockEditorOpen ? returnToBlockBuilder : undefined} submit={submit} editingStatus={editing?.status ?? null} saving={saving} libraryBlocks={[...suggestedBlocks, ...libraryBlocks]} libraryFolders={libraryFolders} libraryReady={libraryReady} libraryLoadError={libraryLoadError} saveBlockToLibrary={saveBlockFromEditor} onLibraryBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} />}</RoutineValidationContext.Provider>}
+      : <RoutineEditor exportSaved={editing ? () => setPdfRoutine(editing) : undefined} showValidation={setValidationIssues} resourceId={editing?.id ?? "new-assigned"} savedRevision={savedRevision} form={form} setForm={updateEditorForm} students={students} activeDay={activeDay} setActiveDay={setActiveDay} error={error} validationIssues={validationIssues} notice={editorNotice} close={() => { setOpen(false); setBaseDraftDestination(null); }} backToBlocks={blockEditorOpen ? returnToBlockBuilder : undefined} submit={submit} editingStatus={editing?.status ?? null} saving={saving} libraryBlocks={[...suggestedBlocks, ...libraryBlocks]} libraryFolders={libraryFolders} libraryReady={libraryReady} libraryLoadError={libraryLoadError} saveBlockToLibrary={saveBlockFromEditor} onLibraryBlockChanged={(block) => setLibraryBlocks((current) => current.map((item) => item.id === block.id ? block : item))} />}</RoutineValidationContext.Provider>}
     {libraryDialogOpen && libraryBlockDraft && <LibraryBlockDialog block={libraryBlockDraft} setBlock={setLibraryBlockDraft} folders={libraryFolders} folderId={libraryFolderId} setFolderId={setLibraryFolderId} tags={libraryTags} setTags={setLibraryTags} error={libraryError} saving={librarySaving} editing={Boolean(libraryEditing)} compact={libraryDialogMode === "saveCopy"} close={() => { if (!librarySaving) { setLibraryDialogOpen(false); setLibraryEditing(null); setLibraryBlockDraft(null); } }} submit={saveLibraryBlock} />}
     {viewing && <RoutineTableView
       routine={viewing}
       close={() => setViewing(null)}
-      modalOpen={Boolean(assignmentTarget || copyFlow || historyRoutine || baseSource || creationOpen || duplicatesOpen || open || libraryDialogOpen)}
+      modalOpen={Boolean(assignmentTarget || copyFlow || historyRoutine || baseSource || creationOpen || duplicatesOpen || open || libraryDialogOpen || pdfRoutine)}
       actions={<>
+        <button type="button" className="min-h-10 rounded-xl border border-[var(--border-soft)] px-3 text-sm" onClick={() => setPdfRoutine(viewing)}>Exportar PDF</button>
         {viewing.status !== "archivada" && <button type="button" onClick={() => { const routine = viewing; setViewing(null); begin(routine); }} className="min-h-10 rounded-xl bg-yellow-400 px-3 text-sm font-black text-zinc-950">Editar rutina</button>}
         {viewing.status === "archivada" && <button type="button" disabled={duplicatingId === viewing.id} onClick={() => { const routine = viewing; setViewing(null); void duplicateForEditing(routine); }} className="min-h-10 rounded-xl bg-[var(--bm-accent)] px-3 text-sm font-black text-[var(--bm-accent-contrast)] disabled:opacity-50">Editar una copia</button>}
         <button type="button" disabled={duplicatingId === viewing.id} onClick={() => duplicate(viewing)} className="min-h-10 rounded-xl border border-yellow-400/25 px-3 text-sm font-bold text-yellow-300 disabled:opacity-50">Duplicar</button>
@@ -704,6 +708,7 @@ export default function RutinasPage({ classLibraryOnly = false }: { classLibrary
         {viewing.status !== "archivada" && <button type="button" disabled={actionId === viewing.id} onClick={() => archive(viewing)} className="min-h-10 rounded-xl border border-orange-400/25 px-3 text-sm font-bold text-orange-300 disabled:opacity-50">Archivar</button>}
       </>}
     />}
+    {pdfRoutine && <RoutinePdfDialog routineId={pdfRoutine.id} close={() => setPdfRoutine(null)} />}
     {copyFlow && <RoutineCopyDialog flow={copyFlow} students={students} routines={items} busy={duplicatingId === copyFlow.source.id} close={() => setCopyFlow(null)} submit={createCopy} />}
     {assignmentTarget && <RoutineAssignmentDialog routine={assignmentTarget} students={students} busy={assignmentSaving} close={() => setAssignmentTarget(null)} submit={(studentIds) => updateAssignments(assignmentTarget, studentIds)} />}
     {duplicatesOpen && <RoutineDuplicatesReview close={() => setDuplicatesOpen(false)} onDeleted={(ids) => { setItems((current) => current.filter((routine) => !ids.includes(routine.id))); setNotice(`${ids.length} rutina${ids.length === 1 ? "" : "s"} duplicada${ids.length === 1 ? "" : "s"} vacía${ids.length === 1 ? "" : "s"} eliminada${ids.length === 1 ? "" : "s"}.`); }} onArchived={(routine) => setItems((current) => current.map((item) => item.id === routine.id ? routine : item))} />}
@@ -898,7 +903,7 @@ function ClassTemplateEditor({ form, setForm, error, notice, close, submit, edit
   </div>;
 }
 
-function RoutineEditor({ showValidation, form, setForm: applyForm, resourceId, savedRevision, students, activeDay, setActiveDay, error, notice, close, backToBlocks, submit, editingStatus, saving, libraryBlocks, libraryFolders, libraryReady, libraryLoadError, saveBlockToLibrary, onLibraryBlockChanged }: { showValidation: (issues: RoutineValidationIssue[]) => void; resourceId: string; savedRevision: number; form: RoutineDraft; setForm: (form: RoutineDraft) => void; students: Student[]; activeDay: number; setActiveDay: (day: number) => void; error: string; validationIssues: RoutineValidationIssue[]; notice: string; close: () => void; backToBlocks?: () => void; submit: (event: FormEvent) => void; editingStatus: TrainingRoutineStatus | null; saving: boolean } & EditorLibraryProps) {
+function RoutineEditor({ exportSaved, showValidation, form, setForm: applyForm, resourceId, savedRevision, students, activeDay, setActiveDay, error, notice, close, backToBlocks, submit, editingStatus, saving, libraryBlocks, libraryFolders, libraryReady, libraryLoadError, saveBlockToLibrary, onLibraryBlockChanged }: { showValidation: (issues: RoutineValidationIssue[]) => void; resourceId: string; savedRevision: number; form: RoutineDraft; setForm: (form: RoutineDraft) => void; students: Student[]; activeDay: number; setActiveDay: (day: number) => void; error: string; validationIssues: RoutineValidationIssue[]; notice: string; close: () => void; backToBlocks?: () => void; submit: (event: FormEvent) => void; editingStatus: TrainingRoutineStatus | null; saving: boolean } & EditorLibraryProps & { exportSaved?: () => void }) {
   const updatingActiveRoutine = editingStatus === "activa";
   const selectedStudent = form.studentIds.length === 1 ? students.find((student) => student.id === form.studentIds[0]) : undefined;
   const { context: evaluationContext, loading: evaluationLoading } = useRoutineEvaluation(selectedStudent);
@@ -913,6 +918,15 @@ function RoutineEditor({ showValidation, form, setForm: applyForm, resourceId, s
   const setForm = session.change;
   const [closing, setClosing] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const root = formRef.current?.closest<HTMLElement>(".routine-editor-workspace");
+    const header = root?.querySelector<HTMLElement>(".routine-workspace-header");
+    if (!root || !header) return;
+    const measure = () => root.style.setProperty("--routine-sticky-top", (header.getBoundingClientRect().height + 16) + "px");
+    measure();
+    const observer = new ResizeObserver(measure); observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   function requestClose() { if (!saving) { if (backToBlocks) window.history.back(); else if (session.dirty) setClosing(true); else close(); } }
   useEffect(() => { if (!backToBlocks) return; window.history.pushState({ bmRoutineStage: "editor" }, ""); const handleBack = () => backToBlocks(); window.addEventListener("popstate", handleBack); return () => window.removeEventListener("popstate", handleBack); }, [backToBlocks]);
   function saveAndExit() { const button = formRef.current?.querySelector<HTMLButtonElement>('[data-save-exit]'); if (button) formRef.current?.requestSubmit(button); }
@@ -955,7 +969,7 @@ function RoutineEditor({ showValidation, form, setForm: applyForm, resourceId, s
   const routineExercises = form.days.flatMap((day) => day.blocks.flatMap((block) => block.exercises.map((exercise) => ({ name: exercise.name, muscleGroup: exercise.muscleGroup }))));
   const reminders = uncoveredPriorityReminders(interpretation?.priorities ?? [], routineExercises).filter((item) => !reviewedReminders.includes(item.id));
   return <RoutineExerciseLibrarySession><RoutineLibraryDrag><div className="routine-editor-workspace"><form ref={formRef} noValidate onSubmit={(event) => { setConfirmUnassignedActivation(false); submit(event); }} onKeyDownCapture={handleKeyboardNavigation}>
-    <header className="routine-workspace-header"><button type="button" onClick={requestClose}>{backToBlocks ? "← Volver a bloques" : "← Rutinas"}</button><div className="routine-workspace-title"><strong>{form.name || "Nueva rutina"}</strong><small>{updatingActiveRoutine ? "Activa" : "Borrador"} · {form.studentIds.length ? form.studentIds.length + " clientes" : "Sin asignar"}</small></div><p role="status" className="routine-save-status">{saving ? "Guardando…" : session.dirty ? session.localState : "Sin cambios pendientes"}</p><div className="routine-workspace-tools"><button type="button" className="routine-history-desktop" disabled={!session.canUndo || saving} onClick={session.undo} title="Ctrl/Cmd + Z">Deshacer</button><button type="button" className="routine-history-desktop" disabled={!session.canRedo || saving} onClick={session.redo} title="Ctrl/Cmd + Shift + Z">Rehacer</button><details className="routine-history-mobile"><summary aria-label="Más opciones del editor">⋯</summary><div><button type="button" disabled={!session.canUndo || saving} onClick={session.undo}>Deshacer</button><button type="button" disabled={!session.canRedo || saving} onClick={session.redo}>Rehacer</button></div></details><button data-save-stay name="intent" value={updatingActiveRoutine ? "update-stay" : "draft-stay"} disabled={saving}>Guardar</button><button type="button" className="routine-primary" disabled={saving} onClick={() => setConfirmUnassignedActivation(true)}>{updatingActiveRoutine ? "Revisar cambios" : "Revisar y activar"}</button></div></header>
+    <header className="routine-workspace-header"><button type="button" onClick={requestClose}>{backToBlocks ? "← Volver a bloques" : "← Rutinas"}</button><div className="routine-workspace-title"><strong>{form.name || "Nueva rutina"}</strong><small>{updatingActiveRoutine ? "Activa" : "Borrador"} · {form.studentIds.length ? form.studentIds.length + " clientes" : "Sin asignar"}</small></div><p role="status" className="routine-save-status">{saving ? "Guardando…" : session.dirty ? session.localState : "Sin cambios pendientes"}</p><div className="routine-workspace-tools">{exportSaved && <button type="button" disabled={saving} onClick={exportSaved} title="Exporta la última versión guardada">Exportar PDF</button>}<button type="button" className="routine-history-desktop" disabled={!session.canUndo || saving} onClick={session.undo} title="Ctrl/Cmd + Z">Deshacer</button><button type="button" className="routine-history-desktop" disabled={!session.canRedo || saving} onClick={session.redo} title="Ctrl/Cmd + Shift + Z">Rehacer</button><details className="routine-history-mobile"><summary aria-label="Más opciones del editor">⋯</summary><div><button type="button" disabled={!session.canUndo || saving} onClick={session.undo}>Deshacer</button><button type="button" disabled={!session.canRedo || saving} onClick={session.redo}>Rehacer</button></div></details><button data-save-stay name="intent" value={updatingActiveRoutine ? "update-stay" : "draft-stay"} disabled={saving}>Guardar</button><button type="button" className="routine-primary" disabled={saving} onClick={() => setConfirmUnassignedActivation(true)}>{updatingActiveRoutine ? "Revisar cambios" : "Revisar y activar"}</button></div></header>
     {error && <p role="alert" className="routine-workspace-error">{error}</p>}
     {notice && <p role="status" className="routine-workspace-notice">{notice}</p>}
     <fieldset disabled={saving} className="routine-workspace-layout">

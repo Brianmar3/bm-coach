@@ -1,0 +1,16 @@
+@font-face { font-family:RoutinePrint; src:url('/fonts/routine-pdf/NotoSans-Regular.ttf') format('truetype'); font-display:block; }
+.backdrop { position:fixed; inset:0; z-index:150; background:#0009; padding:16px; display:grid; place-items:center; }
+.dialog { width:min(100%,960px); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border-soft); border-radius:16px; background:var(--surface); color:var(--foreground); }
+.toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; flex-shrink:0; }
+.toolbar h2 { margin:0; font-size:1.2rem; font-weight:800; }
+.toolbar p { font-size:.8rem; color:var(--foreground-muted); margin:4px 0 0; }
+.controls { padding:0 16px 16px; display:flex; flex-wrap:wrap; align-items:end; gap:12px; flex-shrink:0; }
+.controls label { display:grid; gap:4px; font-size:.8rem; max-width:100%; }
+.controls select { background:var(--background); border:1px solid var(--border-soft); padding:10px; border-radius:8px; max-width:100%; min-width:0; }
+.dialog button, .controls a { min-height:44px; padding:8px 14px; border:1px solid var(--border-soft); border-radius:8px; cursor:pointer; font-size:.85rem; }
+.controls a { background:var(--bm-accent); color:var(--bm-accent-contrast,#111); display:inline-flex; align-items:center; font-weight:700; }
+.pages { overflow:auto; overscroll-behavior:contain; min-height:0; padding:16px; background:#7772; }
+.pages svg { display:block; background:white; width:min(100%,720px); height:auto; margin:0 auto 16px; box-shadow:0 2px 8px #0003; }
+.pages svg:last-child { margin-bottom:0; }
+.message { padding:8px 16px; font-size:.85rem; flex-shrink:0; }
+@media(max-width:767px) { .backdrop{padding:8px}.dialog{max-height:calc(100dvh - 16px)}.pages{padding:8px}.controls label{width:100%}.controls select{width:100%} }

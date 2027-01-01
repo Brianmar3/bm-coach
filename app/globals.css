@@ -1658,6 +1658,15 @@ html[data-theme] .portal-evaluation .bm-evaluation-chart text[fill="#a1a1aa"] { 
 .routine-day-actions { margin-top: .5rem; font-size: .75rem; }
 .routine-day-actions > summary { display: inline-flex; align-items: center; cursor: pointer; color: var(--foreground-muted); }
 .routine-workspace-inspector { min-width: 0; }
+@media (min-width:1201px) {
+  .routine-editor-workspace .routine-workspace-days,
+  .routine-editor-workspace:not(:has(.routine-library-drawer)) .routine-workspace-inspector {
+    position:sticky; top:var(--routine-sticky-top,100px); align-self:start;
+    max-height:calc(100dvh - var(--routine-sticky-top,100px) - 16px - env(safe-area-inset-bottom));
+    overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
+  }
+  .routine-editor-workspace:not(:has(.routine-library-drawer)) .routine-workspace-inspector .routine-workspace-preview-panel > [role="tabpanel"] { max-height:none; overflow:visible; }
+}
 .routine-workspace-summary, .routine-workspace-settings { padding: 1rem; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface); }
 .routine-workspace-summary dl { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
 .routine-workspace-summary dt { font-size: .6875rem; color: var(--foreground-muted); }

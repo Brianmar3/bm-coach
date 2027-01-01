@@ -14,6 +14,7 @@ import { BmBookIcon, BmCalendarIcon, BmCopyIcon, BmDeleteIcon, BmEditIcon, BmFoc
 
 type Mode = "rutinas" | "plantillas" | "asignaciones";
 type Actions = {
+  exportPdf?: (routine: TrainingRoutine) => void;
   openPlan: (routine: TrainingRoutine) => void;
   openTracking: (routine: TrainingRoutine) => void;
   edit: (routine: TrainingRoutine) => void;
@@ -168,6 +169,7 @@ function VisibleActions({ variant, routine, mode, menuOpen, busy, duplicating, t
       <MenuItem label={routine.status === "archivada" ? "Editar una copia" : "Editar"} disabled={duplicating} action={closeAndRun(() => routine.status === "archivada" ? actions.editArchived(routine) : actions.edit(routine))} />
       {!reusableCompleteClass && <MenuItem label={duplicating ? "Duplicando…" : "Duplicar"} disabled={duplicating} action={closeAndRun(() => actions.duplicate(routine))} />}
       {routine.kind === "assigned" && <><MenuItem label="Usar como plantilla" action={closeAndRun(() => actions.saveAsTemplate(routine))} />{routine.status !== "archivada" && <MenuItem label="Asignar clientes" action={closeAndRun(() => actions.manageAssignments(routine))} />}</>}
+      {actions.exportPdf && <MenuItem label="Exportar PDF" action={closeAndRun(() => actions.exportPdf?.(routine))} />}
       <MenuItem label="Historial de versiones" action={closeAndRun(() => actions.history(routine))} />
       {routine.status === "archivada" ? <MenuItem label="Restaurar" disabled={busy} action={closeAndRun(() => actions.restore(routine))} /> : <MenuItem label="Archivar" disabled={busy} action={closeAndRun(() => actions.archive(routine))} />}
       <div className="my-1 border-t border-zinc-800" />
