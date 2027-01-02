@@ -76,9 +76,21 @@ export function ExerciseLibraryPicker({ open, onClose, onSelect, onMediaAvailabi
   const visible = useMemo(() => paginateExerciseLibrary(scoped, visibleCount), [scoped, visibleCount]);
   const pickerRef = useRef<HTMLDivElement>(null);
   const resultsKeyboard = useResultNavigation(pickerRef, searchRef);
-  const dialogKeyboard = useDialogKeyboard(pickerRef, open, onClose, { priority: 90, autoFocus: false, dismissible: !busy });
+  const closeLevel = () => { if (selected) setSelected(null); else onClose(); };
+  const dialogKeyboard = useDialogKeyboard(pickerRef, open, closeLevel, { priority: 90, autoFocus: false, dismissible: !busy });
   const resultLabel = query.trim() ? `${scoped.length.toLocaleString("es-AR")} resultados para “${query.trim()}”` : `${scoped.length.toLocaleString("es-AR")} resultados`;
-  async function inspect(item: BMExerciseSummary) { const response = await fetch(`/api/exercise-library/${encodeURIComponent(item.id)}`); const body = await response.json() as { exercise: BMExercise }; if (response.ok) setSelected(body.exercise); }
+  const previewRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => previewRequest.current?.abort(), []);
+  async function inspect(item: BMExerciseSummary) {
+    previewRequest.current?.abort();
+    const controller = new AbortController(); previewRequest.current = controller; setFailure("");
+    try {
+      const response = await fetch(`/api/exercise-library/${encodeURIComponent(item.id)}`, { signal: controller.signal });
+      if (!response.ok) throw new Error();
+      const body = await response.json() as { exercise: BMExercise };
+      if (!controller.signal.aborted) setSelected(body.exercise);
+    } catch { if (!controller.signal.aborted) setFailure("No se pudo abrir la vista previa. Intentá nuevamente."); }
+  }
   async function quickAdd(item: BMExerciseSummary) {
     if (busy || requestRef.current || Date.now() - lastAdd.current < 450) return;
     const controller = new AbortController(); requestRef.current = controller;
@@ -111,8 +123,9 @@ export function ExerciseLibraryPicker({ open, onClose, onSelect, onMediaAvailabi
   return <div ref={pickerRef} tabIndex={-1} onKeyDown={event => { resultsKeyboard(event); if (!integrated) dialogKeyboard(event); else routineDrawerKeyboard(event); }}
     className={pickerStyles.picker+' '+(integrated ? 'routine-library-drawer exercise-picker' : 'fixed inset-0 z-[80] bg-black/80 p-2 sm:p-6')} role="dialog" aria-modal={!integrated} aria-label="Biblioteca de ejercicios BM">
     <div className="library-surface">
-      <header className="library-header"><span className="library-icon"><BmRoutineIcon size={22}/></span><div><h2>Agregar ejercicios</h2><p>{catalog ? catalog.total.toLocaleString('es-AR')+' ejercicios disponibles' : catalogError ? 'Catálogo no disponible' : 'Cargando catálogo…'}</p></div><button type="button" onClick={onClose} aria-label="Cerrar biblioteca de ejercicios">×</button></header>
-      {selected ? <div className="library-results"><button ref={detailBackRef} type="button" onClick={() => setSelected(null)}>← Volver a resultados</button><ExerciseDetail exercise={selected} mediaEnabled={Boolean(catalog?.mediaEnabled)} onSelect={exercise => { if (busy || copyBusy) return; onSelect(exercise); if (integrated) { session.used(exercise.id); setSelected(null); } else onClose(); }}/></div> : <>
+      <header className="library-header"><span className="library-icon"><BmRoutineIcon size={22}/></span><div><h2>Agregar ejercicios</h2><p>{catalog ? catalog.total.toLocaleString('es-AR')+' ejercicios disponibles' : catalogError ? 'Catálogo no disponible' : 'Cargando catálogo…'}</p></div><button type="button" onClick={closeLevel} aria-label={selected ? "Cerrar vista previa del ejercicio" : "Cerrar biblioteca de ejercicios"}>×</button></header>
+      {selected && <div className="library-results"><button ref={detailBackRef} type="button" onClick={() => setSelected(null)}>← Volver a resultados</button><ExerciseDetail exercise={selected} mediaEnabled={Boolean(catalog?.mediaEnabled)} onSelect={exercise => { if (busy || copyBusy) return; onSelect(exercise); if (integrated) { session.used(exercise.id); setSelected(null); } else onClose(); }}/></div>}
+      <div className="library-browser" hidden={Boolean(selected)}>
       <div className="library-tools"><SearchWithFilters className="exercise-picker-controls" search={<input ref={searchRef} data-keyboard-results-search data-keyboard-owned="true" type="search" aria-label="Buscar ejercicio" onKeyDown={event => { if(event.key==='Enter') event.preventDefault(); }} value={query} onChange={event => { setQuery(event.target.value); setVisibleCount(EXERCISE_LIBRARY_PAGE_SIZE); }} placeholder="Buscar ejercicio…"/>} activeCount={activeFilters}>
         <div className="exercise-picker-filters">{[[bodyPart,setBodyPart,catalog?.facets.bodyParts,'Parte corporal'],[equipment,setEquipment,catalog?.facets.equipment,'Equipamiento'],[target,setTarget,catalog?.facets.targets,'Músculo objetivo']].map(([value,setter,options,label]) => <select aria-label={label as string} key={label as string} value={value as string} onChange={event => { (setter as (value:string)=>void)(event.target.value); setVisibleCount(EXERCISE_LIBRARY_PAGE_SIZE); }}><option value="">{label as string}: todos</option>{(options as ExerciseLibraryFacet[]|undefined)?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>)}<button type="button" disabled={!activeFilters} onClick={() => { setBodyPart(''); setEquipment(''); setTarget(''); }}>Limpiar filtros</button></div>
       </SearchWithFilters>
@@ -133,7 +146,7 @@ export function ExerciseLibraryPicker({ open, onClose, onSelect, onMediaAvailabi
       {catalog&&!visible.length&&<p className="library-empty">No encontramos ejercicios con esos filtros.</p>}
       {visible.length<scoped.length&&<button type="button" className="library-load-more" onClick={()=>setVisibleCount(current=>current+EXERCISE_LIBRARY_PAGE_SIZE)}>Cargar más</button>}
       </div>{integrated&&onSelectMany&&selection.length>0&&<footer className="library-selection"><span>{selection.length} seleccionados</span><button type="button" disabled={Boolean(busy)||copyBusy} onClick={()=>setSelection([])}>Limpiar</button><button type="button" disabled={Boolean(busy)||copyBusy} onClick={()=>void addSelection()}>{busy==='selection'?'Agregando…':'Agregar '+selection.length+' ejercicio'+(selection.length===1?'':'s')}</button></footer>}
-      </>}
+      </div>
     </div>
   </div>;
 }

@@ -40,3 +40,6 @@
   .picker :global(.exercise-card) :global(.library-card-actions) { grid-column:2; margin:2px 0 0; }
 }
 @media(prefers-reduced-motion:reduce) { .picker * { transition:none!important; } }
+
+.picker :global(.library-browser) { display:contents; }
+.picker :global(.library-browser)[hidden] { display:none; }

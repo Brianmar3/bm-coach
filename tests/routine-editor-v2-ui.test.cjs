@@ -26,20 +26,20 @@ const { TrainingLibraryBlockPicker } = require('../componentes/training-library-
 const { useRoutineEditorImmersive } = require('../componentes/use-routine-editor-immersive.ts');
 const catalog = require('../data/bm-exercise-library.json').slice(0,3);
 const { exerciseLibrarySummaries, exerciseLibraryFacets } = require('../lib/exercise-library.ts');
-let root, detailFetch, batches, singles;
+let root, detailFetch, batches, singles, closes;
 const container = document.getElementById('root');
 const find = label => { const result=[...container.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')===label || button.textContent.trim()===label); assert.ok(result, label); return result; };
 const click = async label => { await act(async()=>find(label).click()); };
 const flush = async () => { await act(async()=>{ await new Promise(resolve=>setTimeout(resolve,30)); }); };
 async function mountPicker() {
-  batches=[]; singles=[];
+  batches=[]; singles=[]; closes=0;
   global.fetch = async (url,options) => {
     if (String(url)==='/api/exercise-library') return Response.json({ total:catalog.length,items:exerciseLibrarySummaries(catalog),facets:exerciseLibraryFacets(catalog),mediaEnabled:false });
     if (detailFetch) return detailFetch(url,options);
     return Response.json({exercise:catalog.find(item=>String(url).endsWith(encodeURIComponent(item.id)))});
   };
   root=createRoot(container);
-  await act(async()=>root.render(React.createElement(RoutineExerciseLibrarySession,null,React.createElement(RoutineLibraryDrag,null,React.createElement(ExerciseLibraryPicker,{open:true,integrated:true,onClose(){},onSelect:item=>singles.push(item),onSelectMany:items=>batches.push(items)})))));
+  await act(async()=>root.render(React.createElement(RoutineExerciseLibrarySession,null,React.createElement(RoutineLibraryDrag,null,React.createElement(ExerciseLibraryPicker,{open:true,integrated:true,onClose(){closes++;},onSelect:item=>singles.push(item),onSelectMany:items=>batches.push(items)})))));
   await flush();
 }
 async function unmount() { await act(async()=>root.unmount()); detailFetch=undefined; }
@@ -124,4 +124,19 @@ test('selector de bloques deshabilita inserción y cierre mientras una incorpora
   root=createRoot(container);await act(async()=>root.render(React.createElement(TrainingLibraryBlockPicker,{blocks:buildSuggestedTrainingBlocks(require('../data/bm-exercise-library.json')),folders:[],ready:true,error:'',busyId:'pending',close(){},add(){assert.fail('No insertar durante espera');},onBlockChanged(){}})));
   assert.equal(find('Cerrar selector de Biblioteca').disabled,true);
   const buttons=[...container.querySelectorAll('button')].filter(button=>button.textContent==='Agregar');assert.ok(buttons.length);assert.ok(buttons.every(button=>button.disabled));await unmount();
+});
+
+for (const dismiss of ['button','Escape']) test('vista previa vuelve a la misma biblioteca mediante '+dismiss,async()=>{
+  await mountPicker(); await click('Seleccionar '+catalog[0].displayNameEs);
+  const results=container.querySelector('.exercise-picker-results'); results.scrollTop=317;
+  for(let n=0;n<2;n++) {
+    await click('Ver '+catalog[n].displayNameEs); await flush();
+    assert.equal(container.querySelector('.library-browser').hidden,true);
+    if(dismiss==='button') await click('Cerrar vista previa del ejercicio');
+    else await act(async()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})));
+    assert.equal(closes,0); assert.equal(container.querySelector('.library-browser').hidden,false);
+    assert.equal(container.querySelector('.exercise-picker-results'),results);
+    assert.equal(results.scrollTop,317); assert.match(container.textContent,/1 seleccionados/);
+  }
+  await click('Cerrar biblioteca de ejercicios'); assert.equal(closes,1); await unmount();
 });
