@@ -43,3 +43,19 @@
 
 .picker :global(.library-browser) { display:contents; }
 .picker :global(.library-browser)[hidden] { display:none; }
+/* Premium 2.1: shared library touch targets and explicit multi-selection. */
+.picker button { min-height:44px; min-width:44px; }
+.picker :global(.library-card-actions) button { min-height:44px; min-width:44px; }
+.picker :global(.library-card-selected) { border-color:var(--bm-accent); background:var(--bm-accent-soft); box-shadow:inset 3px 0 var(--bm-accent); }
+.picker :global(.library-selection) { background:var(--surface-elevated); }
+.picker :global(.library-results) > [role="alert"] { padding:12px; border:1px solid var(--border-soft); border-radius:10px; }
+.picker :global(.library-count) { min-height:20px; }
+@media(max-width:767px) {
+  .picker :global(.library-header) { padding-inline:12px; }
+  .picker :global(.library-tools) { padding:10px 12px; }
+  .picker :global(.library-results) { padding-inline:12px; }
+  .picker :global(.library-card-text) strong { font-size:.9rem; }
+  .picker :global(.library-card-text) small { font-size:.75rem; }
+  .picker :global(.library-card-actions) { gap:5px; }
+  .picker :global(.library-tabs) button { font-size:.8rem; }
+}

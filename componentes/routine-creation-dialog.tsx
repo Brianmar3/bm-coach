@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRoutineEditorImmersive } from "@/componentes/use-routine-editor-immersive";
 import { useDialogKeyboard } from "@/componentes/keyboard-dialog";
 import { useResultNavigation } from "@/componentes/use-result-navigation";
 import { inputClass } from "@/componentes/module-shell";
@@ -52,6 +53,7 @@ export function RoutineCreationDialog({ routines, blocks, suggestedBlocks, libra
   createFromClass: (routine: TrainingRoutine) => void; copyRoutine: (routine: TrainingRoutine) => Promise<void>;
   hidden?: boolean; returnDraft?: ClassBaseRoutineDraft | null; returnRevision?: number;
 }) {
+  useRoutineEditorImmersive();
   const [step, setStep] = useState<Step>("origin");
   const [search, setSearch] = useState("");
   const [objective, setObjective] = useState("todos");

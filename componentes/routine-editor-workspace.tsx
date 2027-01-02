@@ -19,7 +19,7 @@ export function RoutineDayNavigator({ draft, selected, select, change, add, remo
       if (!item || !container || !window.matchMedia('(max-width:767px)').matches) return;
       const viewport = container.getBoundingClientRect(), selected = item.getBoundingClientRect();
       if (selected.left < viewport.left) container.scrollLeft -= viewport.left - selected.left;
-      else if (selected.right > viewport.right) container.scrollLeft += selected.right - viewport.right;
+      else if (selected.right > viewport.right - 72) container.scrollLeft += selected.right - viewport.right + 72;
     };
     const resize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(reveal); };
     reveal(); window.addEventListener('resize', resize);
@@ -62,7 +62,7 @@ export function RoutinePlanPreview({ draft }: { draft: Draft }) {
       <header><strong>DÍA {day.dayNumber}{day.name.trim() && day.name.trim().toLocaleLowerCase("es") !== `día ${day.dayNumber}` ? ` — ${day.name}` : ""}</strong>{day.objective && <p>{day.objective}</p>}</header>
       {day.warmup.trim() && <div className="routine-preview-warmup"><h4>ENTRADA EN CALOR</h4><p>{day.warmup}</p></div>}
       {[...day.blocks].sort((a, b) => a.order - b.order).map((block, blockIndex) => <section key={block.clientId} className="routine-preview-block"><div className="routine-preview-block-title"><div><strong>BLOQUE {blockIndex + 1} — {block.name || "Bloque sin nombre"}</strong>{block.instructions && <p>{block.instructions}</p>}</div><span>{block.exercises.length} ejercicios</span></div>
-        <div className="routine-preview-table-wrap"><table><thead><tr><th>#</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Descanso</th></tr></thead><tbody>{[...block.exercises].sort((a, b) => a.order - b.order).map((exercise, index) => <tr key={exercise.clientId}><td>{index + 1}</td><td><strong>{exercise.name || "Ejercicio sin nombre"}</strong>{exercise.observations && <small>{exercise.observations}</small>}</td><td>{exercise.sets || "—"}</td><td>{exerciseTarget(exercise)}</td><td>{exercise.restSeconds === null ? "—" : `${exercise.restSeconds} s`}</td></tr>)}</tbody></table></div>
+        <div className="routine-preview-table-wrap"><table><thead><tr><th>#</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Descanso</th></tr></thead><tbody>{[...block.exercises].sort((a, b) => a.order - b.order).map((exercise, index) => <tr key={exercise.clientId}><td>{index + 1}</td><td><strong>{exercise.name || "Ejercicio sin nombre"}</strong>{exercise.observations && <small>{exercise.observations}</small>}</td><td data-label="Series">{block.type === "STRENGTH" ? exercise.sets || "—" : "—"}</td><td data-label="Reps / tiempo">{exerciseTarget(exercise)}</td><td data-label="Descanso">{exercise.restSeconds === null ? "—" : `${exercise.restSeconds} s`}</td></tr>)}</tbody></table></div>
       </section>)}
       {!day.blocks.length && <p className="routine-preview-empty">Todavía no hay bloques en este día.</p>}
       {day.observations && <p className="routine-preview-observations">{day.observations}</p>}

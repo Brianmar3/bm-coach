@@ -140,3 +140,28 @@ for (const dismiss of ['button','Escape']) test('vista previa vuelve a la misma 
   }
   await click('Cerrar biblioteca de ejercicios'); assert.equal(closes,1); await unmount();
 });
+
+test('transición del creador al editor conserva inmersión y restaura al último cierre',async()=>{
+ function Owner(){useRoutineEditorImmersive();return null;}
+ root=createRoot(container);
+ await act(async()=>root.render(React.createElement(React.Fragment,null,React.createElement(Owner,{key:'create'}),React.createElement(Owner,{key:'editor'}))));
+ await act(async()=>root.render(React.createElement(React.Fragment,null,React.createElement(Owner,{key:'editor'}))));
+ assert.equal(document.documentElement.dataset.routineEditor,'open');
+ await unmount();assert.equal(document.documentElement.dataset.routineEditor,undefined);
+});
+for(const count of [1,3,5,7,14])test('selector conserva '+count+' días y el nombre largo del seleccionado',async()=>{
+ const days=Array.from({length:count},(_,i)=>({clientId:'d'+i,dayNumber:i+1,name:'Nombre personalizado muy largo '+i,blocks:[],exercises:[]}));
+ root=createRoot(container);await act(async()=>root.render(React.createElement(RoutineDayNavigator,{draft:{days},selected:count,select(){},change(){},add(){}})));
+ assert.equal(container.querySelectorAll('.routine-workspace-day').length,count);
+ assert.match(container.querySelector('[data-selected="true"]').textContent,new RegExp('muy largo '+(count-1)));
+ assert.equal(find('Agregar día').disabled,count===14);await unmount();
+});
+
+test('campos rápidos aplican la misma validación nativa visible que el detalle',async()=>{
+ const {RoutineExerciseQuickFields}=require('../componentes/routine-exercise-quick-fields.tsx');
+ const {createEmptyRoutineExerciseDraft}=require('../lib/routine-exercise-draft.ts');
+ root=createRoot(container);await act(async()=>root.render(React.createElement(RoutineExerciseQuickFields,{exercise:createEmptyRoutineExerciseDraft(1),update(){}})));
+ assert.equal(container.querySelector('[aria-label="Ejercicio"]').checkValidity(),false);
+ const weight=container.querySelector('[aria-label="Peso inicial (kg)"]');weight.value='1001';assert.equal(weight.checkValidity(),false);
+ const rest=container.querySelector('[aria-label="Descanso (seg.)"]');rest.value='3601';assert.equal(rest.checkValidity(),false);await unmount();
+});

@@ -1,12 +1,18 @@
 "use client";
 import { useEffect } from 'react';
 
+let owners = 0;
+let originalEditor: string | undefined;
+let originalKeyboard: string | undefined;
+
 /** The portal shell returns to its prior state when either editor entry path closes. */
 export function useRoutineEditorImmersive() {
   useEffect(() => {
     const root = document.documentElement;
-    const previous = root.dataset.routineEditor;
-    const previousKeyboard = root.dataset.routineKeyboard;
+    if (owners++ === 0) {
+      originalEditor = root.dataset.routineEditor;
+      originalKeyboard = root.dataset.routineKeyboard;
+    }
     root.dataset.routineEditor = 'open';
     let frame = 0, fullHeight = window.innerHeight, width = window.innerWidth;
     const measure = () => {
@@ -28,8 +34,10 @@ export function useRoutineEditorImmersive() {
       cancelAnimationFrame(frame);
       window.visualViewport?.removeEventListener('resize',measure); window.removeEventListener('resize',measure);
       document.removeEventListener('focusin',measure); document.removeEventListener('focusout',measure);
-      if (previous === undefined) delete root.dataset.routineEditor; else root.dataset.routineEditor = previous;
-      if (previousKeyboard === undefined) delete root.dataset.routineKeyboard; else root.dataset.routineKeyboard = previousKeyboard;
+      if (--owners === 0) {
+        if (originalEditor === undefined) delete root.dataset.routineEditor; else root.dataset.routineEditor = originalEditor;
+        if (originalKeyboard === undefined) delete root.dataset.routineKeyboard; else root.dataset.routineKeyboard = originalKeyboard;
+      }
     };
   }, []);
 }

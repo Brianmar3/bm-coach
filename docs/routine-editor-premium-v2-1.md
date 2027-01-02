@@ -13,3 +13,16 @@ Video: inspeccionado el tramo restante 12–71,7 s con ocho fotogramas. Se obser
 ## Pendiente
 
 Etapa 2: pulido móvil y validación visual. Etapa 3: auditoría muscular completa y corrección de nuevas inserciones. Al finalizar: regresión, PostgreSQL local, lint, TypeScript y build; capturas y limitaciones.
+
+## Etapa 2 — Experiencia móvil (implementada)
+
+- Selector más compacto, nombres de hasta dos líneas, acción Agregar fija al extremo y margen de revelado del seleccionado; conserva los menús existentes.
+- Menús de ejercicios, días y bloques en panel inferior móvil con fondo de cierre, título y foco; en escritorio conserva el menú anclado. Ejercicios reutilizan Editar, Duplicar, Mover, Reemplazar y Eliminar existentes.
+- Campos cotidianos editables en grilla de tres columnas; los duplicados del detalle avanzado se ocultan únicamente en celular. Parámetros avanzados y edición manual muscular siguen disponibles. Se mantiene el editor de escritorio.
+- Tarjetas seleccionadas de biblioteca destacadas, contador explícito, Cancelar selección y acción inferior. Controles táctiles de 44 px. Buscador, filtros y pestañas conservan su comportamiento.
+- Vista previa móvil en tarjetas con etiquetas de parámetros, sin tabla ancha. No muestra series de fuerza para bloques temporizados. PDF intacto.
+- Inmersión desde el creador; propiedad compartida para que la transición entre creador y editor no restaure prematuramente la navegación general. Barra inferior aprobada intacta; oculta ante teclado como antes.
+
+Validación: 17/17 pruebas React, incluyendo transición de inmersión y rutinas de 1, 3, 5, 7 y 14 días con nombres largos. Lint focalizado sin errores. Navegador local: 320, 360, 390, 430, 768 y 1440 px sin desbordamiento horizontal; menú inferior real, biblioteca con selección, vista previa, tema oscuro y claro con acento azul, rutina extensa de 8 días/15 ejercicios por bloque. Capturas en docs/visuals/routine-editor-v2-1. Estas son pruebas de navegador, no de Android físico; teclado físico y gestos nativos siguen pendientes.
+
+Siguiente: etapa 3 y comprobaciones finales de persistencia, regresión, TypeScript y build.
