@@ -234,7 +234,9 @@ export async function PUT(request: Request, context: RouteContext<"/api/rutinas/
       }
 
       for (const removedDay of existing.days.filter((day) => day.active && !retainedDayIds.has(day.id))) {
-        const hasHistory = removedDay.workoutSessions.length > 0 || removedDay.exercises.some((exercise) => exercise.workoutLogs.length > 0 || exercise.followUpComments.length > 0);
+        const hasHistory = removedDay.workoutSessions.length > 0
+          || removedDay.blocks.some((block) => block.workoutLogs.length > 0)
+          || removedDay.exercises.some((exercise) => exercise.workoutLogs.length > 0 || exercise.followUpComments.length > 0);
         if (hasHistory) {
           await transaction.trainingRoutineDay.update({ where: { id: removedDay.id }, data: { active: false, archivedAt: new Date() } });
           await transaction.trainingRoutineBlock.updateMany({ where: { routineDayId: removedDay.id, active: true }, data: { active: false, archivedAt: new Date() } });

@@ -55,11 +55,15 @@
 .assemblyLayout { display: grid; grid-template-columns: 180px minmax(0,1fr); align-items: start; gap: 20px; margin-top: 20px; }
 .assemblyMain { min-width: 0; }
 .days { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dayItem { display: flex; min-width: 0; align-items: flex-start; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface); }
+.dayItem[data-selected="true"] { border-color: var(--bm-accent); background: var(--bm-accent-soft); box-shadow: inset 3px 0 var(--bm-accent); }
+.days .dayItem > button:first-child { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; }
+.days .dayItem > button:last-child { flex: 0 0 36px; padding: 8px 4px; background: transparent; }
 .days button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; padding: 12px; background: var(--surface); text-align: left; }
 .days button > span { font-size: .84rem; font-weight: 750; }
 .days button > small { color: var(--foreground-muted); font-size: .67rem; }
 .days button[aria-current="step"] { background: var(--bm-accent-soft); border-color: var(--bm-accent); box-shadow: inset 3px 0 var(--bm-accent); }
-.days button:last-child { justify-content: center; min-height: 44px; color: var(--brand-text); }
+.days > button:last-child { justify-content: center; min-height: 44px; color: var(--brand-text); }
 .dayPanel { min-width: 0; border: 1px solid var(--border-soft); border-radius: 16px; padding: 16px; background: var(--surface); }
 .dayPanel > div:first-child { flex-wrap: wrap; padding-bottom: 4px; }
 .dayPanel h3 { font-size: 1rem; }
@@ -84,6 +88,8 @@
 .emptyDay svg { color: var(--brand-text); }
 .emptyDay strong { color: var(--foreground); font-size: .9rem; }
 .emptyDay p { font-size: .78rem; line-height: 1.5; }
+.history { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.history button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border-soft); border-radius: 9px; font-size: .75rem; }
 @keyframes arrive { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @container (max-width: 950px) { .libraryGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } .assemblyLayout { grid-template-columns: 150px minmax(0,1fr); gap: 14px; } .exerciseList { grid-template-columns: 1fr; } }
 @container (max-width: 600px) {
@@ -96,7 +102,8 @@
   .assemblyLayout { grid-template-columns: 1fr; gap: 12px; }
   .days { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
   .days button { flex-direction: column; align-items: flex-start; min-width: 0; min-height: 58px; gap: 2px; padding: 9px; }
-  .days button:last-child { flex-direction: row; align-items: center; }
+  .days > button:last-child { flex-direction: row; align-items: center; }
+  .days .dayItem > button:first-child { padding: 8px; }
   .dayPanel, .assembledCard { padding: 12px; }
   .tabs button { font-size: .74rem; padding: 8px 6px; }
   .blockIcon { width: 34px; height: 34px; border-radius: 10px; }

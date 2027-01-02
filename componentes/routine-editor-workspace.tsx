@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { RoutineDayActions } from "@/componentes/routine-day-controls";
+import { BmMenuIcon, BmPlusIcon } from "@/componentes/icons";
 import { routineSeriesMetrics } from "@/lib/routine-metrics";
 import { reorderItems } from "@/lib/routine-editor-state";
 import type { ClassBaseRoutineDraft as Draft } from "@/lib/class-template-base";
 
-export function RoutineDayNavigator({ draft, selected, select, change, add }: { draft: Draft; selected: number; select: (day: number) => void; change: (draft: Draft) => void; add: () => void }) {
+export function RoutineDayNavigator({ draft, selected, select, change, add, remove, disabled = false }: { draft: Draft; selected: number; select: (day: number) => void; change: (draft: Draft) => void; add: () => void; remove?: (clientId: string) => void; disabled?: boolean }) {
   const dragging = useRef<number | null>(null);
   function move(from: number, to: number) {
     const active = draft.days.find(day => day.dayNumber === selected)?.clientId;
@@ -13,9 +15,10 @@ export function RoutineDayNavigator({ draft, selected, select, change, add }: { 
     change({ ...draft, days }); select(days.find(day => day.clientId === active)?.dayNumber ?? 1);
   }
   return <nav className="routine-workspace-days" aria-label="Días de la rutina"><p className="routine-workspace-eyebrow">DÍAS DE LA RUTINA</p><div className="routine-workspace-day-list">{draft.days.map((day, index) => <div key={day.clientId} className="routine-workspace-day" data-selected={selected === day.dayNumber} onDragOver={event => { if (dragging.current !== null) { event.preventDefault(); event.currentTarget.dataset.drop = "true"; } }} onDragLeave={event => { delete event.currentTarget.dataset.drop; }} onDrop={event => { event.preventDefault(); delete event.currentTarget.dataset.drop; if (dragging.current !== null) move(dragging.current, index); dragging.current = null; }}>
-    <button type="button" className="routine-day-grip" draggable aria-label={`Arrastrar día ${day.dayNumber}; flechas para reordenar`} onDragStart={event => { dragging.current = index; event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", day.clientId); }} onDragEnd={() => { dragging.current = null; }} onKeyDown={event => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); move(index, index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)); } }}>⠿</button>
+    <button type="button" className="routine-day-grip" draggable aria-label={`Arrastrar día ${day.dayNumber}; flechas para reordenar`} onDragStart={event => { dragging.current = index; event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", day.clientId); }} onDragEnd={() => { dragging.current = null; }} onKeyDown={event => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); move(index, index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)); } }}><BmMenuIcon size={16}/></button>
     <button type="button" aria-current={selected === day.dayNumber ? "step" : undefined} onClick={() => select(day.dayNumber)}><span>Día {day.dayNumber}</span><strong>{day.name}</strong><small>{day.blocks.length} bloques · {day.blocks.reduce((sum, block) => sum + block.exercises.length, 0)} ejercicios{day.estimatedMinutes ? ` · ~${day.estimatedMinutes} min` : ""}</small></button>
-  </div>)}<button type="button" className="routine-workspace-add-day" disabled={draft.days.length >= 14} onClick={add}>+ Día</button></div></nav>;
+    {remove && <RoutineDayActions label={`Acciones del día ${day.dayNumber}`} lastDay={draft.days.length <= 1} disabled={disabled} remove={() => remove(day.clientId)}/>}
+  </div>)}<button type="button" className="routine-workspace-add-day" disabled={draft.days.length >= 14} onClick={add}><BmPlusIcon size={17}/>Agregar día</button></div></nav>;
 }
 
 export function RoutineLiveSummary({ draft }: { draft: Draft }) {
