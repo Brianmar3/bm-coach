@@ -76,8 +76,30 @@ Se montaron los componentes reales con los estilos globales, datos ficticios y g
 
 Más evidencia: [tema claro](visuals/routine-editor/despues-editor-claro.jpg), [tablet](visuals/routine-editor/editor-tablet.jpg), [resumen y paneles fijos](visuals/routine-editor/resumen-y-paneles-fijos.jpg), [confirmación móvil](visuals/routine-editor/confirmacion-movil.jpg), [armado móvil](visuals/routine-editor/armado-movil-con-menus.jpg), [Deshacer en armado](visuals/routine-editor/armado-eliminacion-deshacer.jpg), [planilla después de eliminar](visuals/routine-editor/pdf-tras-eliminar-dia.jpg), [PDF detallado después de eliminar](visuals/routine-editor/pdf-detallado-tras-eliminar-dia.jpg).
 
-## Limitaciones pendientes
+## Validación pendiente completada con PostgreSQL local
 
-No se conectó una base de pruebas PostgreSQL/Neon ni se hicieron escrituras de prueba en producción. Falta repetir la persistencia de extremo a extremo en una base de ensayo, con sus relaciones reales. La conservación del historial está comprobada mediante la ruta real y un adaptador controlado, además de la revisión de las relaciones existentes.
+Se validó el código funcional de **c6443a1291d58ee6c2ef2d7fea362809056c0a23** contra **PostgreSQL 18.6 real**, en una base nueva `arez_day_removal_qa`, escuchando exclusivamente en `127.0.0.1:55483`. Se reutilizó el ejecutable local de pruebas, sin instalar dependencias del producto. El esquema se creó únicamente en esa base desechable. No se utilizaron conexiones ni datos de producción ni de Neon.
+
+Prueba reproducible: [tests/routine-day-removal-postgres.mjs](../tests/routine-day-removal-postgres.mjs), ejecutada con `node tests/routine-day-removal-postgres.mjs` y `DATABASE_URL` suministrada sólo al proceso. La prueba rechaza conexiones remotas, otro puerto, otro nombre de base y bases que ya contengan workspaces. Requiere inicializar previamente el esquema existente en una base local nueva; no carga archivos `.env` ni contiene credenciales.
+
+| Comprobación nueva contra la base real | Resultado |
+| --- | --- |
+| Días vacíos y con bloques/ejercicios: primero, intermedio y último | **6/6 casos correctos**. Eliminación física sólo sin historial; cascadas de planificación comprobadas. |
+| Rutinas activas y asignadas con historial de sesión, sólo bloque, sólo ejercicio/series o sólo comentario: primero, intermedio y último | **12/12 casos correctos**. Día, bloques y ejercicios archivados; estado activo y asignación conservados. |
+| Guardar, desconectar Prisma y reabrir mediante GET | Correcto en los **18 casos**. Identidades, numeración consecutiva, nombres personalizados y contenido restante conservados. |
+| Segundo guardado y reapertura después de eliminar | Correcto en los **18 casos**; no se pierde ni se elimina posteriormente el historial archivado. |
+| Comparación completa de sesiones, registros de bloques/ejercicios, series y comentarios antes/después | Sin cambios, incluidas sus claves foráneas, cargas, resultados, fechas y snapshots. |
+| Comparación de todos los clientes y de cada rutina distinta de la editada | Sin cambios. Incluye controles del mismo workspace y de otro, con asignaciones e historial. |
+| Escritura desde otro workspace, eliminación de todos los días y revisión vencida | **3/3 rechazos correctos**: 404, 400 y 409, sin cambios persistidos. |
+
+Se ejecutan los manejadores reales PUT/GET, las consultas y transacciones Prisma, la validación, la serialización, el helper de renumeración y la autorización del recurso contra la base real. Sólo la identidad de la sesión autenticada es suministrada por el arnés; no se repitió la prueba de inicio de sesión/cookies ni la interfaz visual. La desconexión de Prisma antes de cada reapertura evita confundir datos locales de la interfaz con persistencia real.
+
+Resultado: **18/18 escenarios de persistencia, 36 guardados con sus reaperturas y 3/3 comprobaciones de rechazo aprobados**. No se detectaron errores funcionales relacionados; no se modificó código del producto. La instancia de PostgreSQL de ensayo quedó detenida. Se conservaron las pruebas y verificaciones anteriores sin repetirlas.
+
+La eliminación de días queda **lista para publicación manual dentro del alcance validado**, sin necesidad de nuevas migraciones. Esta validación cierra la limitación anterior de persistencia simulada.
+
+## Limitaciones de alcance conservadas
+
+La nueva comprobación es una integración de las rutas con PostgreSQL local, no una sesión completa de navegador contra Neon. No se repitieron lint, TypeScript, build ni pruebas visuales ya documentadas; sus resultados y errores preexistentes continúan siendo los informados arriba.
 
 La validación móvil fue en navegador con tamaños de pantalla reales, no en un teléfono físico. No se modificó ni se volvió a validar la impresión o el puente Android de PDF. No hubo push, merge ni deploy; la publicación queda manual.
