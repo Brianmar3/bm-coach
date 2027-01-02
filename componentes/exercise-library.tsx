@@ -83,7 +83,7 @@ export function ExerciseLibraryPicker({ open, onClose, onSelect, onMediaAvailabi
     if (busy || requestRef.current || Date.now() - lastAdd.current < 450) return;
     const controller = new AbortController(); requestRef.current = controller;
     setBusy(item.id); setFailure("");
-    try { const response = await fetch(`/api/exercise-library/${encodeURIComponent(item.id)}`, { signal: controller.signal }); if (!response.ok) throw new Error(); const body = await response.json() as { exercise: BMExercise }; if (!controller.signal.aborted) { onSelect(body.exercise); session.used(item.id); setAddedId(item.id); setAdded(body.exercise.displayNameEs + " agregado"); } }
+    try { const response = await fetch(`/api/exercise-library/${encodeURIComponent(item.id)}`, { signal: controller.signal }); if (!response.ok) throw new Error(); const body = await response.json() as { exercise: BMExercise }; if (!controller.signal.aborted) { lastAdd.current = Date.now(); onSelect(body.exercise); session.used(item.id); setAddedId(item.id); setAdded(body.exercise.displayNameEs + " agregado"); } }
     catch { if (!controller.signal.aborted) setFailure("No se pudo agregar el ejercicio. Intentá nuevamente."); }
     finally { requestRef.current = null; if (!controller.signal.aborted) setBusy(""); }
   }

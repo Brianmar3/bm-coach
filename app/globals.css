@@ -2520,6 +2520,15 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
 .attendance-rank { display:inline-flex; align-items:center; gap:.2rem; color:var(--brand-text); font-weight:700; }
 .attendance-exception-icon { display:inline-grid; flex:none; width:1.2rem; height:1.2rem; place-items:center; border:1px solid var(--border-soft); border-radius:50%; color:var(--foreground-muted); font-size:.8rem; }
 @media(max-width:1023px) { html[data-attendance-keyboard="open"] [data-trainer-bottom-nav],html[data-attendance-keyboard="open"] .attendance-fixed-count { display:none!important; } }
+@media(max-width:1023px) {
+  html[data-routine-editor="open"] [data-trainer-bottom-nav],
+  html[data-routine-editor="open"] [data-trainer-floating-trigger] { display:none!important; }
+}
+@media(max-width:767px) {
+  html[data-routine-keyboard="open"] .routine-mobile-bar { display:none!important; }
+  html[data-routine-keyboard="open"] .routine-workspace-layout { padding-bottom:24px!important; }
+  html[data-routine-editor="open"] :is(input,textarea,select) { scroll-margin-block:170px 150px; }
+}
 
 /* Alta pública: mismos componentes del onboarding, con flujo normal de documento para el teclado móvil. */
 .signup-guide .onboarding-phone,.signup-guide .onboarding-form{min-height:100dvh}

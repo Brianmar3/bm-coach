@@ -1,7 +1,8 @@
 .trigger { flex: 0 0 36px !important; width: 36px; min-width: 36px; min-height: 40px !important; align-self: start; padding: 8px 4px !important; border: 0; border-radius: 9px; background: transparent; color: var(--foreground-muted); }
 .trigger:hover { background: var(--bm-accent-soft); color: var(--brand-text); }
 .menu { padding: 6px; border-radius: 13px; background: var(--surface-elevated); color: var(--foreground); }
-.menu button { display: flex; align-items: center; gap: 9px; min-height: 44px; width: 100%; padding: 9px 12px; border-radius: 8px; color: var(--danger); font-size: .8rem; text-align: left; }
+.menu button { display: flex; align-items: center; gap: 9px; min-height: 44px; width: 100%; padding: 9px 12px; border-radius: 8px; color: var(--foreground); font-size: .8rem; text-align: left; }
+.menu button:last-of-type { color:var(--danger); }
 .menu button:hover:not(:disabled) { background: var(--surface); }
 .menu button:disabled { opacity: .45; cursor: not-allowed; }
 .menu p { padding: 6px 12px; font-size: .72rem; line-height: 1.5; color: var(--foreground-muted); }

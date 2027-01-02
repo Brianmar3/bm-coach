@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { RoutineDayActions } from "@/componentes/routine-day-controls";
-import { BmMenuIcon, BmPlusIcon } from "@/componentes/icons";
+import { RoutineFloatingActions } from "@/componentes/routine-floating-actions";
+import { useDialogKeyboard } from "@/componentes/keyboard-dialog";
+import { BmMenuIcon, BmPlusIcon, BmHistoryIcon, BmEyeIcon, BmChartIcon, BmBookmarkIcon } from "@/componentes/icons";
 import { routineSeriesMetrics } from "@/lib/routine-metrics";
 import { reorderItems } from "@/lib/routine-editor-state";
 import type { ClassBaseRoutineDraft as Draft } from "@/lib/class-template-base";
@@ -65,12 +67,14 @@ export function RoutinePlanPreview({ draft }: { draft: Draft }) {
 
 export function RoutineEditorDialog({ title, children, close, preview = false }: { title: string; children: ReactNode; close: () => void; preview?: boolean }) {
   const ref = useRef<HTMLElement>(null);
+  const keyboard = useDialogKeyboard(ref, true, close, { priority: 120 });
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>("button")?.focus();
     return () => previous?.focus();
   }, []);
   return <div className={`routine-editor-confirm${preview ? " routine-editor-preview-dialog" : ""}`} onKeyDown={event => {
+    keyboard(event); if (event.defaultPrevented) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
     if (event.key === "Tab") {
       const targets = [...(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input,select,[tabindex="0"]') ?? [])];
@@ -78,4 +82,24 @@ export function RoutineEditorDialog({ title, children, close, preview = false }:
       else if (!event.shiftKey && document.activeElement === targets.at(-1)) { event.preventDefault(); targets[0]?.focus(); }
     }
   }}><section ref={ref} role="dialog" aria-modal="true" aria-label={title}><h2>{title}</h2>{preview && <button type="button" className="routine-preview-close" aria-label="Cerrar vista previa" onClick={close}>×</button>}{children}</section></div>;
+}
+
+export function RoutineEditorMobileBar({ undo, canUndo, saving, save, preview, summary, children }: { undo: () => void; canUndo: boolean; saving: boolean; save: () => void; preview: () => void; summary: () => void; children: ReactNode }) {
+  return <nav className="routine-mobile-bar" aria-label="Acciones del editor de rutinas">
+    <div className="routine-mobile-bar-actions"><button type="button" disabled={!canUndo || saving} onClick={undo}><BmHistoryIcon size={21}/><span>Deshacer</span></button>
+      <button type="button" onClick={preview}><BmEyeIcon size={22}/><span>Vista previa</span></button>
+      <button type="button" onClick={summary}><BmChartIcon size={21}/><span>Resumen</span></button>
+      <RoutineFloatingActions label="Más opciones del editor" buttonClassName="routine-mobile-more">{children}</RoutineFloatingActions>
+    </div><button type="button" className="routine-mobile-save" disabled={saving} onClick={save}><BmBookmarkIcon size={19}/>{saving ? 'Guardando…' : 'Guardar rutina'}</button>
+  </nav>;
+}
+
+export function RoutineDayInformation({ id, name, objective, children }: { id: string; name: string; objective: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width:768px)');
+    const sync = () => { if (ref.current) ref.current.open = media.matches; };
+    sync(); media.addEventListener('change', sync); return () => media.removeEventListener('change', sync);
+  }, [id]);
+  return <details ref={ref} className="routine-day-information" open><summary><span><strong>{name}</strong>{objective && <small>{objective}</small>}</span><span>Editar</span></summary><div>{children}</div></details>;
 }

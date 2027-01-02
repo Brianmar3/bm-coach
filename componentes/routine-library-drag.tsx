@@ -73,6 +73,7 @@ export function useLibraryCopyBusy() { return useContext(Context)?.busy ?? false
 /** Entire card is a copy source. Interactive descendants always retain their actions. */
 export function LibraryDragCard({ source, disabled = false, className = '', children }: { source?: Source; disabled?: boolean; className?: string; children: ReactNode }) {
   const context = useContext(Context), ref = useRef<HTMLDivElement>(null);
+  const interactiveDown = useRef(false);
   const [dragging, setDragging] = useState(false);
   const latest = useRef({ context, source, disabled });
   useEffect(() => { latest.current = { context, source, disabled }; });
@@ -102,6 +103,7 @@ export function LibraryDragCard({ source, disabled = false, className = '', chil
     return () => { clearTimeout(timer); card.removeEventListener('touchstart',start); card.removeEventListener('touchmove',move); card.removeEventListener('touchend',end); card.removeEventListener('touchcancel',cancel); };
   }, []);
   return <div ref={ref} draggable={Boolean(source && context && !disabled)} className={`routine-library-card ${className}`} data-dragging={dragging || undefined}
-    onDragStart={event => { if (!source || disabled || (event.target as Element).closest('button,a,input,select,textarea,summary')) { event.preventDefault(); return; } context?.start(event,source); setDragging(true); }}
+    onPointerDownCapture={event => { interactiveDown.current = Boolean((event.target as Element).closest('button,a,input,select,textarea,summary')); }}
+    onDragStart={event => { if (!source || disabled || interactiveDown.current || (event.target as Element).closest('button,a,input,select,textarea,summary')) { event.preventDefault(); return; } context?.start(event,source); setDragging(!event.defaultPrevented); }}
     onDragEnd={() => { setDragging(false); context?.end(); }}>{children}</div>;
 }
