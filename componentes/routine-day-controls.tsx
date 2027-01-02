@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useDialogKeyboard } from "@/componentes/keyboard-dialog";
 import { RoutineFloatingActions } from "@/componentes/routine-floating-actions";
 import { BmDeleteIcon } from "@/componentes/icons";
 import styles from "./routine-day-controls.module.css";
 
-export function RoutineDayActions({ label, lastDay, disabled = false, remove }: { label: string; lastDay: boolean; disabled?: boolean; remove: () => void }) {
+export function RoutineDayActions({ label, lastDay, disabled = false, remove, children }: { label: string; lastDay: boolean; disabled?: boolean; remove: () => void; children?: ReactNode }) {
   return <RoutineFloatingActions label={label} buttonClassName={styles.trigger} panelClassName={styles.menu}>
+    {children}
     <button type="button" disabled={lastDay || disabled} onClick={remove}><BmDeleteIcon size={17}/>Eliminar día</button>
     {lastDay && <p>La rutina debe conservar al menos un día.</p>}
   </RoutineFloatingActions>;

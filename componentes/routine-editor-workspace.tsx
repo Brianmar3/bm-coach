@@ -7,17 +7,32 @@ import { routineSeriesMetrics } from "@/lib/routine-metrics";
 import { reorderItems } from "@/lib/routine-editor-state";
 import type { ClassBaseRoutineDraft as Draft } from "@/lib/class-template-base";
 
-export function RoutineDayNavigator({ draft, selected, select, change, add, remove, disabled = false }: { draft: Draft; selected: number; select: (day: number) => void; change: (draft: Draft) => void; add: () => void; remove?: (clientId: string) => void; disabled?: boolean }) {
+export function RoutineDayNavigator({ draft, selected, select, change, add, remove, rename, duplicate, disabled = false }: { draft: Draft; selected: number; select: (day: number) => void; change: (draft: Draft) => void; add: () => void; remove?: (clientId: string) => void; rename?: (clientId: string) => void; duplicate?: (clientId: string) => void; disabled?: boolean }) {
   const dragging = useRef<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const item = list.current?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (item && window.matchMedia('(max-width: 1023px)').matches) {
+      const container = list.current!;
+      if (item.offsetLeft < container.scrollLeft) container.scrollLeft = item.offsetLeft;
+      else if (item.offsetLeft + item.offsetWidth > container.scrollLeft + container.clientWidth) container.scrollLeft = item.offsetLeft + item.offsetWidth - container.clientWidth;
+    }
+  }, [selected, draft.days.length]);
   function move(from: number, to: number) {
+    if (disabled || to < 0 || to >= draft.days.length) return;
     const active = draft.days.find(day => day.dayNumber === selected)?.clientId;
     const days = reorderItems(draft.days, from, to).map((day, index) => ({ ...day, dayNumber: index + 1 }));
     change({ ...draft, days }); select(days.find(day => day.clientId === active)?.dayNumber ?? 1);
   }
-  return <nav className="routine-workspace-days" aria-label="Días de la rutina"><p className="routine-workspace-eyebrow">DÍAS DE LA RUTINA</p><div className="routine-workspace-day-list">{draft.days.map((day, index) => <div key={day.clientId} className="routine-workspace-day" data-selected={selected === day.dayNumber} onDragOver={event => { if (dragging.current !== null) { event.preventDefault(); event.currentTarget.dataset.drop = "true"; } }} onDragLeave={event => { delete event.currentTarget.dataset.drop; }} onDrop={event => { event.preventDefault(); delete event.currentTarget.dataset.drop; if (dragging.current !== null) move(dragging.current, index); dragging.current = null; }}>
+  return <nav className="routine-workspace-days" aria-label="Días de la rutina"><p className="routine-workspace-eyebrow">DÍAS DE LA RUTINA</p><div ref={list} className="routine-workspace-day-list">{draft.days.map((day, index) => <div key={day.clientId} className="routine-workspace-day" data-selected={selected === day.dayNumber} onDragOver={event => { if (dragging.current !== null) { event.preventDefault(); event.currentTarget.dataset.drop = "true"; } }} onDragLeave={event => { delete event.currentTarget.dataset.drop; }} onDrop={event => { event.preventDefault(); delete event.currentTarget.dataset.drop; if (dragging.current !== null) move(dragging.current, index); dragging.current = null; }}>
     <button type="button" className="routine-day-grip" draggable aria-label={`Arrastrar día ${day.dayNumber}; flechas para reordenar`} onDragStart={event => { dragging.current = index; event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", day.clientId); }} onDragEnd={() => { dragging.current = null; }} onKeyDown={event => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) { event.preventDefault(); move(index, index + (["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1)); } }}><BmMenuIcon size={16}/></button>
-    <button type="button" aria-current={selected === day.dayNumber ? "step" : undefined} onClick={() => select(day.dayNumber)}><span>Día {day.dayNumber}</span><strong>{day.name}</strong><small>{day.blocks.length} bloques · {day.blocks.reduce((sum, block) => sum + block.exercises.length, 0)} ejercicios{day.estimatedMinutes ? ` · ~${day.estimatedMinutes} min` : ""}</small></button>
-    {remove && <RoutineDayActions label={`Acciones del día ${day.dayNumber}`} lastDay={draft.days.length <= 1} disabled={disabled} remove={() => remove(day.clientId)}/>}
+    <button type="button" aria-current={selected === day.dayNumber ? "step" : undefined} onClick={() => select(day.dayNumber)}><span>Día {day.dayNumber}</span>{day.name.trim() && day.name.trim().toLocaleLowerCase('es') !== `día ${day.dayNumber}` && <strong>{day.name}</strong>}</button>
+    {remove && <RoutineDayActions label={`Acciones del día ${day.dayNumber}`} lastDay={draft.days.length <= 1} disabled={disabled} remove={() => remove(day.clientId)}>
+      {rename && <button type="button" disabled={disabled} onClick={() => rename(day.clientId)}>Editar nombre y objetivo</button>}
+      {duplicate && <button type="button" disabled={disabled || draft.days.length >= 14} onClick={() => duplicate(day.clientId)}>Duplicar día</button>}
+      <button type="button" disabled={disabled || index === 0} onClick={() => move(index, index - 1)}>Mover antes</button>
+      <button type="button" disabled={disabled || index === draft.days.length - 1} onClick={() => move(index, index + 1)}>Mover después</button>
+    </RoutineDayActions>}
   </div>)}<button type="button" className="routine-workspace-add-day" disabled={draft.days.length >= 14} onClick={add}><BmPlusIcon size={17}/>Agregar día</button></div></nav>;
 }
 

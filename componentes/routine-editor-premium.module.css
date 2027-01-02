@@ -1,4 +1,8 @@
 .editor { background: var(--background); }
+.editor :global(.routine-workspace-day) { align-items: center; min-height: 58px; padding: 3px; border-radius: 11px; }
+.editor :global(.routine-workspace-day) > button:not(:global(.routine-day-grip)) { padding-block: 7px; }
+.editor :global(.routine-workspace-day) strong { margin: 2px 0 0; font-size: .8rem; }
+.editor :global(.routine-workspace-day) > button > span { font-weight: 700; color: var(--foreground-muted); }
 .editor :is(button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
 .editor button { transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease; }
 .editor :global(.routine-workspace-header) { gap: 12px; padding: 14px 20px; background: var(--surface-elevated); box-shadow: 0 4px 18px #0001; }
