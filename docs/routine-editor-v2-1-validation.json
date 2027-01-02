@@ -1,0 +1,47 @@
+{
+  "branch": "codex/routine-editor-premium-v2-1",
+  "base": "2d9cc08c",
+  "ui": {
+    "passed": 18,
+    "failed": 0
+  },
+  "classificationAndSuggestedBlocks": {
+    "passed": 12,
+    "failed": 0,
+    "exercisesAudited": 1324,
+    "suggestedBlocksAudited": 12,
+    "manualReviewSignals": 31
+  },
+  "postgres": {
+    "host": "127.0.0.1",
+    "port": 55483,
+    "database": "arez_day_removal_qa",
+    "persistenceCases": 18,
+    "rejections": 3,
+    "newClassificationAndManualOverride": true,
+    "archivedControlUnchanged": true,
+    "productionAccessed": false
+  },
+  "regression": {
+    "passed": 90,
+    "failed": 1,
+    "preexistingFailure": "Nueva rutina abre el selector de origen desde la acción principal y el acceso flotante"
+  },
+  "lint": {
+    "focusedErrors": 0,
+    "globalErrors": 52,
+    "globalWarnings": 5,
+    "unchangedFromBase": true
+  },
+  "typescript": {
+    "diagnostics": 59,
+    "identicalToBaseAfterPathNormalization": true
+  },
+  "nativeAndroidTested": false,
+  "migrations": [],
+  "build": {
+    "passed": true,
+    "engine": "Next.js 16.2.10 / Turbopack",
+    "configurationRestored": true
+  }
+}

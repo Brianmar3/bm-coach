@@ -1,3 +1,4 @@
+import { primaryRoutineMuscleGroup } from "./routine-primary-muscle.ts";
 import { libraryExerciseReferenceUrl } from "./routine-exercise-media.ts";
 import type { BMExercise } from "@/types/exercise-library";
 import type { TrainingLibraryBlock } from "@/types/training-library";
@@ -32,7 +33,7 @@ export function buildSuggestedTrainingBlocks(catalog: BMExercise[]): SuggestedTr
       const match = byName.get(name);
       if (!match) throw new Error(`Ejercicio ausente del catálogo: ${name}`);
       return {
-        name: match.displayNameEs, muscleGroup: match.muscleGroupLabelEs, sets: mobility ? 1 : 2,
+        name: match.displayNameEs, muscleGroup: primaryRoutineMuscleGroup(match), sets: mobility ? 1 : 2,
         repetitions: mobility ? "30 s" : "8-12", weight: null, effortType: "RPE" as const, effortValue: null,
         restSeconds: mobility ? 20 : 60, observations: "", videoUrl: libraryExerciseReferenceUrl(match.id),
         tempo: "", alternativeExercise: "", equipment: match.equipmentLabelEs,

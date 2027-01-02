@@ -1,3 +1,4 @@
+import { primaryRoutineMuscleGroup } from "./routine-primary-muscle.ts";
 import { libraryExerciseIdFromMediaUrl, libraryExerciseReferenceUrl } from "./routine-exercise-media.ts";
 import type { BMExercise } from "../types/exercise-library.ts";
 import type { TrainingBlockType, TrainingExercise } from "../types/gestion.ts";
@@ -48,7 +49,7 @@ export function applyLibraryExerciseSelection(
     ...exercise,
     libraryExerciseId: item.id,
     name: item.displayNameEs,
-    muscleGroup: item.targetMuscleLabelEs || item.muscleGroupLabelEs,
+    muscleGroup: primaryRoutineMuscleGroup(item),
     equipment: item.equipmentLabelEs,
     videoUrl: libraryExerciseReferenceUrl(item.id),
   } : exercise);

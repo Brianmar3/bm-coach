@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { buildSuggestedTrainingBlocks } from '../lib/suggested-training-blocks.ts';
+import { routineSeriesMetrics } from '../lib/routine-metrics.ts';
 import * as routines from '../lib/rutinas.ts';
 import * as policy from '../lib/workspace-access.ts';
 import { coachedStudentsWhere } from '../lib/coached-students.ts';
@@ -102,6 +104,8 @@ try {
   }
   await seed('control-same-workspace', 'day-qa-a', { active: true, history: 'exercise' });
   await seed('control-other-workspace', 'day-qa-b', { active: true, history: 'block' });
+  await seed('control-archived', 'day-qa-a', { active: true, history: 'exercise' });
+  await prisma.trainingRoutine.update({where:{id:'control-archived'},data:{status:'ARCHIVADA'}});
   const cases = [];
   let caseNumber = 0;
   for (const settings of [
@@ -112,6 +116,27 @@ try {
     const removed = await seed(id, workspaceId, settings);
     cases.push({ id, settings, removed });
   }
+  // Persist a fresh corrected suggested block and a subsequent manual override.
+  await seed('muscle-insertion-qa',workspaceId);
+  const muscleBefore=await read('muscle-insertion-qa');
+  const catalog=JSON.parse(readFileSync('data/bm-exercise-library.json','utf8'));
+  const suggested=buildSuggestedTrainingBlocks(catalog).find(block=>block.name==='Espalda');
+  const historyBeforeMuscles=await historicalSnapshot();
+  const muscleDays=muscleBefore.days.map((day,index)=>index ? day : {...day,blocks:[{...day.blocks[0],...suggested.content,exercises:suggested.content.exercises.map(exercise=>({...exercise,sets:4}))}]});
+  let muscleResponse=await put(muscleBefore.id,{...muscleBefore,days:muscleDays,expectedUpdatedAt:muscleBefore.updatedAt});
+  assert.equal(muscleResponse.status,200,JSON.stringify(await muscleResponse.clone().json()));
+  await prisma.$disconnect();
+  const muscleSaved=await read(muscleBefore.id);
+  const savedBlock=muscleSaved.days[0].blocks[0];
+  assert.deepEqual(savedBlock.exercises.map(e=>e.muscleGroup),['Espalda','Espalda','Espalda']);
+  assert.equal(routineSeriesMetrics({days:[muscleSaved.days[0]]}).totalSeries,12);
+  savedBlock.exercises[0].muscleGroup='Bíceps';
+  muscleResponse=await put(muscleSaved.id,{...muscleSaved,expectedUpdatedAt:muscleSaved.updatedAt});
+  assert.equal(muscleResponse.status,200);
+  await prisma.$disconnect();
+  assert.equal((await read(muscleSaved.id)).days[0].blocks[0].exercises[0].muscleGroup,'Bíceps');
+  assert.deepEqual(await historicalSnapshot(),historyBeforeMuscles);
+  console.log('PASS corrected primary muscles persist after reopening; manual override preserved; history unchanged.');
   const controls = await controlsSnapshot();
   for (const { id, settings, removed } of cases) {
     const before = await read(id);
@@ -166,7 +191,7 @@ try {
   assert.equal((await put(target.id, { ...target, days: remaining, expectedUpdatedAt: '2000-01-01T00:00:00.000Z' })).status, 409);
   assert.deepEqual(await completeSnapshot(), unchanged);
   assert.deepEqual(await controlsSnapshot(), controls);
-  const evidence = { commit: 'c6443a1291d58ee6c2ef2d7fea362809056c0a23', database: { version, address, port, database }, cases: results, protectionChecks: ['foreign workspace: 404', 'zero days: 400', 'stale revision: 409'], productionAccessed: false, passed: true };
+  const evidence = { branch: 'codex/routine-editor-premium-v2-1', database: { version, address, port, database }, cases: results, protectionChecks: ['foreign workspace: 404', 'zero days: 400', 'stale revision: 409'], productionAccessed: false, passed: true };
   writeFileSync('.vercel/day-removal-pg/result.json', JSON.stringify(evidence, null, 2)+'\n');
   console.log(`PASS: ${results.length} PostgreSQL persistence cases + 3 rejection checks; all historical rows and controls unchanged.`);
 } finally { await prisma.$disconnect(); }

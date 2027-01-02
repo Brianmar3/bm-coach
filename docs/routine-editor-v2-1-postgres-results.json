@@ -1,0 +1,180 @@
+{
+  "branch": "codex/routine-editor-premium-v2-1",
+  "database": {
+    "version": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35228, 64-bit",
+    "address": "127.0.0.1",
+    "port": 55483,
+    "database": "arez_day_removal_qa"
+  },
+  "cases": [
+    {
+      "empty": true,
+      "index": 0,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": true,
+      "index": 1,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": true,
+      "index": 2,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 0,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 1,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 2,
+      "history": "none",
+      "active": false,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 0,
+      "history": "session",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 1,
+      "history": "session",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 2,
+      "history": "session",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 0,
+      "history": "block",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 1,
+      "history": "block",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 2,
+      "history": "block",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 0,
+      "history": "exercise",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 1,
+      "history": "exercise",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 2,
+      "history": "exercise",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 0,
+      "history": "comment",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 1,
+      "history": "comment",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    },
+    {
+      "empty": false,
+      "index": 2,
+      "history": "comment",
+      "active": true,
+      "savedAndReopened": true,
+      "historyUnchanged": true,
+      "controlsUnchanged": true
+    }
+  ],
+  "protectionChecks": [
+    "foreign workspace: 404",
+    "zero days: 400",
+    "stale revision: 409"
+  ],
+  "productionAccessed": false,
+  "passed": true
+}
