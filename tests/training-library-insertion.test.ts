@@ -5,7 +5,6 @@ import type { BlockInput } from "../lib/rutinas.ts";
 import { editableBlockToLibrarySnapshot, librarySnapshotToEditableBlock } from "../lib/training-library-block-draft.ts";
 
 const page = readFileSync(new URL("../app/rutinas/page.tsx", import.meta.url), "utf8");
-const picker = readFileSync(new URL("../componentes/training-library-block-picker.tsx", import.meta.url), "utf8");
 const route = readFileSync(new URL("../app/api/training-library/blocks/[id]/route.ts", import.meta.url), "utf8");
 
 function sourceBlock(): BlockInput {
@@ -70,20 +69,8 @@ test("Agregar bloque ofrece los tipos directamente y Buscar en Biblioteca", () =
   assert.match(page, /newBlock\(type, day\.blocks\.length \+ 1\)/);
 });
 
-test("el selector abre en Todos, reutiliza filtros, permite previsualizar y no inserta con Enter", () => {
-  assert.match(picker, /filterTrainingLibraryBlocks/);
-  assert.match(picker, /status: "active"/);
-  for (const field of ["Carpeta", "Tipo de bloque", "Tag"]) assert.match(picker, new RegExp(`aria-label="${field}"`));
-  assert.match(picker, /event\.key === "Enter"/);
-  assert.match(picker, /event\.preventDefault\(\)/);
-  assert.match(picker, /Agregar desde Biblioteca/);
-  assert.match(picker, /\[\['all', 'Todos'\], \['favorites', 'Favoritos'\], \['recent', 'Recientes'\]\]/);
-  assert.match(picker, /useState<TrainingLibraryView>\("all"\)/);
-  assert.match(picker, /aria-expanded=\{expanded\}/);
-  assert.match(picker, /aria-controls=\{previewId\}/);
-  assert.match(picker, /block\.content\.exercises\.map/);
-  assert.match(picker, /onBlockChanged/);
-});
+// Picker behavior is exercised against real React components in routine-editor-v2-ui.test.cjs.
+
 
 test("la inserción ocurre en el día actual, al final, sin guardar la rutina", () => {
   assert.match(page, /librarySnapshotToEditableBlock\(block\.content, day\.blocks\.length \+ 1\)/);
@@ -119,5 +106,4 @@ test("doble inserción y doble guardado quedan bloqueados", () => {
   assert.match(page, /insertionInFlight\.current/);
   assert.match(page, /if \(insertionInFlight\.current \|\| block\.status !== "active"\) return/);
   assert.match(page, /if \(!libraryBlockDraft \|\| librarySaving\) return/);
-  assert.match(picker, /disabled=\{Boolean\(busyId \|\| favoriteBusy\)\}/);
 });

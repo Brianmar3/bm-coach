@@ -6,6 +6,7 @@
 .picker :global(.library-header) > button { margin-left:auto; font-size:1.4rem; }
 .picker :global(.library-icon) { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:10px; background:var(--bm-accent-soft); color:var(--brand-text); overflow:hidden; }
 .picker :global(.library-tools) { flex:none; padding:12px 14px; background:var(--surface); border-bottom:1px solid var(--border-soft); }
+.picker :global(.exercise-picker-controls) { max-height:none; overflow:visible; margin:0; padding:0; }
 .picker input, .picker select { min-width:0; width:100%; min-height:44px; padding:10px; border:1px solid var(--border-soft); border-radius:10px; background:var(--background); color:var(--foreground); font-size:.82rem; }
 .picker button { min-height:38px; min-width:36px; border-radius:9px; color:var(--foreground); }
 .picker button:disabled { opacity:.45; }
@@ -32,4 +33,10 @@
 .picker :global(.library-empty) { padding:30px 12px; text-align:center; color:var(--foreground-muted); font-size:.8rem; }
 .picker :global(.library-block-preview) { flex:0 0 100%; border-top:1px solid var(--border-soft); padding-top:10px; font-size:.75rem; }
 @media(max-width:767px) { .picker:global(.routine-library-drawer) { width:100%; height:100dvh; top:0; bottom:0; } .picker :global(.library-surface) { border-radius:0; } .picker :global(.library-header) { padding-top:max(14px,env(safe-area-inset-top)); } .picker :global(.library-card-actions) button { min-height:42px; min-width:40px; } }
+@media(max-width:767px) {
+  .picker :global(.exercise-card) { display:grid; grid-template-columns:42px minmax(0,1fr); gap:5px 10px; }
+  .picker :global(.exercise-card) > :global(.library-icon) { grid-column:1; grid-row:1/3; align-self:start; }
+  .picker :global(.exercise-card) :global(.library-card-text) { grid-column:2; }
+  .picker :global(.exercise-card) :global(.library-card-actions) { grid-column:2; margin:2px 0 0; }
+}
 @media(prefers-reduced-motion:reduce) { .picker * { transition:none!important; } }

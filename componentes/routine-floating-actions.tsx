@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BmMoreIcon } from "@/componentes/icons";
+import { registerTrainerBackLayer } from '@/lib/trainer-back-layers';
 
 /** Portalled so card overflow and stacking contexts cannot clip actions. */
 export function RoutineFloatingActions({ children, label = "Acciones del bloque", buttonClassName = "", panelClassName = "" }: { children: ReactNode; label?: string; buttonClassName?: string; panelClassName?: string }) {
@@ -10,6 +11,10 @@ export function RoutineFloatingActions({ children, label = "Acciones del bloque"
   const anchor = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const id = useId();
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
+  useEffect(() => {
+    if (!open) return;
+    return registerTrainerBackLayer({ priority:130, element:panel.current, dismiss:() => { setOpen(false); anchor.current?.focus({preventScroll:true}); } });
+  }, [open]);
   function close() { setOpen(false); anchor.current?.focus({ preventScroll: true }); }
   useLayoutEffect(() => {
     if (!open) return;

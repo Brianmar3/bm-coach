@@ -13,12 +13,17 @@ export function RoutineDayNavigator({ draft, selected, select, change, add, remo
   const dragging = useRef<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const item = list.current?.querySelector<HTMLElement>('[data-selected="true"]');
-    if (item && window.matchMedia('(max-width: 1023px)').matches) {
-      const container = list.current!;
-      if (item.offsetLeft < container.scrollLeft) container.scrollLeft = item.offsetLeft;
-      else if (item.offsetLeft + item.offsetWidth > container.scrollLeft + container.clientWidth) container.scrollLeft = item.offsetLeft + item.offsetWidth - container.clientWidth;
-    }
+    let frame = 0;
+    const reveal = () => {
+      const container = list.current, item = container?.querySelector<HTMLElement>('[data-selected="true"]');
+      if (!item || !container || !window.matchMedia('(max-width:767px)').matches) return;
+      const viewport = container.getBoundingClientRect(), selected = item.getBoundingClientRect();
+      if (selected.left < viewport.left) container.scrollLeft -= viewport.left - selected.left;
+      else if (selected.right > viewport.right) container.scrollLeft += selected.right - viewport.right;
+    };
+    const resize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(reveal); };
+    reveal(); window.addEventListener('resize', resize);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize',resize); };
   }, [selected, draft.days.length]);
   function move(from: number, to: number) {
     if (disabled || to < 0 || to >= draft.days.length) return;

@@ -8,13 +8,16 @@ export function useRoutineEditorImmersive() {
     const previous = root.dataset.routineEditor;
     const previousKeyboard = root.dataset.routineKeyboard;
     root.dataset.routineEditor = 'open';
-    let frame = 0;
+    let frame = 0, fullHeight = window.innerHeight, width = window.innerWidth;
     const measure = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const focused = document.activeElement;
         const editing = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement;
-        const keyboard = editing && Boolean(window.visualViewport && window.visualViewport.height < window.innerHeight * .78);
+        if (width !== window.innerWidth) { width = window.innerWidth; fullHeight = window.innerHeight; }
+        if (!editing) fullHeight = Math.max(fullHeight, window.innerHeight);
+        const visibleHeight = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
+        const keyboard = editing && visibleHeight < fullHeight * .78;
         root.dataset.routineKeyboard = keyboard ? 'open' : 'closed';
         if (keyboard) focused?.scrollIntoView({ block:'nearest', inline:'nearest' });
       });

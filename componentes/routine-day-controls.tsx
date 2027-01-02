@@ -16,7 +16,7 @@ export function RoutineDayActions({ label, lastDay, disabled = false, remove, ch
 
 export function ConfirmRoutineDayRemoval({ name, cancel, confirm, disabled = false }: { name: string; cancel: () => void; confirm: () => void; disabled?: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  const keyboard = useDialogKeyboard(ref, true, cancel, { priority: 145, history: false, dismissible: !disabled });
+  const keyboard = useDialogKeyboard(ref, true, cancel, { priority: 145, dismissible: !disabled });
   return <div className={styles.backdrop}>
     <section ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label="Eliminar día de la rutina" aria-describedby="day-removal-description" className={styles.confirm} onKeyDown={keyboard}>
       <span className={styles.icon}><BmDeleteIcon size={24}/></span>

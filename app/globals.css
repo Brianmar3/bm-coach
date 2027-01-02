@@ -2529,6 +2529,8 @@ html[data-theme="light"] .sports-podium-plate { --sports-shade:#aaa093; }
   html[data-routine-keyboard="open"] .routine-workspace-layout { padding-bottom:24px!important; }
   html[data-routine-editor="open"] :is(input,textarea,select) { scroll-margin-block:170px 150px; }
 }
+.routine-mobile-block-move { display:none; }
+@media(max-width:767px) { .routine-mobile-block-move { display:block; } }
 
 /* Alta pública: mismos componentes del onboarding, con flujo normal de documento para el teclado móvil. */
 .signup-guide .onboarding-phone,.signup-guide .onboarding-form{min-height:100dvh}
